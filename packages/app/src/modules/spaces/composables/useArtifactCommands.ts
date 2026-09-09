@@ -9,6 +9,7 @@ import {
 import { patchWithVersionRetry } from "@/lib/patch-with-version-retry";
 import { queryKeys } from "@/lib/query-keys";
 import type { ArtifactId, ArtifactKind, ArtifactSummary, SpaceId } from "@denser/contracts";
+import { locationFromLegacySpaceId } from "@denser/contracts";
 import { toast } from "@denser/design-system";
 import { useActiveTabHost } from "@/features/shell/composables/useActiveTabHost";
 import { useSpaceTabsStore } from "@/features/shell/composables/useSpaceTabsStore";
@@ -171,7 +172,7 @@ export function useArtifactCommands() {
       patch: async (nextVersion) => {
         if (target.kind === "conversation") {
           const { conversation } = await apiClient.patchConversation(target.id, {
-            spaceId: toSpaceId,
+            ...locationFromLegacySpaceId(toSpaceId),
             version: nextVersion,
           });
           applyArtifactPatch(conversation);
@@ -179,7 +180,7 @@ export function useArtifactCommands() {
         }
 
         const { document } = await apiClient.patchDocument(target.id, {
-          spaceId: toSpaceId,
+          ...locationFromLegacySpaceId(toSpaceId),
           version: nextVersion,
         });
         applyArtifactPatch(document);

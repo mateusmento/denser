@@ -19,6 +19,7 @@ import type {
   UserId,
   WorkflowStageId
 } from "@denser/contracts";
+import { locationFromLegacySpaceId } from "@denser/contracts";
 import { toast } from "@denser/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -265,7 +266,7 @@ export function useSpaceSync(spaceId: ReadonlyRefOrGetter<SpaceId | undefined>) 
       version: artifact.version,
       patch: async (version) => {
         const { document } = await apiClient.patchDocument(payload.artifactId, {
-          spaceId: payload.toSpaceId,
+          ...locationFromLegacySpaceId(payload.toSpaceId),
           afterId: payload.afterId as ArtifactId | null,
           beforeId: payload.beforeId as ArtifactId | null,
           version,

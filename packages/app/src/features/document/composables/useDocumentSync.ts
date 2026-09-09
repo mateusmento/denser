@@ -4,6 +4,7 @@ import type {
   SpaceId,
   TipTapDoc,
 } from "@denser/contracts";
+import { locationFromLegacySpaceId } from "@denser/contracts";
 import { ApiConflictError, ApiError } from "@denser/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useDebounceFn } from "@vueuse/core";
@@ -85,7 +86,7 @@ export function useDocumentSync(
       const { document } = await apiClient.createDocument({
         title: input.title,
         body: input.body,
-        ...(input.spaceId ? { spaceId: input.spaceId } : {}),
+        ...(input.spaceId ? locationFromLegacySpaceId(input.spaceId) : {}),
       });
       upsertInCollection(documentsCollection, document);
       upsertInCollection(artifactsCollection, omit(document, ["body"]));
