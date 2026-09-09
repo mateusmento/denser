@@ -1,6 +1,6 @@
 import type { ArtifactId, ArtifactLocationId, ArtifactLocationKind, SpaceId, UserId } from "@denser/contracts";
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid, boolean } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { space } from "./space.js";
 
@@ -27,6 +27,9 @@ export const artifact = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
     version: integer("version").notNull().default(1),
+    /** Distinct from Space visibility — publish for anonymous link access. */
+    publicFacing: boolean("public_facing").notNull().default(false),
+    publicShareToken: text("public_share_token"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -50,6 +53,13 @@ export const artifact = pgTable(
       sql`(
         (${table.locationKind} IS NULL AND ${table.locationId} IS NULL) OR
         (${table.locationKind} IS NOT NULL AND ${table.locationId} IS NOT NULL)
+      )`,
+    ),
+    check(
+      "artifact_public_facing_token_invariant",
+      sql`(
+        (${table.publicFacing} = false AND ${table.publicShareToken} IS NULL) OR
+        (${table.publicFacing} = true AND ${table.publicShareToken} IS NOT NULL)
       )`,
     ),
   ],

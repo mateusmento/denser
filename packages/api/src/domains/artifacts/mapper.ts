@@ -37,6 +37,8 @@ export function toArtifactSummary(
     version: row.version,
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
+    publicFacing: row.publicFacing,
+    publicShareToken: row.publicShareToken,
     ...(planning?.rank !== undefined ? { rank: planning.rank } : {}),
     ...(planning?.stageId !== undefined ? { stageId: planning.stageId } : {}),
     ...(planning?.stageName !== undefined ? { stageName: planning.stageName } : {}),

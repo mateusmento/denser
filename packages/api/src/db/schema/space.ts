@@ -28,6 +28,9 @@ export const space = pgTable(
     parentSpaceId: uuid("parent_space_id").$type<SpaceId>(),
     rootSpaceId: uuid("root_space_id").$type<SpaceId>(),
     visibility: spaceVisibilityEnum("visibility").notNull().default("public"),
+    /** Distinct from `visibility` — publish for anonymous link access. */
+    publicFacing: boolean("public_facing").notNull().default(false),
+    publicShareToken: text("public_share_token"),
     icon: text("icon").default(DEFAULT_SPACE_ICON),
     timezone: text("timezone"),
     createdBy: uuid("created_by")
@@ -57,6 +60,13 @@ export const space = pgTable(
     index("space_root_space_id_idx").on(table.rootSpaceId),
     index("space_created_by_idx").on(table.createdBy),
     check("space_sprint_duration", sql`${table.sprintDurationWeeks} IN (1, 2, 4)`),
+    check(
+      "space_public_facing_token_invariant",
+      sql`(
+        (${table.publicFacing} = false AND ${table.publicShareToken} IS NULL) OR
+        (${table.publicFacing} = true AND ${table.publicShareToken} IS NOT NULL)
+      )`,
+    ),
     check(
       "space_location_invariant",
       sql`(

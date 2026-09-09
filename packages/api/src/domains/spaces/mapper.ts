@@ -30,6 +30,8 @@ export function toSpaceSummary(row: typeof space.$inferSelect): SpaceSummary {
     parentSpaceId: row.parentSpaceId,
     rootSpaceId: row.rootSpaceId,
     visibility: row.visibility,
+    publicFacing: row.publicFacing,
+    publicShareToken: row.publicShareToken,
     timezone: row.visibility === "private" ? row.timezone : null,
     createdBy: row.createdBy,
     showBacklog: row.showBacklog,

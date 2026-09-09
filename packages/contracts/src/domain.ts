@@ -14,6 +14,7 @@ import {
   PropertyOption,
   PropertyType,
 } from "./property-definition.js";
+import { PublicShareToken } from "./public-facing.js";
 
 /** Stable dev seed IDs — safe for fixtures and e2e. */
 export const SEED_USER_ALICE = "00000000-0000-4000-8000-000000000001" as UserId;
@@ -146,6 +147,9 @@ export const SpaceSummary = z.object({
   parentSpaceId: SpaceId.nullable(),
   rootSpaceId: SpaceId.nullable(),
   visibility: SpaceVisibility,
+  /** Independent of `visibility` — see ARTIFACT-LOCATION-AND-SHARING.md P1/P6. */
+  publicFacing: z.boolean().optional(),
+  publicShareToken: PublicShareToken.nullable().optional(),
   timezone: z.string().nullable().optional(),
   createdBy: UserId,
   showBacklog: z.boolean(),
@@ -212,6 +216,9 @@ export const ArtifactSummary = z.object({
   version: z.number().int().positive(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
+  /** Independent of Space visibility — see ARTIFACT-LOCATION-AND-SHARING.md P1/P6. */
+  publicFacing: z.boolean().optional(),
+  publicShareToken: PublicShareToken.nullable().optional(),
   rank: z.number().int().optional(),
   stageId: WorkflowStageId.nullable().optional(),
   stageName: z.string().nullable().optional(),
