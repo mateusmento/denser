@@ -70,7 +70,9 @@ export async function deleteAttachmentRowByStorageKey(storageKey: string): Promi
 /** `hasRow` probe backed by the attachments table (orphan sweep). */
 export async function attachmentHasRow(storageKey: string): Promise<boolean> {
   const row = await findAttachmentByStorageKey(storageKey);
-  return row != null;
+  if (row != null) return true;
+  const { findRecordingByStorageKey } = await import("../recordings/repository.js");
+  return (await findRecordingByStorageKey(storageKey)) != null;
 }
 
 // --- Ticket 17: reference-graph queries (AttachmentReferences) ---

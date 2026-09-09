@@ -8,6 +8,7 @@ export * from "./conversation-peer.js";
 export * from "./dm-sidebar-preference.js";
 export * from "./message.js";
 export * from "./attachment.js";
+export * from "./recording.js";
 export * from "./message-draft.js";
 export * from "./scheduled-job.js";
 export * from "./message-reaction.js";

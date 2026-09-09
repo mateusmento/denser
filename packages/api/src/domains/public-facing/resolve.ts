@@ -78,6 +78,24 @@ export async function resolvePublicShareToken(
     };
   }
 
+  if (artifactRow.kind === "recording") {
+    const { findRecordingByArtifactId } = await import("../recordings/repository.js");
+    const { toRecordingView } = await import("../recordings/mapper.js");
+    const { getPort } = await import("../../ports/container.js");
+    const recordingRow = await findRecordingByArtifactId(artifactRow.id);
+    if (!recordingRow) {
+      return { ok: false, reason: "not_found" };
+    }
+    const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
+    return {
+      ok: true,
+      payload: {
+        kind: "recording",
+        recording: redactShareToken(toRecordingView(artifactRow, recordingRow, url)),
+      },
+    };
+  }
+
   return {
     ok: true,
     payload: {

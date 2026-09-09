@@ -4,8 +4,9 @@
 **Chunk:** C0 scaffold  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md) · [ATTACHMENTS.md](../../../docs/ATTACHMENTS.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,11 +24,11 @@ Introduce `recording` artifact kind. Recording **owns** its media blob. Create/g
 
 ## API (backend)
 
-- [ ] Kind recording in contracts
-- [ ] Create with blob / upload association
-- [ ] GET recording
-- [ ] Hard-delete erases blob
-- [ ] Provenance fields (recordedAt/by) as available
+- [x] Kind recording in contracts
+- [x] Create with blob / upload association
+- [x] GET recording
+- [x] Hard-delete erases blob
+- [x] Provenance fields (recordedAt/by) as available
 
 ## App (frontend)
 

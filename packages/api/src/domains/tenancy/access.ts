@@ -87,7 +87,10 @@ export async function canManageSpace(userId: UserId, spaceId: SpaceId): Promise<
 
 export async function canAccessArtifact(
   userId: UserId,
-  row: Pick<typeof artifact.$inferSelect, "id" | "kind" | "spaceId" | "rootSpaceId" | "createdBy">,
+  row: Pick<
+    typeof artifact.$inferSelect,
+    "id" | "kind" | "spaceId" | "rootSpaceId" | "createdBy" | "locationKind" | "locationId"
+  >,
 ): Promise<boolean> {
   if (row.kind === "conversation") {
     const conversationRow = await conversationRepository.findConversationByArtifactId(row.id);
@@ -96,6 +99,14 @@ export async function canAccessArtifact(
       if (!rootSpaceId) return false;
       return conversationRepository.canAccessDirectConversation(userId, row.id, rootSpaceId);
     }
+  }
+
+  if (row.locationKind === "artifact" && row.locationId) {
+    const host = await db.query.artifact.findFirst({
+      where: eq(artifact.id, row.locationId as ArtifactId),
+    });
+    if (!host) return false;
+    return canAccessArtifact(userId, host);
   }
 
   if (row.spaceId === null) {

@@ -44,6 +44,9 @@ import {
   PublishSpaceResponse,
   PublishArtifactResponse,
   PublicShareResolveResponse,
+  CreateRecordingInput,
+  CreateRecordingResponse,
+  GetRecordingResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -474,6 +477,31 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("unpublish artifact failed", res.status, body);
     return PublishArtifactResponse.parse(body);
+  }
+
+  async createRecording(input: CreateRecordingInput): Promise<CreateRecordingResponse> {
+    const res = await this.request("/api/recordings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("create recording failed", res.status, body);
+    return CreateRecordingResponse.parse(body);
+  }
+
+  async getRecording(artifactId: ArtifactId): Promise<GetRecordingResponse> {
+    const res = await this.request(`/api/recordings/${artifactId}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get recording failed", res.status, body);
+    return GetRecordingResponse.parse(body);
+  }
+
+  async deleteRecording(artifactId: ArtifactId): Promise<void> {
+    const res = await this.request(`/api/recordings/${artifactId}`, { method: "DELETE" });
+    if (!res.ok) {
+      throw new ApiError("delete recording failed", res.status, await this.parseJson(res));
+    }
   }
 
   async listDirectConversations(rootSpaceId: SpaceId): Promise<ListDirectConversationsResponse> {

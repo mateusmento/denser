@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ArtifactLocationId, ArtifactLocationKind } from "./artifact-location.js";
 import {
   ArtifactId,
+  AttachmentId,
   DocumentTypeId,
   SpaceId,
   UserId,
@@ -92,7 +93,7 @@ export type SprintDurationWeeks = z.infer<typeof SprintDurationWeeks>;
 export const AssignableSpaceRole = z.enum(["admin", "member"]);
 export type AssignableSpaceRole = z.infer<typeof AssignableSpaceRole>;
 
-export const ArtifactKind = z.enum(["document", "conversation"]);
+export const ArtifactKind = z.enum(["document", "conversation", "recording"]);
 export type ArtifactKind = z.infer<typeof ArtifactKind>;
 
 export const DEFAULT_SPACE_ICON = "folder" as const;
@@ -519,6 +520,42 @@ export const PublishArtifactResponse = z.object({
 });
 export type PublishArtifactResponse = z.infer<typeof PublishArtifactResponse>;
 
+export const RecordingView = ArtifactSummary.extend({
+  mimeType: z.string(),
+  originalFilename: z.string(),
+  byteSize: z.number().int().nonnegative(),
+  recordedAt: z.string().datetime(),
+  recordedBy: UserId,
+  url: z.string(),
+});
+export type RecordingView = z.infer<typeof RecordingView>;
+
+/**
+ * Create a Recording by adopting a completed upload's blob (attachment row is
+ * removed; object stays under Recording ownership). Dedicated recording upload
+ * can replace this association later.
+ */
+export const CreateRecordingInput = z.object({
+  title: z.string().trim().max(200).optional(),
+  /** @deprecated Prefer locationKind / locationId. */
+  spaceId: SpaceId.optional(),
+  locationKind: ArtifactLocationKind.optional(),
+  locationId: ArtifactLocationId.optional(),
+  attachmentId: AttachmentId,
+  recordedAt: z.string().datetime().optional(),
+});
+export type CreateRecordingInput = z.infer<typeof CreateRecordingInput>;
+
+export const CreateRecordingResponse = z.object({
+  recording: RecordingView,
+});
+export type CreateRecordingResponse = z.infer<typeof CreateRecordingResponse>;
+
+export const GetRecordingResponse = z.object({
+  recording: RecordingView,
+});
+export type GetRecordingResponse = z.infer<typeof GetRecordingResponse>;
+
 /** Anonymous resolve of a public share token (read-only). */
 export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
   z.object({
@@ -536,6 +573,10 @@ export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("conversation"),
     conversation: ConversationView,
+  }),
+  z.object({
+    kind: z.literal("recording"),
+    recording: RecordingView,
   }),
 ]);
 export type PublicShareResolveResponse = z.infer<typeof PublicShareResolveResponse>;

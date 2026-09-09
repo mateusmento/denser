@@ -173,6 +173,41 @@ export async function insertConversationArtifact(input: {
   return created;
 }
 
+export async function insertRecordingArtifact(input: {
+  title: string;
+  spaceId: SpaceId | null;
+  rootSpaceId: SpaceId | null;
+  createdBy: UserId;
+  locationKind?: ArtifactLocationKind | null;
+  locationId?: ArtifactLocationId | null;
+}): Promise<ArtifactRow> {
+  const location =
+    input.locationKind !== undefined || input.locationId !== undefined
+      ? {
+          locationKind: input.locationKind ?? null,
+          locationId: input.locationId ?? null,
+        }
+      : locationColumnsFromSpaceId(input.spaceId);
+
+  const [created] = await db
+    .insert(artifact)
+    .values({
+      kind: "recording",
+      title: input.title,
+      spaceId: input.spaceId,
+      ...location,
+      rootSpaceId: input.rootSpaceId,
+      createdBy: input.createdBy,
+    })
+    .returning();
+
+  if (!created) {
+    throw new Error("Failed to create recording artifact");
+  }
+
+  return created;
+}
+
 export async function updateArtifactWithVersion(input: {
   artifactId: ArtifactId;
   expectedVersion: number;

@@ -1,0 +1,48 @@
+import type { ArtifactId, UserId } from "@denser/contracts";
+import { CreateRecordingInput } from "@denser/contracts";
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { createRecording, deleteRecording, getRecording } from "./service.js";
+
+type Variables = {
+  user: { id: string; name: string; email: string };
+};
+
+export const recordingRoutes = new Hono<{ Variables: Variables }>()
+  .post("/recordings", zValidator("json", CreateRecordingInput), async (c) => {
+    const userId = c.get("user").id as UserId;
+    const result = await createRecording(userId, c.req.valid("json"));
+
+    if (!result.ok) {
+      if (result.reason === "invalid_location") {
+        return c.json({ error: "Invalid location" }, 400);
+      }
+      if (result.reason === "attachment_in_use") {
+        return c.json({ error: "Attachment is still linked to a message or draft" }, 409);
+      }
+      return c.json({ error: "Not found" }, 404);
+    }
+
+    return c.json({ recording: result.recording }, 201);
+  })
+  .get("/recordings/:artifactId", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const artifactId = c.req.param("artifactId") as ArtifactId;
+    const result = await getRecording(userId, artifactId);
+    if (!result.ok) {
+      return c.json({ error: "Recording not found" }, 404);
+    }
+    return c.json({ recording: result.recording });
+  })
+  .delete("/recordings/:artifactId", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const artifactId = c.req.param("artifactId") as ArtifactId;
+    const result = await deleteRecording(userId, artifactId);
+    if (!result.ok && result.reason === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    if (!result.ok) {
+      return c.json({ error: "Recording not found" }, 404);
+    }
+    return c.body(null, 204);
+  });

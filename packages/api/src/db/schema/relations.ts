@@ -9,6 +9,7 @@ import { document } from "./document.js";
 import { message, readState } from "./message.js";
 import { messageReaction } from "./message-reaction.js";
 import { messageDraft, messageDraftAttachment } from "./message-draft.js";
+import { recording } from "./recording.js";
 import { scheduledJob, scheduledJobAttachment } from "./scheduled-job.js";
 import { sidebarSectionPreference, spaceSidebarPin } from "./sidebar-pins.js";
 import { space, spaceMembership } from "./space.js";
@@ -69,8 +70,23 @@ export const artifactRelations = relations(artifact, ({ one, many }) => ({
     fields: [artifact.id],
     references: [conversation.artifactId],
   }),
+  recording: one(recording, {
+    fields: [artifact.id],
+    references: [recording.artifactId],
+  }),
   conversationPeers: many(conversationPeer),
   dmSidebarPreferences: many(dmSidebarPreference),
+}));
+
+export const recordingRelations = relations(recording, ({ one }) => ({
+  artifact: one(artifact, {
+    fields: [recording.artifactId],
+    references: [artifact.id],
+  }),
+  recordedByUser: one(user, {
+    fields: [recording.recordedBy],
+    references: [user.id],
+  }),
 }));
 
 export const conversationRelations = relations(conversation, ({ one }) => ({

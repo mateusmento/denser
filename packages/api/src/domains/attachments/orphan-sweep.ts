@@ -1,6 +1,7 @@
 import { getPort } from "../../ports/container.js";
 import { db } from "../../db/client.js";
 import { attachment } from "../../db/schema/attachment.js";
+import { recording } from "../../db/schema/recording.js";
 import { inArray } from "drizzle-orm";
 import type { AttachRowStore } from "./types.js";
 
@@ -16,12 +17,21 @@ import type { AttachRowStore } from "./types.js";
 export async function orphanSweep(storageKeys: readonly string[]): Promise<void> {
   if (storageKeys.length === 0) return;
 
-  const rows = await db
-    .select({ storageKey: attachment.storageKey })
-    .from(attachment)
-    .where(inArray(attachment.storageKey, storageKeys));
+  const [attachmentRows, recordingRows] = await Promise.all([
+    db
+      .select({ storageKey: attachment.storageKey })
+      .from(attachment)
+      .where(inArray(attachment.storageKey, storageKeys)),
+    db
+      .select({ storageKey: recording.storageKey })
+      .from(recording)
+      .where(inArray(recording.storageKey, storageKeys)),
+  ]);
 
-  const known = new Set(rows.map((r) => r.storageKey));
+  const known = new Set([
+    ...attachmentRows.map((r) => r.storageKey),
+    ...recordingRows.map((r) => r.storageKey),
+  ]);
   const orphans = storageKeys.filter((key) => !known.has(key));
 
   for (const key of orphans) {
