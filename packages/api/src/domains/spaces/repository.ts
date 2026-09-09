@@ -127,6 +127,8 @@ export async function updateSpace(
     parentSpaceId?: SpaceId | null;
     rootSpaceId?: SpaceId | null;
     timezone?: string | null;
+    publicFacing?: boolean;
+    publicShareToken?: string | null;
   },
 ): Promise<SpaceRow | undefined> {
   const values: Partial<typeof space.$inferInsert> = { updatedAt: new Date() };
@@ -145,6 +147,8 @@ export async function updateSpace(
   if (patch.parentSpaceId !== undefined) values.parentSpaceId = patch.parentSpaceId;
   if (patch.rootSpaceId !== undefined) values.rootSpaceId = patch.rootSpaceId;
   if (patch.timezone !== undefined) values.timezone = patch.timezone;
+  if (patch.publicFacing !== undefined) values.publicFacing = patch.publicFacing;
+  if (patch.publicShareToken !== undefined) values.publicShareToken = patch.publicShareToken;
 
   const [updated] = await db.update(space).set(values).where(eq(space.id, spaceId)).returning();
   return updated;

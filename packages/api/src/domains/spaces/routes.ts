@@ -13,6 +13,7 @@ import {
   patchSpace,
   startSprint,
 } from "./service.js";
+import { publishSpace, unpublishSpace } from "../public-facing/service.js";
 
 type Variables = {
   user: { id: string; name: string; email: string };
@@ -81,6 +82,24 @@ export const spaceRoutes = new Hono<{ Variables: Variables }>()
       return c.json({ error: "Space not found" }, 404);
     }
 
+    return c.json({ space: result.space });
+  })
+  .post("/spaces/:spaceId/publish", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const spaceId = c.req.param("spaceId") as SpaceId;
+    const result = await publishSpace(userId, spaceId);
+    if (!result.ok) {
+      return c.json({ error: "Space not found" }, 404);
+    }
+    return c.json({ space: result.space });
+  })
+  .post("/spaces/:spaceId/unpublish", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const spaceId = c.req.param("spaceId") as SpaceId;
+    const result = await unpublishSpace(userId, spaceId);
+    if (!result.ok) {
+      return c.json({ error: "Space not found" }, 404);
+    }
     return c.json({ space: result.space });
   })
   .post("/spaces/:spaceId/members", zValidator("json", AddSpaceMemberInput), async (c) => {

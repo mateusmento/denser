@@ -41,6 +41,8 @@ import {
   RefileArtifactInput,
   RefileArtifactResponse,
   ArtifactConflictResponse,
+  PublishSpaceResponse,
+  PublishArtifactResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -435,6 +437,34 @@ export class ApiClient {
     }
     if (!res.ok) throw new ApiError("refile artifact failed", res.status, body);
     return RefileArtifactResponse.parse(body);
+  }
+
+  async publishSpace(spaceId: SpaceId): Promise<PublishSpaceResponse> {
+    const res = await this.request(`/api/spaces/${spaceId}/publish`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("publish space failed", res.status, body);
+    return PublishSpaceResponse.parse(body);
+  }
+
+  async unpublishSpace(spaceId: SpaceId): Promise<PublishSpaceResponse> {
+    const res = await this.request(`/api/spaces/${spaceId}/unpublish`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("unpublish space failed", res.status, body);
+    return PublishSpaceResponse.parse(body);
+  }
+
+  async publishArtifact(artifactId: ArtifactId): Promise<PublishArtifactResponse> {
+    const res = await this.request(`/api/artifacts/${artifactId}/publish`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("publish artifact failed", res.status, body);
+    return PublishArtifactResponse.parse(body);
+  }
+
+  async unpublishArtifact(artifactId: ArtifactId): Promise<PublishArtifactResponse> {
+    const res = await this.request(`/api/artifacts/${artifactId}/unpublish`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("unpublish artifact failed", res.status, body);
+    return PublishArtifactResponse.parse(body);
   }
 
   async listDirectConversations(rootSpaceId: SpaceId): Promise<ListDirectConversationsResponse> {

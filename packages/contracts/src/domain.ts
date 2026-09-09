@@ -509,6 +509,16 @@ export const ArtifactConflictResponse = z.object({
 });
 export type ArtifactConflictResponse = z.infer<typeof ArtifactConflictResponse>;
 
+export const PublishSpaceResponse = z.object({
+  space: SpaceSummary,
+});
+export type PublishSpaceResponse = z.infer<typeof PublishSpaceResponse>;
+
+export const PublishArtifactResponse = z.object({
+  artifact: ArtifactSummary,
+});
+export type PublishArtifactResponse = z.infer<typeof PublishArtifactResponse>;
+
 export const DirectConversationSidebarPreferenceResponse = z.object({
   conversationId: ArtifactId,
   hidden: z.boolean(),
