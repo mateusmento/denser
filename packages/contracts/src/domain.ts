@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ArtifactLocationId, ArtifactLocationKind } from "./artifact-location.js";
 import {
   ArtifactId,
   DocumentTypeId,
@@ -196,7 +197,16 @@ export const ArtifactSummary = z.object({
   id: ArtifactId,
   kind: ArtifactKind,
   title: z.string(),
+  /**
+   * @deprecated Prefer `locationKind` / `locationId` (recording-platform 01–03).
+   * Kept for dual-read while rows migrate off artifact `space_id`.
+   * When `locationKind === "artifact"`, this is null even if the host lives in a space.
+   */
   spaceId: SpaceId.nullable(),
+  /** Filing target kind; null = personal-home root. */
+  locationKind: ArtifactLocationKind.nullable().optional(),
+  /** Space id or host artifact id; null iff `locationKind` is null. */
+  locationId: ArtifactLocationId.nullable().optional(),
   rootSpaceId: SpaceId.nullable(),
   createdBy: UserId,
   version: z.number().int().positive(),
@@ -339,7 +349,10 @@ export type EnableSprintsResponse = z.infer<typeof EnableSprintsResponse>;
 
 export const CreateDocumentInput = z.object({
   title: z.string().trim().max(200).optional(),
+  /** @deprecated Prefer `locationKind` / `locationId` when filing in a space. */
   spaceId: SpaceId.optional(),
+  locationKind: ArtifactLocationKind.optional(),
+  locationId: ArtifactLocationId.optional(),
   body: TipTapDoc.optional(),
   documentTypeKey: DocumentTypeKey.optional(),
   documentTypeId: DocumentTypeId.nullable().optional(),
@@ -355,7 +368,10 @@ export type CreateDocumentResponse = z.infer<typeof CreateDocumentResponse>;
 export const PatchDocumentInput = z.object({
   title: z.string().trim().max(200).optional(),
   body: TipTapDoc.optional(),
+  /** @deprecated Prefer `locationKind` / `locationId`. */
   spaceId: SpaceId.nullable().optional(),
+  locationKind: ArtifactLocationKind.nullable().optional(),
+  locationId: ArtifactLocationId.nullable().optional(),
   afterId: ArtifactId.nullable().optional(),
   beforeId: ArtifactId.nullable().optional(),
   stageId: WorkflowStageId.nullable().optional(),
@@ -396,7 +412,10 @@ export type ConversationView = z.infer<typeof ConversationView>;
 
 export const CreateConversationInput = z.object({
   title: z.string().trim().max(200).optional(),
+  /** @deprecated Prefer `locationKind` / `locationId` when filing in a space. */
   spaceId: SpaceId.optional(),
+  locationKind: ArtifactLocationKind.optional(),
+  locationId: ArtifactLocationId.optional(),
   /** Accepted for create+send; persisted when messaging ships. */
   initialMessage: TipTapDoc.optional(),
 });
@@ -437,7 +456,10 @@ export type CreateConversationResponse = z.infer<typeof CreateConversationRespon
 
 export const PatchConversationInput = z.object({
   title: z.string().trim().max(200).optional(),
+  /** @deprecated Prefer `locationKind` / `locationId`. */
   spaceId: SpaceId.nullable().optional(),
+  locationKind: ArtifactLocationKind.nullable().optional(),
+  locationId: ArtifactLocationId.nullable().optional(),
   version: z.number().int().positive(),
 });
 export type PatchConversationInput = z.infer<typeof PatchConversationInput>;

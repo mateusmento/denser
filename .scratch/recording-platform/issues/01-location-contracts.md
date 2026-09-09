@@ -4,8 +4,9 @@
 **Chunk:** A0 scaffold  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** None  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,10 +24,10 @@ Publish shared contracts for artifact location replacing parallel `space_id` SoT
 
 ## API (backend)
 
-- [ ] `locationKind`: `space` | `artifact` | null
-- [ ] `locationId` branded id union / nullable
-- [ ] DTO / input patches include location fields
-- [ ] Deprecate artifact `space_id` in contracts with clear migration note
+- [x] `locationKind`: `space` | `artifact` | null
+- [x] `locationId` branded id union / nullable
+- [x] DTO / input patches include location fields
+- [x] Deprecate artifact `space_id` in contracts with clear migration note
 
 ## App (frontend)
 
@@ -34,7 +35,8 @@ _N/A_
 
 ## Reviewer notes
 
-Unlocks 02–03.
+Unlocks 02–03. `spaceId` remains on DTOs for dual-read until migrate + API cutover.
+
 ## PR
 
 - [ ] Branch + PR when started
