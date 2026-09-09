@@ -6,7 +6,6 @@ import type {
   UserId,
 } from "@denser/contracts";
 import { legacySpaceIdFromLocation, locationFromLegacySpaceId } from "@denser/contracts";
-import { findSpaceById } from "../spaces/repository.js";
 import { resolveTenantRootSpaceId } from "../spaces/service.js";
 import { requireArtifactAccess, requireSpaceAccess } from "../tenancy/access.js";
 
@@ -124,14 +123,4 @@ export async function resolveArtifactFiling(
       rootSpaceId: null,
     },
   };
-}
-
-/** Optional context space for DMs — must stay in the same workspace root. */
-export async function assertSpaceInRoot(
-  spaceId: SpaceId,
-  rootSpaceId: SpaceId,
-): Promise<boolean> {
-  const space = await findSpaceById(spaceId);
-  if (!space) return false;
-  return resolveTenantRootSpaceId(space) === rootSpaceId;
 }
