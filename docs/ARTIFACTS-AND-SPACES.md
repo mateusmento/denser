@@ -17,7 +17,7 @@ Shell fields (conceptual):
 - identity (`id`)
 - kind (`document` | `conversation` | `meeting_room` | … later kinds)
 - title
-- location: parent Space (`space_id`, nullable for root) + `root_space_id` for tenancy indexing when inside a Space tree
+- location: today `space_id` (nullable for root) + `root_space_id` for tenancy; **target** is `locationKind` + `locationId` (+ keep `root_space_id`) — see [ARTIFACT-LOCATION-AND-SHARING.md](./ARTIFACT-LOCATION-AND-SHARING.md)
 - `createdBy`
 - timestamps / version as needed
 
@@ -32,6 +32,8 @@ A **root space** is a Space with no parent. Visibility decides whether that root
 **Public** means no membership gate: nested public spaces inherit access from the parent; a public root is visible only to **`createdBy`** (nothing to inherit). **Private** turns membership on: nested private spaces still require parent access, then an explicit member list; a private root is a workspace (invites, DMs, tenant `root_space_id`).
 
 **Private → public is not a feature.** Public → private is a one-way promotion (folder → sealed room or personal folder → workspace).
+
+**Public-facing** (deliberate world share via link) is a separate publish flag — not Space `visibility`. See [ARTIFACT-LOCATION-AND-SHARING.md](./ARTIFACT-LOCATION-AND-SHARING.md#public-facing-share-artifacts--spaces).
 
 ### Space tabs
 
@@ -172,7 +174,7 @@ Phased — **not** part of the conversation messaging cut. Create-menu entry def
 
 **Space**, **Document**, and **Conversation** (regular, in the current space). Planning presets (**New project**, **New Scrum project**, **New folder**) are specified in [BACKLOG-AND-SPRINTS.md](./BACKLOG-AND-SPRINTS.md); they still create a Space.
 
-Defer from create menu until filing/ACL feels right: Event, Map, Whiteboard, **Meeting room**, Workflow as a custom editor, and other **artifact kinds**. **Sprint** is a child **space**, not a kind. **Direct (DM) conversations** are created from the **Direct messages** affordance, not the generic create menu in space context.
+Defer from create menu until filing/ACL feels right: Event, Map, Whiteboard, **Meeting room**, Workflow as a custom editor, and other **artifact kinds**. **Recording** as an artifact kind — [VIDEO-RECORDING.md](./VIDEO-RECORDING.md#recording-as-a-denser-object); **+ New → Recording** is part of that direction. Platform location/share/Library — [ARTIFACT-LOCATION-AND-SHARING.md](./ARTIFACT-LOCATION-AND-SHARING.md). **Sprint** is a child **space**, not a kind. **Direct (DM) conversations** are created from the **Direct messages** affordance, not the generic create menu in space context.
 
 ### Document
 
@@ -244,7 +246,7 @@ Blank personal home with light base UI and a create affordance — not an opinio
 
 | Date       | Change                                                                                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-09-06 | Gallery move: regular conversations movable between spaces (same as documents); DMs excluded. Command-layer PATCH 409 retry helper.                      |
+| 2026-09-09 | Pointer: Recording artifact direction — [VIDEO-RECORDING.md](./VIDEO-RECORDING.md#recording-as-a-denser-object); platform location/share — [ARTIFACT-LOCATION-AND-SHARING.md](./ARTIFACT-LOCATION-AND-SHARING.md). |
 | 2026-09-04 | Meeting rooms: SFU target, lifecycle, lessons vs epicstory/epicstory2.                                                                                    |
 | 2026-09-04 | Meeting room (artifact) vs Meeting (instance); conversation + workspace presence surfaces.                                                                |
 | 2026-08-28 | Visibility is the membership gate: public roots are personal Home folders (`createdBy`); private roots are workspaces. Private → public is not a feature. |

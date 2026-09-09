@@ -24,6 +24,8 @@ Attachments are **not** owned exclusively by a Message row. They are a **workspa
 | Remove semantics | Composer **edit-remove** = `sync` current anchor; intentional destroy = `releaseAttachment` (all joins) | One “delete” API that always nukes shared files |
 | Media library | **Deferred** — upload-new first; pick-existing later | Block messaging on library |
 | Document / issue media | Later parents on same graph; do not special-case exclusive FKs again | Separate upload stacks forever |
+| Recording in chat/docs | **Reference attachment** → Recording artifact id; reference does **not** own or reclaim the Recording blob. Recording owns its media. Ordinary uploads (incl. video files) remain **blob-owning** attachments | Treating every upload as a Library artifact / Drive |
+| Uploaded Video artifact kind | **Deferred** — [ARTIFACT-LOCATION-AND-SHARING.md](./ARTIFACT-LOCATION-AND-SHARING.md) | Couple uploads to Recording product |
 
 ---
 
@@ -179,6 +181,7 @@ Pure predicates (eligible / gcable) stay separate from I/O — epicstory `attach
 | **A4** | Meeting recording anchor | Meetings M3 |
 | **A5** | Media library / pick existing | Nice-to-have |
 | **A6** | Document body anchors | Docs parity |
+| **A7** | Recording-reference joins (no blob ownership on the join) + Files grid / Recording tiles | [VIDEO-RECORDING.md](./VIDEO-RECORDING.md#recording-as-a-denser-object) post-v1 |
 
 Conversations messaging cut item “Attachments / images” **is A0–A1**. Schedule with files needs **A2** + [SCHEDULING.md](./SCHEDULING.md) S1.
 

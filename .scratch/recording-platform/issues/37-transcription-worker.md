@@ -1,0 +1,36 @@
+# 37 — Transcription worker / provider
+
+**Epic:** G — Transcription  
+**Chunk:** G0 pipeline  
+**Layer:** api  
+**Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
+**Status:** open  
+**Blocked by:** 36  
+**Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
+
+## Agent skills
+
+- API: [codebase-design](../../../../.cursor/skills/codebase-design/SKILL.md) — deep modules, thin handlers.
+- App: [frontend-patterns](../../../../.cursor/skills/frontend-patterns/SKILL.md) — presentational/container; Storybook for presentationals.
+
+## What to build
+
+Worker consumes jobs; provider port (real or stub) writes segments; marks ready/failed.
+
+**Owns:** Job runner + provider adapter + port.
+
+**Must not touch:** UI; auto-enqueue on capture.
+
+## API (backend)
+
+- [ ] Port TranscriptionProvider
+- [ ] Worker updates segments
+- [ ] Failure path
+- [ ] Stub provider for dev
+
+## App (frontend)
+
+_N/A_
+## PR
+
+- [ ] Branch + PR when started
