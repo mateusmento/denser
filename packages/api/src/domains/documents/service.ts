@@ -8,10 +8,10 @@ import type {
   UserId,
 } from "@denser/contracts";
 import * as artifactRepository from "../artifacts/repository.js";
+import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { findSpaceById, type SpaceRow } from "../spaces/repository.js";
 import { isDocumentOnBoard, planningOwnerSpaceId, resolvePlanningSpaceId } from "../spaces/planning.js";
-import { resolveTenantRootSpaceId } from "../spaces/service.js";
-import { requireArtifactAccess, requireSpaceAccess } from "../tenancy/access.js";
+import { requireArtifactAccess } from "../tenancy/access.js";
 import { canTransitionStage } from "../workflows/transitions.js";
 import {
   findDocumentTypeById,
@@ -150,25 +150,30 @@ export async function createDocument(userId: UserId, input: CreateDocumentInput)
   const title = input.title ?? "";
   const body: TipTapDoc = input.body ?? EMPTY_TIPTAP_DOC;
 
-  let spaceId: SpaceId | null = null;
-  let rootSpaceId: SpaceId | null = null;
-  let parentSpace: SpaceRow | null = null;
-
-  if (input.spaceId) {
-    parentSpace = (await requireSpaceAccess(userId, input.spaceId)) ?? null;
-    if (!parentSpace) {
-      return { ok: false as const, reason: "not_found" as const };
-    }
-    spaceId = parentSpace.id;
-    rootSpaceId = resolveTenantRootSpaceId(parentSpace);
+  const filingResult = await resolveArtifactFiling(userId, {
+    spaceId: input.spaceId,
+    locationKind: input.locationKind,
+    locationId: input.locationId,
+  });
+  if (!filingResult.ok) {
+    return {
+      ok: false as const,
+      reason: filingResult.reason === "invalid_location" ? ("invalid_location" as const) : ("not_found" as const),
+    };
   }
+  const { filing } = filingResult;
+
+  const parentSpace =
+    filing.spaceId != null ? ((await findSpaceById(filing.spaceId)) ?? null) : null;
 
   const planning = await resolveCreateType({
     userId,
     space: parentSpace,
     ...(input.documentTypeKey ? { documentTypeKey: input.documentTypeKey } : {}),
   });
-  const rank = spaceId ? await documentRepository.nextRankInSpace(spaceId) : RANK_STRIDE;
+  const rank = filing.spaceId
+    ? await documentRepository.nextRankInSpace(filing.spaceId)
+    : RANK_STRIDE;
 
   const docTypeId = input.documentTypeId !== undefined ? input.documentTypeId : planning.documentTypeId;
   let customFields: Record<string, unknown> = {};
@@ -188,8 +193,10 @@ export async function createDocument(userId: UserId, input: CreateDocumentInput)
 
   const artifactRow = await artifactRepository.insertDocumentArtifact({
     title,
-    spaceId,
-    rootSpaceId,
+    spaceId: filing.spaceId,
+    rootSpaceId: filing.rootSpaceId,
+    locationKind: filing.locationKind,
+    locationId: filing.locationId,
     createdBy: userId,
   });
 
@@ -261,18 +268,6 @@ async function placeInSpace(input: {
   await documentRepository.reindexSpaceRanks(input.spaceId, orderedIds);
   const index = orderedIds.indexOf(input.movedId);
   return { rank: index >= 0 ? strideRank(index) : RANK_STRIDE };
-}
-
-async function resolveMoveTarget(
-  userId: UserId,
-  nextSpaceId: SpaceId | null,
-): Promise<{ ok: true; spaceId: SpaceId | null; rootSpaceId: SpaceId | null } | { ok: false }> {
-  if (nextSpaceId === null) {
-    return { ok: true, spaceId: null, rootSpaceId: null };
-  }
-  const target = await requireSpaceAccess(userId, nextSpaceId);
-  if (!target) return { ok: false };
-  return { ok: true, spaceId: target.id, rootSpaceId: resolveTenantRootSpaceId(target) };
 }
 
 async function validateStageChange(input: {
@@ -359,13 +354,28 @@ export async function patchDocument(
 
   let nextSpaceId = artifactRow.spaceId;
   let nextRootSpaceId = artifactRow.rootSpaceId;
-  if (input.spaceId !== undefined) {
-    const move = await resolveMoveTarget(userId, input.spaceId);
+  let nextLocationKind = artifactRow.locationKind;
+  let nextLocationId = artifactRow.locationId;
+  const filingTouched =
+    input.spaceId !== undefined ||
+    input.locationKind !== undefined ||
+    input.locationId !== undefined;
+  if (filingTouched) {
+    const move = await resolveArtifactFiling(userId, {
+      spaceId: input.spaceId,
+      locationKind: input.locationKind,
+      locationId: input.locationId,
+    });
     if (!move.ok) {
-      return { ok: false as const, reason: "not_found" as const };
+      return {
+        ok: false as const,
+        reason: move.reason === "invalid_location" ? ("invalid_location" as const) : ("not_found" as const),
+      };
     }
-    nextSpaceId = move.spaceId;
-    nextRootSpaceId = move.rootSpaceId;
+    nextSpaceId = move.filing.spaceId;
+    nextRootSpaceId = move.filing.rootSpaceId;
+    nextLocationKind = move.filing.locationKind;
+    nextLocationId = move.filing.locationId;
   }
 
   if (input.stageId !== undefined) {
@@ -384,7 +394,10 @@ export async function patchDocument(
   const nextTitle = input.title ?? artifactRow.title;
   const nextBody: TipTapDoc = input.body ?? (documentRow.body as TipTapDoc);
   const wantsPlace = input.afterId !== undefined || input.beforeId !== undefined;
-  const spaceChanged = nextSpaceId !== artifactRow.spaceId;
+  const spaceChanged =
+    nextSpaceId !== artifactRow.spaceId ||
+    nextLocationKind !== artifactRow.locationKind ||
+    nextLocationId !== artifactRow.locationId;
 
   let nextRank = documentRow.rank;
   if (!nextSpaceId) {
@@ -419,6 +432,8 @@ export async function patchDocument(
 
   const unchanged =
     nextSpaceId === artifactRow.spaceId &&
+    nextLocationKind === artifactRow.locationKind &&
+    nextLocationId === artifactRow.locationId &&
     nextStageId === documentRow.stageId &&
     nextTitle === artifactRow.title &&
     input.body === undefined &&
@@ -434,7 +449,14 @@ export async function patchDocument(
     artifactId: artifactRow.id,
     expectedVersion: input.version,
     title: nextTitle,
-    ...(input.spaceId !== undefined ? { spaceId: nextSpaceId, rootSpaceId: nextRootSpaceId } : {}),
+    ...(filingTouched
+      ? {
+          spaceId: nextSpaceId,
+          rootSpaceId: nextRootSpaceId,
+          locationKind: nextLocationKind,
+          locationId: nextLocationId,
+        }
+      : {}),
   });
 
   if (!updatedArtifact) {

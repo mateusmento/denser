@@ -12,8 +12,9 @@ import { db } from "../../db/client.js";
 import { user } from "../../db/schema/auth.js";
 import type { ArtifactRow } from "../artifacts/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
+import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { findUserByUsername } from "../spaces/membership-repository.js";
-import { resolveArtifactSpaceMove, resolveTenantRootSpaceId } from "../spaces/service.js";
+import { resolveTenantRootSpaceId } from "../spaces/service.js";
 import { requireArtifactAccess, requireSpaceAccess, canAccessSpace } from "../tenancy/access.js";
 import { findSpaceById } from "../spaces/repository.js";
 import { resolveScheduleTimezoneForConversation } from "../scheduled-messages/timing.js";
@@ -74,22 +75,27 @@ export async function createConversation(userId: UserId, input: CreateConversati
   const title = input.title ?? "";
   // initialMessage is accepted for future create+send; not persisted in v1.
 
-  let spaceId: SpaceId | null = null;
-  let rootSpaceId: SpaceId | null = null;
-
-  if (input.spaceId) {
-    const parentSpace = await requireSpaceAccess(userId, input.spaceId);
-    if (!parentSpace) {
-      return { ok: false as const, reason: "not_found" as const };
-    }
-    spaceId = parentSpace.id;
-    rootSpaceId = resolveTenantRootSpaceId(parentSpace);
+  const filingResult = await resolveArtifactFiling(userId, {
+    spaceId: input.spaceId,
+    locationKind: input.locationKind,
+    locationId: input.locationId,
+  });
+  if (!filingResult.ok) {
+    return {
+      ok: false as const,
+      reason:
+        filingResult.reason === "invalid_location"
+          ? ("invalid_location" as const)
+          : ("not_found" as const),
+    };
   }
 
   const artifactRow = await artifactRepository.insertConversationArtifact({
     title,
-    spaceId,
-    rootSpaceId,
+    spaceId: filingResult.filing.spaceId,
+    rootSpaceId: filingResult.filing.rootSpaceId,
+    locationKind: filingResult.filing.locationKind,
+    locationId: filingResult.filing.locationId,
     createdBy: userId,
   });
   const conversationRow = await conversationRepository.insertRegularConversationRow(artifactRow.id);
@@ -155,12 +161,28 @@ export async function createOrOpenDirectConversation(
   }
 
   const title = input.title ?? (await buildDirectConversationTitle(userId, otherUserIds));
-  const spaceId: SpaceId | null = input.spaceId ?? null;
+  const filing =
+    input.spaceId != null
+      ? await resolveArtifactFiling(userId, { spaceId: input.spaceId })
+      : ({
+          ok: true as const,
+          filing: {
+            locationKind: null,
+            locationId: null,
+            spaceId: null,
+            rootSpaceId: null,
+          },
+        } as const);
+  if (!filing.ok) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
 
   const artifactRow = await artifactRepository.insertConversationArtifact({
     title,
-    spaceId,
-    rootSpaceId: spaceId != null ? input.rootSpaceId : null,
+    spaceId: filing.filing.spaceId,
+    rootSpaceId: filing.filing.spaceId != null ? input.rootSpaceId : null,
+    locationKind: filing.filing.locationKind,
+    locationId: filing.filing.locationId,
     createdBy: userId,
   });
 
@@ -244,23 +266,50 @@ export async function patchConversation(
     };
   }
 
-  if (input.spaceId !== undefined && conversationRow.conversationKind !== "regular") {
+  if (
+    (input.spaceId !== undefined ||
+      input.locationKind !== undefined ||
+      input.locationId !== undefined) &&
+    conversationRow.conversationKind !== "regular"
+  ) {
     return { ok: false as const, reason: "not_found" as const };
   }
 
   let nextSpaceId = artifactRow.spaceId;
   let nextRootSpaceId = artifactRow.rootSpaceId;
-  if (input.spaceId !== undefined) {
-    const move = await resolveArtifactSpaceMove(userId, input.spaceId);
+  let nextLocationKind = artifactRow.locationKind;
+  let nextLocationId = artifactRow.locationId;
+  const filingTouched =
+    input.spaceId !== undefined ||
+    input.locationKind !== undefined ||
+    input.locationId !== undefined;
+  if (filingTouched) {
+    const move = await resolveArtifactFiling(userId, {
+      spaceId: input.spaceId,
+      locationKind: input.locationKind,
+      locationId: input.locationId,
+    });
     if (!move.ok) {
-      return { ok: false as const, reason: "not_found" as const };
+      return {
+        ok: false as const,
+        reason:
+          move.reason === "invalid_location"
+            ? ("invalid_location" as const)
+            : ("not_found" as const),
+      };
     }
-    nextSpaceId = move.spaceId;
-    nextRootSpaceId = move.rootSpaceId;
+    nextSpaceId = move.filing.spaceId;
+    nextRootSpaceId = move.filing.rootSpaceId;
+    nextLocationKind = move.filing.locationKind;
+    nextLocationId = move.filing.locationId;
   }
 
   const nextTitle = input.title !== undefined ? input.title : artifactRow.title;
-  const spaceChanged = input.spaceId !== undefined && nextSpaceId !== artifactRow.spaceId;
+  const spaceChanged =
+    filingTouched &&
+    (nextSpaceId !== artifactRow.spaceId ||
+      nextLocationKind !== artifactRow.locationKind ||
+      nextLocationId !== artifactRow.locationId);
   const titleChanged = input.title !== undefined && nextTitle !== artifactRow.title;
   if (!spaceChanged && !titleChanged) {
     return {
@@ -273,7 +322,14 @@ export async function patchConversation(
     artifactId: artifactRow.id,
     expectedVersion: artifactRow.version,
     title: nextTitle,
-    ...(input.spaceId !== undefined ? { spaceId: nextSpaceId, rootSpaceId: nextRootSpaceId } : {}),
+    ...(filingTouched
+      ? {
+          spaceId: nextSpaceId,
+          rootSpaceId: nextRootSpaceId,
+          locationKind: nextLocationKind,
+          locationId: nextLocationId,
+        }
+      : {}),
   });
 
   if (!updatedArtifact) {

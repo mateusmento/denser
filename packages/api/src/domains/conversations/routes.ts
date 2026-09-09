@@ -27,6 +27,9 @@ export const conversationRoutes = new Hono<{ Variables: Variables }>()
     const result = await createConversation(userId, c.req.valid("json"));
 
     if (!result.ok) {
+      if ("reason" in result && result.reason === "invalid_location") {
+        return c.json({ error: "Invalid location" }, 400);
+      }
       return c.json({ error: "Space not found" }, 404);
     }
 
@@ -89,6 +92,10 @@ export const conversationRoutes = new Hono<{ Variables: Variables }>()
 
       if (result.reason === "conflict") {
         return c.json({ error: "conflict" as const, conversation: result.conversation }, 409);
+      }
+
+      if (!result.ok && result.reason === "invalid_location") {
+        return c.json({ error: "Invalid location" }, 400);
       }
 
       if (!result.ok) {

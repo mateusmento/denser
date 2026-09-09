@@ -1,4 +1,4 @@
-import type { ArtifactId, ArtifactSummary, SpaceId, UserId } from "@denser/contracts";
+import type { ArtifactId, ArtifactLocationId, ArtifactLocationKind, ArtifactSummary, SpaceId, UserId } from "@denser/contracts";
 import { and, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { artifact } from "../../db/schema/artifact.js";
@@ -19,7 +19,12 @@ export async function listRootArtifactsByOwner(userId: UserId): Promise<Artifact
     .select()
     .from(artifact)
     .where(
-      and(eq(artifact.createdBy, userId), isNull(artifact.spaceId), ne(artifact.kind, "conversation")),
+      and(
+        eq(artifact.createdBy, userId),
+        isNull(artifact.locationKind),
+        isNull(artifact.locationId),
+        ne(artifact.kind, "conversation"),
+      ),
     )
     .orderBy(desc(artifact.updatedAt));
 }
@@ -42,7 +47,8 @@ export async function listRegularArtifactsInSpaces(
     .leftJoin(conversation, eq(conversation.artifactId, artifact.id))
     .where(
       and(
-        inArray(artifact.spaceId, spaceIds),
+        eq(artifact.locationKind, "space"),
+        inArray(artifact.locationId, spaceIds),
         or(ne(artifact.kind, "conversation"), eq(conversation.conversationKind, "regular")),
       ),
     )
@@ -72,7 +78,8 @@ export async function listArtifactSummariesInSpaces(
     .leftJoin(documentType, eq(document.documentTypeId, documentType.id))
     .where(
       and(
-        inArray(artifact.spaceId, spaceIds),
+        eq(artifact.locationKind, "space"),
+        inArray(artifact.locationId, spaceIds),
         or(ne(artifact.kind, "conversation"), eq(conversation.conversationKind, "regular")),
       ),
     )
@@ -101,14 +108,24 @@ export async function insertDocumentArtifact(input: {
   spaceId: SpaceId | null;
   rootSpaceId: SpaceId | null;
   createdBy: UserId;
+  locationKind?: ArtifactLocationKind | null;
+  locationId?: ArtifactLocationId | null;
 }): Promise<ArtifactRow> {
+  const location =
+    input.locationKind !== undefined || input.locationId !== undefined
+      ? {
+          locationKind: input.locationKind ?? null,
+          locationId: input.locationId ?? null,
+        }
+      : locationColumnsFromSpaceId(input.spaceId);
+
   const [created] = await db
     .insert(artifact)
     .values({
       kind: "document",
       title: input.title,
       spaceId: input.spaceId,
-      ...locationColumnsFromSpaceId(input.spaceId),
+      ...location,
       rootSpaceId: input.rootSpaceId,
       createdBy: input.createdBy,
     })
@@ -126,14 +143,24 @@ export async function insertConversationArtifact(input: {
   spaceId: SpaceId | null;
   rootSpaceId: SpaceId | null;
   createdBy: UserId;
+  locationKind?: ArtifactLocationKind | null;
+  locationId?: ArtifactLocationId | null;
 }): Promise<ArtifactRow> {
+  const location =
+    input.locationKind !== undefined || input.locationId !== undefined
+      ? {
+          locationKind: input.locationKind ?? null,
+          locationId: input.locationId ?? null,
+        }
+      : locationColumnsFromSpaceId(input.spaceId);
+
   const [created] = await db
     .insert(artifact)
     .values({
       kind: "conversation",
       title: input.title,
       spaceId: input.spaceId,
-      ...locationColumnsFromSpaceId(input.spaceId),
+      ...location,
       rootSpaceId: input.rootSpaceId,
       createdBy: input.createdBy,
     })
@@ -152,9 +179,18 @@ export async function updateArtifactWithVersion(input: {
   title: string;
   spaceId?: SpaceId | null;
   rootSpaceId?: SpaceId | null;
+  locationKind?: ArtifactLocationKind | null;
+  locationId?: ArtifactLocationId | null;
 }): Promise<ArtifactRow | null> {
-  const locationPatch =
-    input.spaceId !== undefined ? locationColumnsFromSpaceId(input.spaceId) : {};
+  const hasLocation = input.locationKind !== undefined || input.locationId !== undefined;
+  const locationPatch = hasLocation
+    ? {
+        locationKind: input.locationKind ?? null,
+        locationId: input.locationId ?? null,
+      }
+    : input.spaceId !== undefined
+      ? locationColumnsFromSpaceId(input.spaceId)
+      : {};
 
   const [updated] = await db
     .update(artifact)
@@ -162,7 +198,8 @@ export async function updateArtifactWithVersion(input: {
       title: input.title,
       version: input.expectedVersion + 1,
       updatedAt: new Date(),
-      ...(input.spaceId !== undefined ? { spaceId: input.spaceId, ...locationPatch } : {}),
+      ...(input.spaceId !== undefined ? { spaceId: input.spaceId } : {}),
+      ...locationPatch,
       ...(input.rootSpaceId !== undefined ? { rootSpaceId: input.rootSpaceId } : {}),
     })
     .where(and(eq(artifact.id, input.artifactId), eq(artifact.version, input.expectedVersion)))

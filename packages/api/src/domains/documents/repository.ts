@@ -5,7 +5,7 @@ import type {
   TipTapDoc,
   WorkflowStageId,
 } from "@denser/contracts";
-import { asc, eq, max } from "drizzle-orm";
+import { and, asc, eq, max } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { artifact } from "../../db/schema/artifact.js";
 import { document } from "../../db/schema/document.js";
@@ -22,7 +22,7 @@ export async function nextRankInSpace(spaceId: SpaceId): Promise<number> {
     .select({ maxRank: max(document.rank) })
     .from(document)
     .innerJoin(artifact, eq(document.artifactId, artifact.id))
-    .where(eq(artifact.spaceId, spaceId));
+    .where(and(eq(artifact.locationKind, "space"), eq(artifact.locationId, spaceId)));
   return row?.maxRank == null ? RANK_STRIDE : row.maxRank + RANK_STRIDE;
 }
 
@@ -37,7 +37,7 @@ export async function listRanksInSpace(spaceId: SpaceId): Promise<RankRow[]> {
     })
     .from(document)
     .innerJoin(artifact, eq(document.artifactId, artifact.id))
-    .where(eq(artifact.spaceId, spaceId))
+    .where(and(eq(artifact.locationKind, "space"), eq(artifact.locationId, spaceId)))
     .orderBy(asc(document.rank), asc(artifact.title));
 
   return rows.map((row) => ({
@@ -58,7 +58,7 @@ export async function reindexSpaceRanks(
       .select({ id: document.artifactId })
       .from(document)
       .innerJoin(artifact, eq(document.artifactId, artifact.id))
-      .where(eq(artifact.spaceId, spaceId))
+      .where(and(eq(artifact.locationKind, "space"), eq(artifact.locationId, spaceId)))
       .for("update");
 
     for (const [index, artifactId] of orderedIds.entries()) {

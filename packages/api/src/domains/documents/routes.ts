@@ -20,6 +20,9 @@ export const documentRoutes = new Hono<{ Variables: Variables }>()
     const result = await createDocument(userId, c.req.valid("json"));
 
     if (!result.ok) {
+      if (result.reason === "invalid_location") {
+        return c.json({ error: "Invalid location" }, 400);
+      }
       return c.json({ error: "Space not found" }, 404);
     }
 
@@ -58,6 +61,10 @@ export const documentRoutes = new Hono<{ Variables: Variables }>()
 
     if (!result.ok && result.reason === "invalid_transition") {
       return c.json({ error: "Invalid stage transition" }, 400);
+    }
+
+    if (!result.ok && result.reason === "invalid_location") {
+      return c.json({ error: "Invalid location" }, 400);
     }
 
     if (!result.ok) {

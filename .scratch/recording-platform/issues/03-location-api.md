@@ -4,8 +4,9 @@
 **Chunk:** A0 scaffold  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 01 · 02  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,11 +24,11 @@ Create/update/read artifact services and routes use location as SoT. Derive `roo
 
 ## API (backend)
 
-- [ ] Create/update accept locationKind/locationId
-- [ ] Read DTOs return location
-- [ ] List artifacts in space filters locationKind=space
-- [ ] When kind=artifact, set root_space_id from host
-- [ ] Stop writing artifact space_id
+- [x] Create/update accept locationKind/locationId
+- [x] Read DTOs return location
+- [x] List artifacts in space filters locationKind=space
+- [x] When kind=artifact, set root_space_id from host
+- [x] Stop writing artifact space_id as SoT (dual-read projection when locationKind=space only)
 
 ## App (frontend)
 
@@ -35,7 +36,8 @@ _N/A_
 
 ## Reviewer notes
 
-Unblocks Epic B and C scaffolds.
+Unblocks Epic B and C scaffolds. Legacy `spaceId` on create/patch still accepted and mapped via `resolveArtifactFiling`.
+
 ## PR
 
 - [ ] Branch + PR when started
