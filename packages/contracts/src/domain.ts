@@ -519,6 +519,27 @@ export const PublishArtifactResponse = z.object({
 });
 export type PublishArtifactResponse = z.infer<typeof PublishArtifactResponse>;
 
+/** Anonymous resolve of a public share token (read-only). */
+export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("space"),
+    space: SpaceSummary,
+  }),
+  z.object({
+    kind: z.literal("artifact"),
+    artifact: ArtifactSummary,
+  }),
+  z.object({
+    kind: z.literal("document"),
+    document: DocumentView,
+  }),
+  z.object({
+    kind: z.literal("conversation"),
+    conversation: ConversationView,
+  }),
+]);
+export type PublicShareResolveResponse = z.infer<typeof PublicShareResolveResponse>;
+
 export const DirectConversationSidebarPreferenceResponse = z.object({
   conversationId: ArtifactId,
   hidden: z.boolean(),

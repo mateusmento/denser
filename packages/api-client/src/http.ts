@@ -43,6 +43,7 @@ import {
   ArtifactConflictResponse,
   PublishSpaceResponse,
   PublishArtifactResponse,
+  PublicShareResolveResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -170,6 +171,14 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("health failed", res.status, body);
     return HealthResponse.parse(body);
+  }
+
+  /** Anonymous — no session required. */
+  async resolvePublicShare(token: string): Promise<PublicShareResolveResponse> {
+    const res = await this.request(`/api/public/share/${encodeURIComponent(token)}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("resolve public share failed", res.status, body);
+    return PublicShareResolveResponse.parse(body);
   }
 
   async session(): Promise<Session> {

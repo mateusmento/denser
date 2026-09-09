@@ -4,8 +4,9 @@
 **Chunk:** B1 lanes  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 09  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,10 +24,10 @@ Public endpoint resolves share token → space or artifact payload for anonymous
 
 ## API (backend)
 
-- [ ] GET by token
-- [ ] 404 when unpublished
-- [ ] Read-only fields
-- [ ] Rate-limit / no listing by guess
+- [x] GET by token
+- [x] 404 when unpublished
+- [x] Read-only fields
+- [x] Rate-limit / no listing by guess
 
 ## App (frontend)
 

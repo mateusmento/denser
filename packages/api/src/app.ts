@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth } from "./auth/index.js";
+import { publicShareRoutes } from "./domains/public-facing/routes.js";
 import { apiRoutes } from "./routes/api.js";
 
 const appOrigin = process.env.APP_ORIGIN ?? "http://localhost:5173";
@@ -25,6 +26,9 @@ app.use(
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/api/health", (c) => c.json({ ok: true as const }));
+
+/** Anonymous share resolve — must stay above the session gate. */
+app.route("/api", publicShareRoutes);
 
 app.use("/api/*", async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
