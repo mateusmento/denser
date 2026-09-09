@@ -4,8 +4,9 @@
 **Chunk:** A0 scaffold  
 **Layer:** app  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -27,10 +28,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Types/DTOs use location fields
-- [ ] Create-in-space sets locationKind=space
-- [ ] Lists filter by location
-- [ ] No remaining writers of artifact space_id
+- [x] Types/DTOs use location fields
+- [x] Create-in-space sets locationKind=space
+- [x] Lists filter by location
+- [x] No remaining writers of artifact space_id
 ## PR
 
 - [ ] Branch + PR when started

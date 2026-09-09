@@ -4,8 +4,9 @@
 **Chunk:** A1 integrity  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,10 +24,10 @@ On location writes, reject self-host and cycles in the artifact host chain. No m
 
 ## API (backend)
 
-- [ ] Reject locationId === self
-- [ ] Reject cycles when kind=artifact
-- [ ] Clear error codes
-- [ ] Unit/integration tests
+- [x] Reject locationId === self
+- [x] Reject cycles when kind=artifact
+- [x] Clear error codes
+- [x] Unit/integration tests
 
 ## App (frontend)
 

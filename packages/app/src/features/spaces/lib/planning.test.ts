@@ -4,11 +4,13 @@ import type { ArtifactSummary, SpaceSummary, WorkflowView } from "@denser/contra
 import {
   backlogSections,
   boardColumns,
+  isArtifactFiledInSpace,
   neighborsAfterSort,
   neighborsOf,
   placeInBacklog,
   placeInBoard,
   samePlace,
+  thisSpaceArtifacts,
   thisSpaceChildSpaces,
 } from "./planning.ts";
 
@@ -178,4 +180,23 @@ test("placeInBoard moves a card into another column", () => {
   assert.equal(placed[0]?.documents.length, 0);
   assert.equal(placed[1]?.documents[0]?.title, "A");
   assert.equal(placed[1]?.documents[0]?.stageId, doing);
+});
+
+test("isArtifactFiledInSpace prefers locationKind=space over dual-read spaceId", () => {
+  assert.equal(
+    isArtifactFiledInSpace(
+      doc({ locationKind: "space", locationId: acme, spaceId: engineering }),
+      acme,
+    ),
+    true,
+  );
+  assert.equal(
+    isArtifactFiledInSpace(
+      doc({ locationKind: "artifact", locationId: docId, spaceId: acme }),
+      acme,
+    ),
+    false,
+  );
+  assert.equal(isArtifactFiledInSpace(doc({ spaceId: acme }), acme), true);
+  assert.equal(thisSpaceArtifacts(acme, [doc({ locationKind: "space", locationId: acme })]).length, 1);
 });

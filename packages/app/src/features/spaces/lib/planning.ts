@@ -21,11 +21,24 @@ export function thisSpaceChildSpaces(childSpaces: readonly SpaceSummary[]): Spac
   return childSpaces.slice();
 }
 
+/** True when the artifact is filed in `spaceId` (location SoT, with spaceId dual-read fallback). */
+export function isArtifactFiledInSpace(
+  artifact: Pick<ArtifactSummary, "spaceId" | "locationKind" | "locationId">,
+  spaceId: SpaceId,
+): boolean {
+  if (artifact.locationKind === "space" && artifact.locationId != null) {
+    return artifact.locationId === spaceId;
+  }
+  if (artifact.locationKind === "artifact") return false;
+  if (artifact.locationKind === null) return false;
+  return artifact.spaceId === spaceId;
+}
+
 export function thisSpaceArtifacts(
   spaceId: SpaceId,
   artifacts: readonly ArtifactSummary[],
 ): ArtifactSummary[] {
-  return artifacts.filter((artifact) => artifact.spaceId === spaceId);
+  return artifacts.filter((artifact) => isArtifactFiledInSpace(artifact, spaceId));
 }
 
 function documentsInSpace(
@@ -33,7 +46,7 @@ function documentsInSpace(
   artifacts: readonly ArtifactSummary[],
 ): ArtifactSummary[] {
   return artifacts
-    .filter((artifact) => artifact.kind === "document" && artifact.spaceId === spaceId)
+    .filter((artifact) => artifact.kind === "document" && isArtifactFiledInSpace(artifact, spaceId))
     .slice()
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.title.localeCompare(b.title));
 }
@@ -155,7 +168,12 @@ export function placeInBacklog(
   const to = sections.find((section) => section.spaceId === payload.toSpaceId);
   const moved = from?.documents.find((document) => document.id === payload.artifactId);
   if (!from || !to || !moved) return sections.slice();
-  const item = { ...moved, spaceId: payload.toSpaceId as typeof moved.spaceId };
+  const item = {
+    ...moved,
+    spaceId: payload.toSpaceId as typeof moved.spaceId,
+    locationKind: "space" as const,
+    locationId: payload.toSpaceId as NonNullable<typeof moved.locationId>,
+  };
   return sections.map((section) => {
     if (section.spaceId === to.spaceId) {
       return { ...section, documents: placeInDocuments(section.documents, item, payload) };
@@ -208,7 +226,7 @@ export function boardColumns(input: {
       : input.artifacts.filter(
           (artifact) =>
             artifact.kind === "document" &&
-            artifact.spaceId === scopeId &&
+            isArtifactFiledInSpace(artifact, scopeId) &&
             artifact.stageId != null,
         );
 

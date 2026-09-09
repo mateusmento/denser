@@ -4,8 +4,9 @@
 **Chunk:** A1 integrity  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,9 +24,9 @@
 
 ## API (backend)
 
-- [ ] Allow conversation + document only
-- [ ] Reject other artifact kinds as hosts
-- [ ] Tests
+- [x] Allow conversation + document only
+- [x] Reject other artifact kinds as hosts
+- [x] Tests
 
 ## App (frontend)
 
