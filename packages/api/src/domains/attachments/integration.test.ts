@@ -378,7 +378,7 @@ test("orphan sweep deletes keys with no attachment row", async () => {
       where: eq(attachment.id, a),
       columns: { storageKey: true },
     });
-    assert.ok(row);
+    assert.ok(row?.storageKey);
 
     await orphanSweep([row.storageKey, "orphan/never-uploaded"]);
     assert.ok(deletedObjectKeys.includes("orphan/never-uploaded"), "orphan key deleted");

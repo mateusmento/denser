@@ -47,6 +47,8 @@ import {
   CreateRecordingInput,
   CreateRecordingResponse,
   GetRecordingResponse,
+  CreateRecordingRefAttachmentInput,
+  CreateRecordingRefAttachmentResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -502,6 +504,19 @@ export class ApiClient {
     if (!res.ok) {
       throw new ApiError("delete recording failed", res.status, await this.parseJson(res));
     }
+  }
+
+  async createRecordingRefAttachment(
+    input: CreateRecordingRefAttachmentInput,
+  ): Promise<CreateRecordingRefAttachmentResponse> {
+    const res = await this.request("/api/attachments/recording-refs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("create recording-ref attachment failed", res.status, body);
+    return CreateRecordingRefAttachmentResponse.parse(body);
   }
 
   async listDirectConversations(rootSpaceId: SpaceId): Promise<ListDirectConversationsResponse> {

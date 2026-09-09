@@ -2,10 +2,11 @@ import type { AttachmentId, UserId } from "@denser/contracts";
 import { getPort } from "../../ports/index.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { loadAttachment, listDeliveredForConversationAttachments } from "./repository.js";
+import { attachmentOwnsBlob } from "./rules.js";
 
 export async function readAttachmentContent(userId: UserId, attachmentId: AttachmentId) {
   const row = await loadAttachment(attachmentId);
-  if (!row?.conversationId) {
+  if (!row?.conversationId || !attachmentOwnsBlob(row.kind) || !row.storageKey) {
     return { ok: false as const, reason: "not_found" as const };
   }
 

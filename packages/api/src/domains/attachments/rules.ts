@@ -57,6 +57,8 @@ export function isEligibleAttachment(input: {
 /**
  * GC eligibility (per ATTACHMENTS.md "GC only when join refcount = 0 (+ grace);
  * never GC protected rows").
+ * Recording-ref rows are never "protected" from row deletion, but they do not own
+ * object-store bytes — callers must skip deleteObject for them.
  */
 export function isGcable(input: {
   joinCount: number;
@@ -67,4 +69,9 @@ export function isGcable(input: {
   if (input.protected) return false;
   if (input.joinCount !== 0) return false;
   return input.createdAt.getTime() < input.graceBefore.getTime();
+}
+
+/** True when the attachment row owns object-store bytes subject to reclaim. */
+export function attachmentOwnsBlob(kind: string | null | undefined): boolean {
+  return kind !== "recording_ref";
 }

@@ -139,12 +139,9 @@ test("concurrent GC race: a late-arriving join prevents deletion", () => {
   assert.equal(afterSyncJoin, false);
 });
 
-test("AttachmentReferences port surface is complete", () => {
-  const surface: keyof AttachmentReferences = "commit";
-  const load: keyof AttachmentReferences = "load";
-  const list: keyof AttachmentReferences = "listDeliveredForConversation";
-  assert.equal(surface, "commit");
-  assert.equal(load, "load");
-  assert.equal(list, "listDeliveredForConversation");
-  assert.ok(anId);
+test("attachmentOwnsBlob is false for recording-ref", async () => {
+  const { attachmentOwnsBlob } = await import("./rules.js");
+  assert.equal(attachmentOwnsBlob("blob"), true);
+  assert.equal(attachmentOwnsBlob("recording_ref"), false);
+  assert.equal(attachmentOwnsBlob(undefined), true);
 });

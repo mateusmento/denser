@@ -1,5 +1,6 @@
 import type { ArtifactId, AttachmentId, MessageId, UserId } from "@denser/contracts";
 import {
+  CreateRecordingRefAttachmentInput,
   ListDraftAttachmentsQuery,
   StartConversationUploadInput,
   UploadPartQuery,
@@ -18,6 +19,7 @@ import {
   releaseDeliveredAttachment,
 } from "./delivered-service.js";
 import { readAttachmentContent } from "./content-service.js";
+import { createRecordingRefAttachment } from "./recording-ref.js";
 
 type Variables = {
   user: { id: string; name: string; email: string };
@@ -28,6 +30,21 @@ function parseThreadId(value: string | undefined): MessageId | null {
 }
 
 export const attachmentRoutes = new Hono<{ Variables: Variables }>()
+  .post(
+    "/attachments/recording-refs",
+    zValidator("json", CreateRecordingRefAttachmentInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const result = await createRecordingRefAttachment(userId, c.req.valid("json"));
+      if (!result.ok) {
+        if (result.reason === "invalid_location") {
+          return c.json({ error: "Invalid location" }, 400);
+        }
+        return c.json({ error: "Not found" }, 404);
+      }
+      return c.json({ attachment: result.attachment }, 201);
+    },
+  )
   .post(
     "/conversations/:conversationId/attachments",
     zValidator("json", StartConversationUploadInput),

@@ -34,8 +34,10 @@ export async function insertAttachmentRow(input: CreateAttachmentRowInput): Prom
   const [created] = await db
     .insert(attachment)
     .values({
+      kind: "blob",
       rootSpaceId: input.rootSpaceId,
       conversationId: input.conversationId ?? null,
+      recordingArtifactId: null,
       uploadedBy: input.uploadedBy,
       storageKey: input.storageKey,
       mimeType: input.mimeType,
@@ -46,6 +48,37 @@ export async function insertAttachmentRow(input: CreateAttachmentRowInput): Prom
 
   if (!created) {
     throw new Error("Failed to create attachment row");
+  }
+
+  return created;
+}
+
+export async function insertRecordingRefAttachmentRow(input: {
+  rootSpaceId: SpaceId;
+  conversationId?: ArtifactId | null;
+  recordingArtifactId: ArtifactId;
+  uploadedBy: UserId;
+  mimeType: string;
+  originalFilename: string;
+  byteSize: number;
+}): Promise<AttachmentRow> {
+  const [created] = await db
+    .insert(attachment)
+    .values({
+      kind: "recording_ref",
+      rootSpaceId: input.rootSpaceId,
+      conversationId: input.conversationId ?? null,
+      recordingArtifactId: input.recordingArtifactId,
+      uploadedBy: input.uploadedBy,
+      storageKey: null,
+      mimeType: input.mimeType,
+      originalFilename: input.originalFilename,
+      byteSize: input.byteSize,
+    })
+    .returning();
+
+  if (!created) {
+    throw new Error("Failed to create recording-ref attachment");
   }
 
   return created;

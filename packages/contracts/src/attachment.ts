@@ -12,6 +12,10 @@ import {
 export const AttachmentIdSchema = AttachmentId;
 export type { AttachmentId };
 
+/** Blob-owning upload vs pointer at a Recording artifact (no blob reclaim). */
+export const AttachmentKind = z.enum(["blob", "recording_ref"]);
+export type AttachmentKind = z.infer<typeof AttachmentKind>;
+
 export const Actor = z.object({
   userId: UserId,
   trustedDelivery: z.boolean().optional(),
@@ -20,8 +24,11 @@ export type Actor = z.infer<typeof Actor>;
 
 export const AttachmentDto = z.object({
   id: AttachmentId,
+  kind: AttachmentKind.default("blob"),
   rootSpaceId: SpaceId,
   conversationId: ArtifactId.nullable().optional(),
+  /** Set when `kind=recording_ref`; the Recording that owns the media blob. */
+  recordingId: ArtifactId.nullable().optional(),
   uploadedBy: UserId,
   mimeType: z.string(),
   originalFilename: z.string(),
@@ -30,6 +37,20 @@ export const AttachmentDto = z.object({
   createdAt: z.string(),
 });
 export type AttachmentDto = z.infer<typeof AttachmentDto>;
+
+export const CreateRecordingRefAttachmentInput = z.object({
+  recordingId: ArtifactId,
+  /** Conversation listing hint (composer / Files). */
+  conversationId: ArtifactId.optional(),
+});
+export type CreateRecordingRefAttachmentInput = z.infer<typeof CreateRecordingRefAttachmentInput>;
+
+export const CreateRecordingRefAttachmentResponse = z.object({
+  attachment: AttachmentDto,
+});
+export type CreateRecordingRefAttachmentResponse = z.infer<
+  typeof CreateRecordingRefAttachmentResponse
+>;
 
 export const AttachmentAnchor = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draft"), draftId: MessageDraftId }),

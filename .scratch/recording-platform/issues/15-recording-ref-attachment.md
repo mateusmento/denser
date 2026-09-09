@@ -4,8 +4,9 @@
 **Chunk:** C0 scaffold  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md) · [ATTACHMENTS.md](../../../docs/ATTACHMENTS.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 14  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,10 +24,10 @@ Attachment variant that points at Recording id and does **not** own/refcount the
 
 ## API (backend)
 
-- [ ] recording-ref attachment shape
-- [ ] Join to message/doc
-- [ ] release join ≠ delete Recording blob
-- [ ] Reclaim ignores recording-ref for Recording media
+- [x] recording-ref attachment shape
+- [x] Join to message/doc
+- [x] release join ≠ delete Recording blob
+- [x] Reclaim ignores recording-ref for Recording media
 
 ## App (frontend)
 

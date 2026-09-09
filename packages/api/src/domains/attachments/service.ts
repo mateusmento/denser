@@ -17,7 +17,7 @@ import { scheduledJobAttachment } from "../../db/schema/scheduled-job.js";
 import { getPort } from "../../ports/container.js";
 import { toAttachmentDtos } from "./mapper.js";
 import * as repo from "./repository.js";
-import { computeSyncDelta, isEligibleAttachment, isGcable } from "./rules.js";
+import { computeSyncDelta, isEligibleAttachment, isGcable, attachmentOwnsBlob } from "./rules.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -150,13 +150,13 @@ class AttachmentReferencesService implements AttachmentReferences {
         .where(lt(attachment.createdAt, graceBefore))
         .for("update");
 
-      const doomed: Array<{ id: AttachmentId; storageKey: string }> = [];
+      const doomed: Array<{ id: AttachmentId; storageKey: string | null; kind: string }> = [];
       for (const row of candidates) {
         const joins = await countJoinsIn(tx, row.id);
         if (
           isGcable({ joinCount: joins, createdAt: row.createdAt, graceBefore, protected: false })
         ) {
-          doomed.push({ id: row.id, storageKey: row.storageKey });
+          doomed.push({ id: row.id, storageKey: row.storageKey, kind: row.kind });
         }
       }
 
@@ -167,7 +167,9 @@ class AttachmentReferencesService implements AttachmentReferences {
           doomed.map((d) => d.id),
         ),
       );
-      return doomed.map((d) => d.storageKey);
+      return doomed
+        .filter((d) => attachmentOwnsBlob(d.kind) && d.storageKey != null)
+        .map((d) => d.storageKey as string);
     });
 
     await this.bestEffortDeleteObjects(deletedKeys);
@@ -210,7 +212,9 @@ class AttachmentReferencesService implements AttachmentReferences {
           doomed.map((d) => d.id),
         ),
       );
-      return doomed.map((d) => d.storageKey);
+      return doomed
+        .filter((d) => attachmentOwnsBlob(d.kind) && d.storageKey != null)
+        .map((d) => d.storageKey as string);
     });
 
     await this.bestEffortDeleteObjects(deletedKeys);

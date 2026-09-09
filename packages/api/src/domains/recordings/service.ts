@@ -68,6 +68,9 @@ export async function createRecording(userId: UserId, input: CreateRecordingInpu
   });
 
   const recordedAt = input.recordedAt ? new Date(input.recordedAt) : new Date();
+  if (!attachmentRow.storageKey) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
   await recordingRepository.insertRecordingRow({
     artifactId: artifactRow.id,
     storageKey: attachmentRow.storageKey,
