@@ -5,6 +5,7 @@ import { artifact } from "../../db/schema/artifact.js";
 import { conversation } from "../../db/schema/conversation.js";
 import { document } from "../../db/schema/document.js";
 import { documentType, workflowStage } from "../../db/schema/workflow.js";
+import { locationColumnsFromSpaceId } from "./location-columns.js";
 import { toArtifactSummary } from "./mapper.js";
 
 export type ArtifactRow = typeof artifact.$inferSelect;
@@ -107,6 +108,7 @@ export async function insertDocumentArtifact(input: {
       kind: "document",
       title: input.title,
       spaceId: input.spaceId,
+      ...locationColumnsFromSpaceId(input.spaceId),
       rootSpaceId: input.rootSpaceId,
       createdBy: input.createdBy,
     })
@@ -131,6 +133,7 @@ export async function insertConversationArtifact(input: {
       kind: "conversation",
       title: input.title,
       spaceId: input.spaceId,
+      ...locationColumnsFromSpaceId(input.spaceId),
       rootSpaceId: input.rootSpaceId,
       createdBy: input.createdBy,
     })
@@ -150,13 +153,16 @@ export async function updateArtifactWithVersion(input: {
   spaceId?: SpaceId | null;
   rootSpaceId?: SpaceId | null;
 }): Promise<ArtifactRow | null> {
+  const locationPatch =
+    input.spaceId !== undefined ? locationColumnsFromSpaceId(input.spaceId) : {};
+
   const [updated] = await db
     .update(artifact)
     .set({
       title: input.title,
       version: input.expectedVersion + 1,
       updatedAt: new Date(),
-      ...(input.spaceId !== undefined ? { spaceId: input.spaceId } : {}),
+      ...(input.spaceId !== undefined ? { spaceId: input.spaceId, ...locationPatch } : {}),
       ...(input.rootSpaceId !== undefined ? { rootSpaceId: input.rootSpaceId } : {}),
     })
     .where(and(eq(artifact.id, input.artifactId), eq(artifact.version, input.expectedVersion)))

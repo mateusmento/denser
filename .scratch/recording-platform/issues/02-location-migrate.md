@@ -4,8 +4,9 @@
 **Chunk:** A0 scaffold  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 01  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,14 +24,19 @@ Add location columns; backfill from `space_id`; keep `root_space_id`. Drop or st
 
 ## API (backend)
 
-- [ ] Columns `location_kind`, `location_id` (names per project convention)
-- [ ] Backfill: non-null space_id → kind=space, id=space_id; null → both null
-- [ ] root_space_id unchanged
-- [ ] Migration applies on empty + seeded DB
+- [x] Columns `location_kind`, `location_id` (names per project convention)
+- [x] Backfill: non-null space_id → kind=space, id=space_id; null → both null
+- [x] root_space_id unchanged
+- [x] Migration applies on empty + seeded DB
 
 ## App (frontend)
 
 _N/A_
+
+## Reviewer notes
+
+`space_id` kept for dual-read. Insert/update paths dual-write location from `spaceId` until 03. Mapper exposes location fields.
+
 ## PR
 
 - [ ] Branch + PR when started

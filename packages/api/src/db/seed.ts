@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { hashPassword } from "better-auth/crypto";
 import { faker } from "@faker-js/faker";
 import { eq } from "drizzle-orm";
+import { locationColumnsFromSpaceId } from "../domains/artifacts/location-columns.js";
 import { db } from "./client.js";
 import { account, session, user, verification } from "./schema/auth.js";
 import { artifact } from "./schema/artifact.js";
@@ -778,6 +779,7 @@ async function upsertDocumentArtifact(input: {
       kind: "document",
       title: input.title,
       spaceId: input.spaceId ?? null,
+      ...locationColumnsFromSpaceId(input.spaceId ?? null),
       rootSpaceId: input.rootSpaceId ?? null,
       createdBy: input.createdBy,
     })
@@ -786,6 +788,7 @@ async function upsertDocumentArtifact(input: {
       set: {
         title: input.title,
         spaceId: input.spaceId ?? null,
+        ...locationColumnsFromSpaceId(input.spaceId ?? null),
         rootSpaceId: input.rootSpaceId ?? null,
         createdBy: input.createdBy,
         updatedAt: new Date(),
@@ -827,6 +830,7 @@ async function upsertChannelArtifact(input: {
       kind: "conversation",
       title: input.title,
       spaceId: input.spaceId ?? null,
+      ...locationColumnsFromSpaceId(input.spaceId ?? null),
       rootSpaceId: input.rootSpaceId ?? null,
       createdBy: input.createdBy,
     })
@@ -835,6 +839,7 @@ async function upsertChannelArtifact(input: {
       set: {
         title: input.title,
         spaceId: input.spaceId ?? null,
+        ...locationColumnsFromSpaceId(input.spaceId ?? null),
         rootSpaceId: input.rootSpaceId ?? null,
         createdBy: input.createdBy,
         updatedAt: new Date(),
@@ -873,6 +878,7 @@ async function upsertDirectConversationArtifact(input: {
       kind: "conversation",
       title: input.title,
       spaceId: null,
+      ...locationColumnsFromSpaceId(null),
       rootSpaceId: null,
       createdBy: input.createdBy,
     })
@@ -881,6 +887,7 @@ async function upsertDirectConversationArtifact(input: {
       set: {
         title: input.title,
         spaceId: null,
+        ...locationColumnsFromSpaceId(null),
         rootSpaceId: null,
         createdBy: input.createdBy,
         updatedAt: new Date(),

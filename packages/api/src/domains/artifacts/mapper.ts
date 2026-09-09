@@ -30,6 +30,8 @@ export function toArtifactSummary(
     kind: row.kind,
     title: row.title,
     spaceId: row.spaceId,
+    locationKind: row.locationKind,
+    locationId: row.locationId,
     rootSpaceId: row.rootSpaceId,
     createdBy: row.createdBy,
     version: row.version,
