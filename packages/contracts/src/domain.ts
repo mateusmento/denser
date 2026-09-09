@@ -480,6 +480,28 @@ export const ConversationConflictResponse = z.object({
 });
 export type ConversationConflictResponse = z.infer<typeof ConversationConflictResponse>;
 
+/**
+ * Refile an artifact into a space (or home). Omitting `spaceId` defaults to the
+ * host's space when the artifact is currently `locationKind=artifact`.
+ */
+export const RefileArtifactInput = z.object({
+  /** Target space; `null` = personal-home root. Omit to default from host. */
+  spaceId: SpaceId.nullable().optional(),
+  version: z.number().int().positive(),
+});
+export type RefileArtifactInput = z.infer<typeof RefileArtifactInput>;
+
+export const RefileArtifactResponse = z.object({
+  artifact: ArtifactSummary,
+});
+export type RefileArtifactResponse = z.infer<typeof RefileArtifactResponse>;
+
+export const ArtifactConflictResponse = z.object({
+  error: z.literal("conflict"),
+  artifact: ArtifactSummary,
+});
+export type ArtifactConflictResponse = z.infer<typeof ArtifactConflictResponse>;
+
 export const DirectConversationSidebarPreferenceResponse = z.object({
   conversationId: ArtifactId,
   hidden: z.boolean(),

@@ -38,6 +38,9 @@ import {
   PatchDocumentTypeResponse,
   PatchSpaceInput,
   PatchSpaceResponse,
+  RefileArtifactInput,
+  RefileArtifactResponse,
+  ArtifactConflictResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -415,6 +418,23 @@ export class ApiClient {
     if (!res.ok) {
       throw new ApiError("delete conversation failed", res.status, await this.parseJson(res));
     }
+  }
+
+  async refileArtifact(
+    artifactId: ArtifactId,
+    input: RefileArtifactInput,
+  ): Promise<RefileArtifactResponse> {
+    const res = await this.request(`/api/artifacts/${artifactId}/refile`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const body = await this.parseJson(res);
+    if (res.status === 409) {
+      throw new ApiError("refile artifact conflict", res.status, ArtifactConflictResponse.parse(body));
+    }
+    if (!res.ok) throw new ApiError("refile artifact failed", res.status, body);
+    return RefileArtifactResponse.parse(body);
   }
 
   async listDirectConversations(rootSpaceId: SpaceId): Promise<ListDirectConversationsResponse> {
