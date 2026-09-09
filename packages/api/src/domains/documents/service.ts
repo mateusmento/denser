@@ -361,15 +361,22 @@ export async function patchDocument(
     input.locationKind !== undefined ||
     input.locationId !== undefined;
   if (filingTouched) {
-    const move = await resolveArtifactFiling(userId, {
-      spaceId: input.spaceId,
-      locationKind: input.locationKind,
-      locationId: input.locationId,
-    });
+    const move = await resolveArtifactFiling(
+      userId,
+      {
+        spaceId: input.spaceId,
+        locationKind: input.locationKind,
+        locationId: input.locationId,
+      },
+      { movingArtifactId: artifactId },
+    );
     if (!move.ok) {
       return {
         ok: false as const,
-        reason: move.reason === "invalid_location" ? ("invalid_location" as const) : ("not_found" as const),
+        reason:
+          move.reason === "not_found"
+            ? ("not_found" as const)
+            : (move.reason as "invalid_location" | "invalid_location_cycle"),
       };
     }
     nextSpaceId = move.filing.spaceId;

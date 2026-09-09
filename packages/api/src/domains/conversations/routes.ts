@@ -98,6 +98,10 @@ export const conversationRoutes = new Hono<{ Variables: Variables }>()
         return c.json({ error: "Invalid location" }, 400);
       }
 
+      if (!result.ok && result.reason === "invalid_location_cycle") {
+        return c.json({ error: "Invalid location cycle" }, 400);
+      }
+
       if (!result.ok) {
         return c.json({ error: "Conversation not found" }, 404);
       }

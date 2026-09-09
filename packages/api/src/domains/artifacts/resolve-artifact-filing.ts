@@ -8,9 +8,8 @@ import type {
 import { legacySpaceIdFromLocation, locationFromLegacySpaceId } from "@denser/contracts";
 import { resolveTenantRootSpaceId } from "../spaces/service.js";
 import { requireArtifactAccess, requireSpaceAccess } from "../tenancy/access.js";
-
-/** Host kinds allowed for `locationKind=artifact` (recording-platform 06 expands deliberately). */
-const ARTIFACT_HOST_KINDS = new Set(["conversation", "document"]);
+import { assertAllowedArtifactLocationHostKind } from "./host-allowlist.js";
+import { assertNoArtifactLocationCycle } from "./location-cycle-store.js";
 
 export type ArtifactFilingInput = {
   /** @deprecated Prefer locationKind/locationId. */
@@ -38,9 +37,10 @@ function hasLocationPair(input: ArtifactFilingInput): boolean {
 export async function resolveArtifactFiling(
   userId: UserId,
   input: ArtifactFilingInput,
+  options?: { movingArtifactId?: ArtifactId },
 ): Promise<
   | { ok: true; filing: ResolvedArtifactFiling }
-  | { ok: false; reason: "not_found" | "invalid_location" }
+  | { ok: false; reason: "not_found" | "invalid_location" | "invalid_location_cycle" }
 > {
   if (hasLocationPair(input)) {
     const kind = input.locationKind ?? null;
@@ -75,18 +75,26 @@ export async function resolveArtifactFiling(
 
     const host = await requireArtifactAccess(userId, id as ArtifactId);
     if (!host) return { ok: false, reason: "not_found" };
-    if (!ARTIFACT_HOST_KINDS.has(host.kind)) {
-      return { ok: false, reason: "invalid_location" };
-    }
-    return {
-      ok: true,
-      filing: {
-        locationKind: "artifact",
-        locationId: host.id,
-        spaceId: null,
-        rootSpaceId: host.rootSpaceId,
-      },
+    const allow = assertAllowedArtifactLocationHostKind(host.kind);
+    if (!allow.ok) return allow;
+
+    const filing: ResolvedArtifactFiling = {
+      locationKind: "artifact",
+      locationId: host.id,
+      spaceId: null,
+      rootSpaceId: host.rootSpaceId,
     };
+
+    if (options?.movingArtifactId) {
+      const cycle = await assertNoArtifactLocationCycle({
+        movingId: options.movingArtifactId,
+        hostId: host.id,
+        rootSpaceId: host.rootSpaceId,
+      });
+      if (!cycle.ok) return cycle;
+    }
+
+    return { ok: true, filing };
   }
 
   if (input.spaceId !== undefined) {
