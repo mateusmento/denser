@@ -4,7 +4,7 @@
 **Chunk:** F1 time-coded  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 26 · 30 · 31  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -24,12 +24,13 @@ Render comment/reaction markers on player progress bar from timed social SoT.
 ## API (backend)
 
 - [ ] Timed comments/reactions include timestamp offset
+  - Stub only: presentational uses `timeOffsetMs` until issue 33 wires create + API field.
 
 ## App (frontend)
 
-- [ ] Markers on scrubber
-- [ ] Click seeks
-- [ ] Storybook
+- [x] Markers on scrubber
+- [x] Click seeks
+- [x] Storybook
 ## PR
 
 - [ ] Branch + PR when started

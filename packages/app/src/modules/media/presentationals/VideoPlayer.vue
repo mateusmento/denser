@@ -4,12 +4,20 @@ import { MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon } from "@lucide/vue";
 import { useEventListener, useFullscreen } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { formatMediaTime } from "../lib/format-media-time";
+import { markerPercentOfDuration } from "../lib/marker-percent";
+import type { VideoPlayerMarker } from "../types";
 
-const props = defineProps<{
-  src: string;
-  poster?: string;
-  label?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    src: string;
+    poster?: string;
+    label?: string;
+    markers?: readonly VideoPlayerMarker[];
+  }>(),
+  {
+    markers: () => [],
+  },
+);
 
 const rootRef = ref<HTMLElement | null>(null);
 const videoRef = ref<HTMLVideoElement | null>(null);
@@ -25,6 +33,16 @@ const progressMax = computed(() => (duration.value > 0 ? duration.value : 0));
 const timeLabel = computed(
   () => `${formatMediaTime(currentTime.value)} / ${formatMediaTime(duration.value)}`,
 );
+
+type PositionedMarker = VideoPlayerMarker & { percent: number };
+
+const positionedMarkers = computed((): PositionedMarker[] => {
+  const d = duration.value;
+  return props.markers.flatMap((marker) => {
+    const percent = markerPercentOfDuration(marker.timeOffsetMs, d);
+    return percent == null ? [] : [{ ...marker, percent }];
+  });
+});
 
 watch(
   () => props.src,
@@ -73,6 +91,14 @@ function onEnded() {
   playing.value = false;
 }
 
+function seekTo(seconds: number) {
+  const video = videoRef.value;
+  if (!video || !Number.isFinite(duration.value)) return;
+  const next = Math.min(Math.max(seconds, 0), duration.value || 0);
+  video.currentTime = next;
+  currentTime.value = next;
+}
+
 function onSeekInput(event: Event) {
   const video = videoRef.value;
   const target = event.target as HTMLInputElement;
@@ -89,11 +115,17 @@ function onSeekChange() {
 }
 
 function seekBy(deltaSeconds: number) {
-  const video = videoRef.value;
-  if (!video || !Number.isFinite(duration.value)) return;
-  const next = Math.min(Math.max(video.currentTime + deltaSeconds, 0), duration.value || 0);
-  video.currentTime = next;
-  currentTime.value = next;
+  seekTo((videoRef.value?.currentTime ?? currentTime.value) + deltaSeconds);
+}
+
+function seekToMarker(marker: VideoPlayerMarker) {
+  seekTo(marker.timeOffsetMs / 1000);
+}
+
+function markerAriaLabel(marker: VideoPlayerMarker): string {
+  const kindLabel = marker.kind === "comment" ? "Comment" : "Reaction";
+  const time = formatMediaTime(marker.timeOffsetMs / 1000);
+  return marker.label ? `${kindLabel} at ${time}: ${marker.label}` : `${kindLabel} at ${time}`;
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -163,19 +195,45 @@ useEventListener(rootRef, "keydown", onKeydown);
       data-slot="video-player-controls"
       class="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-3 pt-8"
     >
-      <input
-        class="h-1.5 w-full cursor-pointer accent-primary"
-        type="range"
-        min="0"
-        step="0.1"
-        :max="progressMax || 0"
-        :value="currentTime"
-        :aria-label="`Seek ${ariaLabel}`"
-        :aria-valuetext="timeLabel"
-        :disabled="progressMax <= 0"
-        @input="onSeekInput"
-        @change="onSeekChange"
-      />
+      <div data-slot="video-player-scrubber" class="relative flex h-3 items-center">
+        <input
+          class="relative z-0 h-1.5 w-full cursor-pointer accent-primary"
+          type="range"
+          min="0"
+          step="0.1"
+          :max="progressMax || 0"
+          :value="currentTime"
+          :aria-label="`Seek ${ariaLabel}`"
+          :aria-valuetext="timeLabel"
+          :disabled="progressMax <= 0"
+          @input="onSeekInput"
+          @change="onSeekChange"
+        />
+
+        <div
+          v-if="positionedMarkers.length > 0"
+          data-slot="video-player-markers"
+          class="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-0"
+        >
+          <button
+            v-for="marker in positionedMarkers"
+            :key="marker.id"
+            type="button"
+            data-slot="video-player-marker"
+            :data-kind="marker.kind"
+            class="pointer-events-auto absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/90 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="
+              marker.kind === 'comment'
+                ? 'bg-sky-400 hover:bg-sky-300'
+                : 'bg-amber-400 hover:bg-amber-300'
+            "
+            :style="{ left: `${marker.percent}%` }"
+            :title="markerAriaLabel(marker)"
+            :aria-label="markerAriaLabel(marker)"
+            @click.stop="seekToMarker(marker)"
+          />
+        </div>
+      </div>
 
       <div class="flex items-center gap-2 text-white">
         <Button
