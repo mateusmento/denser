@@ -26,7 +26,9 @@ import { dueAtFromScheduleCommit } from "../lib/schedule-due-at";
 import { toScheduledOutboxRowViewFromMessageView } from "../lib/toOutboxRowView";
 import { useSpaceMoveTree } from "@/modules/spaces";
 import { ApiError } from "@denser/api-client";
+import { useRecordingCommentsSync } from "@/features/recording/composables/useRecordingCommentsSync";
 import { useRecordingSync } from "@/features/recording/composables/useRecordingSync";
+import RecordingCommentsPanel from "@/features/recording/presentationals/RecordingCommentsPanel.vue";
 import RecordingWatchDialog from "@/features/recording/presentationals/RecordingWatchDialog.vue";
 import ChannelHeader from "../presentationals/ChannelHeader.vue";
 import ConversationFilesPane from "../presentationals/ConversationFilesPane.vue";
@@ -65,6 +67,12 @@ const recordingWatchOpen = computed({
   },
 });
 const recordingWatch = useRecordingSync(watchingRecordingId);
+const {
+  view: recordingCommentsView,
+  draft: recordingCommentsDraft,
+  post: postRecordingComment,
+  reload: reloadRecordingComments,
+} = useRecordingCommentsSync(watchingRecordingId);
 
 function openRecording(recordingId: string) {
   watchingRecordingId.value = recordingId as ArtifactId;
@@ -1104,7 +1112,16 @@ async function onThreadJumpToLatest() {
     v-model:open="recordingWatchOpen"
     :view="recordingWatch.view.value"
     @retry="recordingWatch.reload()"
-  />
+  >
+    <template v-if="recordingWatch.view.value.state === 'ready'" #comments>
+      <RecordingCommentsPanel
+        v-model:draft="recordingCommentsDraft"
+        :view="recordingCommentsView"
+        @post="postRecordingComment()"
+        @retry="reloadRecordingComments()"
+      />
+    </template>
+  </RecordingWatchDialog>
 
   <VideoRecordingSetupDialog
     v-model:open="videoRecording.open"

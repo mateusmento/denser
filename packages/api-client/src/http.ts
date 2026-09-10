@@ -53,6 +53,10 @@ import {
   GetRecordingResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
+  ListCommentsQuery,
+  ListCommentsResponse,
+  PostCommentInput,
+  PostCommentResponse,
   SEED_ARTIFACT_ONBOARDING_NOTES,
   SpaceDetailResponse,
   StartConversationUploadInput,
@@ -532,6 +536,41 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get recording failed", res.status, body);
     return GetRecordingResponse.parse(body);
+  }
+
+  async listComments(input: {
+    parentKind: "recording";
+    parentId: ArtifactId;
+    cursor?: string;
+    size?: number;
+  }): Promise<ListCommentsResponse> {
+    const query = ListCommentsQuery.parse(input);
+    const params = new URLSearchParams();
+    params.set("parentKind", query.parentKind);
+    params.set("parentId", query.parentId);
+    if (query.cursor) params.set("cursor", query.cursor);
+    if (query.size !== undefined) params.set("size", String(query.size));
+    const res = await this.request(`/api/comments?${params.toString()}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("list comments failed", res.status, body);
+    return ListCommentsResponse.parse(body);
+  }
+
+  async postComment(input: {
+    parentKind: "recording";
+    parentId: ArtifactId;
+    body: unknown;
+    clientId: ClientId;
+  }): Promise<PostCommentResponse> {
+    const payload = PostCommentInput.parse(input);
+    const res = await this.request("/api/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("post comment failed", res.status, body);
+    return PostCommentResponse.parse(body);
   }
 
   async deleteRecording(artifactId: ArtifactId): Promise<void> {

@@ -6,3 +6,19 @@ export type RecordingWatchSurfaceView = {
   url?: string;
   errorMessage?: string;
 };
+
+export type RecordingCommentItemView = {
+  id: string;
+  authorName: string;
+  displayContent: string;
+  createdAt: string;
+};
+
+export type RecordingCommentsPanelView = {
+  state: "idle" | "loading" | "ready" | "error";
+  comments: readonly RecordingCommentItemView[];
+  draft: string;
+  canPost: boolean;
+  posting: boolean;
+  errorMessage?: string;
+};
