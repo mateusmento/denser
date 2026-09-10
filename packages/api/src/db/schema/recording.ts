@@ -1,7 +1,14 @@
-import type { ArtifactId, UserId } from "@denser/contracts";
-import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { ArtifactId, TranscriptionSegment, TranscriptionStatus, UserId } from "@denser/contracts";
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { artifact } from "./artifact.js";
 import { user } from "./auth.js";
+
+export const recordingTranscriptionStatusEnum = pgEnum("recording_transcription_status", [
+  "none",
+  "pending",
+  "ready",
+  "failed",
+]);
 
 export const recording = pgTable("recording", {
   artifactId: uuid("artifact_id")
@@ -19,4 +26,13 @@ export const recording = pgTable("recording", {
     .$type<UserId>()
     .notNull()
     .references(() => user.id, { onDelete: "restrict" }),
+  /** Defaults to none — transcription is on-demand (never auto on create). */
+  transcriptionStatus: recordingTranscriptionStatusEnum("transcription_status")
+    .$type<TranscriptionStatus>()
+    .notNull()
+    .default("none"),
+  transcriptionSegments: jsonb("transcription_segments")
+    .$type<TranscriptionSegment[]>()
+    .notNull()
+    .default([]),
 });

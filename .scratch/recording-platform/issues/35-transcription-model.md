@@ -4,7 +4,7 @@
 **Chunk:** G0 pipeline  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 14  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,9 +23,9 @@ Persist transcription status + segments (cues) on Recording. No auto-run on crea
 
 ## API (backend)
 
-- [ ] Status enum (none/pending/ready/failed)
-- [ ] Segments with start/end/text
-- [ ] Contracts
+- [x] Status enum (none/pending/ready/failed)
+- [x] Segments with start/end/text
+- [x] Contracts
 
 ## App (frontend)
 

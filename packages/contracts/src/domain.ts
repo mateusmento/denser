@@ -520,6 +520,24 @@ export const PublishArtifactResponse = z.object({
 });
 export type PublishArtifactResponse = z.infer<typeof PublishArtifactResponse>;
 
+/** On-demand transcription lifecycle (Q15 — never auto-runs on create). */
+export const TranscriptionStatus = z.enum(["none", "pending", "ready", "failed"]);
+export type TranscriptionStatus = z.infer<typeof TranscriptionStatus>;
+
+/** Timed cue on the media timeline (seconds). */
+export const TranscriptionSegment = z.object({
+  start: z.number().nonnegative(),
+  end: z.number().nonnegative(),
+  text: z.string(),
+});
+export type TranscriptionSegment = z.infer<typeof TranscriptionSegment>;
+
+export const RecordingTranscription = z.object({
+  status: TranscriptionStatus,
+  segments: z.array(TranscriptionSegment),
+});
+export type RecordingTranscription = z.infer<typeof RecordingTranscription>;
+
 export const RecordingView = ArtifactSummary.extend({
   mimeType: z.string(),
   originalFilename: z.string(),
@@ -529,6 +547,7 @@ export const RecordingView = ArtifactSummary.extend({
   url: z.string(),
   /** First-frame JPEG when auto-thumb generation succeeded. */
   thumbnailUrl: z.string().nullable(),
+  transcription: RecordingTranscription,
 });
 export type RecordingView = z.infer<typeof RecordingView>;
 
