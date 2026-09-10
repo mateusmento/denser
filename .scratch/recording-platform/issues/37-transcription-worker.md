@@ -4,7 +4,7 @@
 **Chunk:** G0 pipeline  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 36  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,10 +23,10 @@ Worker consumes jobs; provider port (real or stub) writes segments; marks ready/
 
 ## API (backend)
 
-- [ ] Port TranscriptionProvider
-- [ ] Worker updates segments
-- [ ] Failure path
-- [ ] Stub provider for dev
+- [x] Port TranscriptionProvider
+- [x] Worker updates segments
+- [x] Failure path
+- [x] Stub provider for dev
 
 ## App (frontend)
 

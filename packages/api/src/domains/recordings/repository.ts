@@ -1,4 +1,9 @@
-import type { AttachmentId, ArtifactId, UserId } from "@denser/contracts";
+import type {
+  AttachmentId,
+  ArtifactId,
+  TranscriptionSegment,
+  UserId,
+} from "@denser/contracts";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { attachment, messageAttachment } from "../../db/schema/attachment.js";
@@ -64,6 +69,41 @@ export async function markTranscriptionPendingIfIdle(
   const existing = await findRecordingByArtifactId(artifactId);
   if (!existing) return undefined;
   return { row: existing, becamePending: false };
+}
+
+/** pending → ready with segments. No-op if not pending. */
+export async function markTranscriptionReady(
+  artifactId: ArtifactId,
+  segments: TranscriptionSegment[],
+): Promise<RecordingRow | undefined> {
+  const [updated] = await db
+    .update(recording)
+    .set({
+      transcriptionStatus: "ready",
+      transcriptionSegments: segments,
+    })
+    .where(
+      and(eq(recording.artifactId, artifactId), eq(recording.transcriptionStatus, "pending")),
+    )
+    .returning();
+  return updated;
+}
+
+/** pending → failed (clears segments). No-op if not pending. */
+export async function markTranscriptionFailed(
+  artifactId: ArtifactId,
+): Promise<RecordingRow | undefined> {
+  const [updated] = await db
+    .update(recording)
+    .set({
+      transcriptionStatus: "failed",
+      transcriptionSegments: [],
+    })
+    .where(
+      and(eq(recording.artifactId, artifactId), eq(recording.transcriptionStatus, "pending")),
+    )
+    .returning();
+  return updated;
 }
 
 export async function findRecordingByStorageKey(

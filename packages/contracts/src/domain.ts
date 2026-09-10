@@ -597,12 +597,23 @@ export type RequestRecordingTranscriptionResponse = z.infer<
 >;
 
 /**
- * Queue seam for transcription jobs. Issue 36 registers a no-op stub;
- * issue 37 wires a real worker consumer.
+ * Queue seam for transcription jobs. Schedules work; does not wait for
+ * the provider to finish (in-process async is fine for the stub).
  */
 export type EnqueueTranscriptionJob = (input: {
   recordingArtifactId: ArtifactId;
 }) => Promise<void>;
+
+/**
+ * ASR / cue provider seam. Adapters return timed segments or throw to fail.
+ */
+export type TranscriptionProvider = {
+  transcribe(input: {
+    recordingArtifactId: ArtifactId;
+    storageKey: string;
+    mimeType: string;
+  }): Promise<{ segments: TranscriptionSegment[] }>;
+};
 
 /** Anonymous resolve of a public share token (read-only). */
 export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
