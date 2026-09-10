@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
 import { apiClient } from "@/lib/api";
 import { removeFromCollection, spacesCollection } from "@/lib/db";
+import { publicShareAbsoluteUrl } from "@/lib/public-share-url";
 import { applySpacePatch, invalidateSpaceProjections } from "../lib/sync-space-patch";
 
 type SpaceRef = Pick<SpaceSummary, "id" | "title" | "parentSpaceId">;
@@ -92,10 +93,68 @@ export function useSpaceCommands() {
     }
   }
 
+  async function publishSpace(spaceId: SpaceId) {
+    try {
+      const { space: updated } = await apiClient.publishSpace(spaceId);
+      applySpacePatch(updated);
+      await invalidateSpaceProjections(queryClient, updated);
+      toast("Space published");
+    } catch {
+      toast("Couldn’t publish space");
+    }
+  }
+
+  async function unpublishSpace(spaceId: SpaceId) {
+    try {
+      const { space: updated } = await apiClient.unpublishSpace(spaceId);
+      applySpacePatch(updated);
+      await invalidateSpaceProjections(queryClient, updated);
+      toast("Space unpublished");
+    } catch {
+      toast("Couldn’t unpublish space");
+    }
+  }
+
+  async function copyPublicLink(
+    space: Pick<SpaceSummary, "id" | "publicFacing" | "publicShareToken">,
+  ) {
+    const cached = spacesCollection.get(space.id);
+    let token = space.publicShareToken ?? cached?.publicShareToken ?? null;
+    let publicFacing = space.publicFacing ?? cached?.publicFacing ?? false;
+
+    if (!publicFacing || !token) {
+      try {
+        const { space: updated } = await apiClient.publishSpace(space.id);
+        applySpacePatch(updated);
+        await invalidateSpaceProjections(queryClient, updated);
+        token = updated.publicShareToken ?? null;
+        publicFacing = updated.publicFacing ?? false;
+      } catch {
+        toast("Couldn’t publish space");
+        return;
+      }
+    }
+
+    if (!token) {
+      toast("No public link yet");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(publicShareAbsoluteUrl(token));
+      toast("Link copied");
+    } catch {
+      toast("Couldn’t copy link");
+    }
+  }
+
   return {
     openSpace,
     renameSpace,
     deleteSpace,
     moveSpace,
+    publishSpace,
+    unpublishSpace,
+    copyPublicLink,
   };
 }

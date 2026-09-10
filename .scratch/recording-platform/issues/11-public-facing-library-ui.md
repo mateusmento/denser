@@ -4,7 +4,7 @@
 **Chunk:** B1 lanes  
 **Layer:** app  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 09  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,10 +27,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Publish/unpublish affordance
-- [ ] Copy link
-- [ ] Hide when !canPublish
-- [ ] Only space-filed artifacts
+- [x] Publish/unpublish affordance
+- [x] Copy link
+- [x] Hide when !canPublish
+- [x] Only space-filed artifacts
 ## PR
 
 - [ ] Branch + PR when started

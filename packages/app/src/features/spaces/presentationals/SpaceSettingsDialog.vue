@@ -16,6 +16,7 @@ const emit = defineEmits<{
 const navItems = [
   { id: "general" as const, label: "General" },
   { id: "members" as const, label: "Members" },
+  { id: "sharing" as const, label: "Sharing" },
 ];
 
 function selectSection(section: SpaceSettingsSection) {

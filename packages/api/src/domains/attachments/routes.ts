@@ -1,8 +1,9 @@
-import type { ArtifactId, AttachmentId, MessageId, UserId } from "@denser/contracts";
+import type { ArtifactId, AttachmentId, MessageId, SpaceId, UserId } from "@denser/contracts";
 import {
   CreateRecordingRefAttachmentInput,
   ListDraftAttachmentsQuery,
   StartConversationUploadInput,
+  StartSpaceUploadInput,
   UploadPartQuery,
 } from "@denser/contracts";
 import { zValidator } from "@hono/zod-validator";
@@ -14,6 +15,12 @@ import {
   startConversationUpload,
   uploadConversationPart,
 } from "./upload-service.js";
+import {
+  abortSpaceUpload,
+  completeSpaceUpload,
+  startSpaceUpload,
+  uploadSpacePart,
+} from "./space-upload-service.js";
 import {
   listDeliveredAttachments,
   releaseDeliveredAttachment,
@@ -45,6 +52,64 @@ export const attachmentRoutes = new Hono<{ Variables: Variables }>()
       return c.json({ attachment: result.attachment }, 201);
     },
   )
+  .post(
+    "/spaces/:spaceId/attachments",
+    zValidator("json", StartSpaceUploadInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const spaceId = c.req.param("spaceId") as SpaceId;
+      const result = await startSpaceUpload(userId, spaceId, c.req.valid("json"));
+      if (!result.ok) {
+        if (result.reason === "upload_unavailable") {
+          return c.json({ error: "Upload storage is not configured" }, 503);
+        }
+        return c.json({ error: "Space not found" }, 404);
+      }
+      return c.json(
+        { attachmentId: result.attachmentId, uploadId: result.uploadId },
+        201,
+      );
+    },
+  )
+  .put(
+    "/spaces/:spaceId/attachments/:uploadId",
+    zValidator("query", UploadPartQuery),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const spaceId = c.req.param("spaceId") as SpaceId;
+      const uploadId = c.req.param("uploadId");
+      const { part } = c.req.valid("query");
+      const data = new Uint8Array(await c.req.arrayBuffer());
+      const result = await uploadSpacePart(userId, spaceId, uploadId, part, data);
+      if (!result.ok) {
+        if (result.reason === "invalid_part") {
+          return c.json({ error: "Invalid part number" }, 400);
+        }
+        return c.json({ error: "Upload session not found" }, 404);
+      }
+      return c.body(null, 204);
+    },
+  )
+  .post("/spaces/:spaceId/attachments/:uploadId/complete", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const spaceId = c.req.param("spaceId") as SpaceId;
+    const uploadId = c.req.param("uploadId");
+    const result = await completeSpaceUpload(userId, spaceId, uploadId);
+    if (!result.ok) {
+      return c.json({ error: "Upload session not found" }, 404);
+    }
+    return c.json({ attachment: result.attachment });
+  })
+  .delete("/spaces/:spaceId/attachments/:uploadId", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const spaceId = c.req.param("spaceId") as SpaceId;
+    const uploadId = c.req.param("uploadId");
+    const result = await abortSpaceUpload(userId, spaceId, uploadId);
+    if (!result.ok) {
+      return c.json({ error: "Upload session not found" }, 404);
+    }
+    return c.body(null, 204);
+  })
   .post(
     "/conversations/:conversationId/attachments",
     zValidator("json", StartConversationUploadInput),

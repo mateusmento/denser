@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RecordingView } from "./domain.js";
 import {
   ArtifactId,
   AttachmentId,
@@ -29,6 +30,19 @@ export const AttachmentDto = z.object({
   conversationId: ArtifactId.nullable().optional(),
   /** Set when `kind=recording_ref`; the Recording that owns the media blob. */
   recordingId: ArtifactId.nullable().optional(),
+  /** Present for recording-refs — enough for message tiles without a second fetch. */
+  recording: z
+    .object({
+      id: ArtifactId,
+      title: z.string(),
+      mimeType: z.string(),
+      originalFilename: z.string(),
+      byteSize: z.number().int().nonnegative(),
+      url: z.string(),
+      version: z.number().int().positive(),
+      locationKind: z.enum(["space", "artifact"]).nullable(),
+    })
+    .optional(),
   uploadedBy: UserId,
   mimeType: z.string(),
   originalFilename: z.string(),
@@ -50,6 +64,21 @@ export const CreateRecordingRefAttachmentResponse = z.object({
 });
 export type CreateRecordingRefAttachmentResponse = z.infer<
   typeof CreateRecordingRefAttachmentResponse
+>;
+
+/** Composer: adopt upload → Recording @ conversation → recording-ref on draft. */
+export const CreateConversationRecordingInput = z.object({
+  attachmentId: AttachmentId,
+  title: z.string().trim().max(200).optional(),
+});
+export type CreateConversationRecordingInput = z.infer<typeof CreateConversationRecordingInput>;
+
+export const CreateConversationRecordingResponse = z.object({
+  recording: RecordingView,
+  attachment: AttachmentDto,
+});
+export type CreateConversationRecordingResponse = z.infer<
+  typeof CreateConversationRecordingResponse
 >;
 
 export const AttachmentAnchor = z.discriminatedUnion("type", [

@@ -3,29 +3,18 @@ import { deleteAttachmentRow } from "../attachments/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { getPort } from "../../ports/container.js";
-import {
-  canManageSpace,
-  requireArtifactAccess,
-} from "../tenancy/access.js";
+import { requireArtifactAccess } from "../tenancy/access.js";
 import { toRecordingView } from "./mapper.js";
 import * as recordingRepository from "./repository.js";
+import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
 
-async function mapRecording(artifactRow: NonNullable<Awaited<ReturnType<typeof requireArtifactAccess>>>) {
+async function mapRecording(
+  artifactRow: NonNullable<Awaited<ReturnType<typeof requireArtifactAccess>>>,
+) {
   const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactRow.id);
   if (!recordingRow) return null;
   const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
   return toRecordingView(artifactRow, recordingRow, url);
-}
-
-async function canHardDeleteRecording(
-  userId: UserId,
-  row: NonNullable<Awaited<ReturnType<typeof requireArtifactAccess>>>,
-): Promise<boolean> {
-  if (row.createdBy === userId) return true;
-  if (row.locationKind === "space" && row.spaceId) {
-    return canManageSpace(userId, row.spaceId);
-  }
-  return false;
 }
 
 export async function createRecording(userId: UserId, input: CreateRecordingInput) {
@@ -112,19 +101,9 @@ export async function deleteRecording(userId: UserId, artifactId: ArtifactId) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
-  const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactId);
-  if (!recordingRow) {
+  const erased = await eraseRecordingArtifact(artifactId);
+  if (!erased) {
     return { ok: false as const, reason: "not_found" as const };
   }
-
-  const storageKey = recordingRow.storageKey;
-  await artifactRepository.deleteArtifactById(artifactId);
-
-  try {
-    await getPort("blobStore").deleteObject(storageKey);
-  } catch {
-    // Best-effort blob erase; orphan sweep can reclaim later if configured.
-  }
-
   return { ok: true as const };
 }

@@ -4,7 +4,7 @@
 **Chunk:** B1 lanes  
 **Layer:** app  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 09  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,10 +27,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Publish space toggle
-- [ ] Copy space public link
-- [ ] canManage / owner gating
-- [ ] Copy explains nested spaces vs artifacts
+- [x] Publish space toggle
+- [x] Copy space public link
+- [x] canManage / owner gating
+- [x] Copy explains nested spaces vs artifacts
 ## PR
 
 - [ ] Branch + PR when started

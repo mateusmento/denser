@@ -16,6 +16,8 @@ import {
 import { computed, shallowRef, useSlots, useTemplateRef, watch } from "vue";
 import { conversationDayGroups } from "../messageGrouping";
 import type { ConversationIntroView, ConversationMessageView } from "../types";
+import type { SpaceMoveNode } from "@/modules/spaces/lib/space-move-menu";
+import type { SpaceId } from "@denser/contracts";
 import ConversationIntro from "./ConversationIntro.vue";
 import ConversationMessage from "./ConversationMessage.vue";
 import ConversationMessageGroup from "./ConversationMessageGroup.vue";
@@ -42,6 +44,7 @@ const props = withDefaults(
     /** Bust timeline edge arm state when the message window recenters. */
     edgeResetKey?: unknown;
     unreadDividerBeforeMessageId?: string | null;
+    librarySpaces?: readonly SpaceMoveNode[];
   }>(),
   {
     threadActions: true,
@@ -68,6 +71,11 @@ const emit = defineEmits<{
   loadPrevious: [];
   loadNext: [];
   jumpToLatest: [];
+  saveToLibrary: [
+    payload: { recordingId: string; version: number; spaceId?: SpaceId | null },
+  ];
+  exploreLibrarySpace: [spaceId: string];
+  openRecording: [recordingId: string];
 }>();
 
 defineSlots<{
@@ -155,6 +163,7 @@ defineExpose({
                   :message="message"
                   :thread-actions="threadActions"
                   :collision-boundary="collisionBoundary"
+                  :library-spaces="librarySpaces"
                   @react="emit('react', message.id, $event)"
                   @thread="emit('thread', message.id)"
                   @copy-link="emit('copyLink', message.id)"
@@ -165,6 +174,9 @@ defineExpose({
                   @edit="emit('edit', message.id)"
                   @delete="emit('delete', message.id)"
                   @vote="emit('vote', message.id, $event)"
+                  @save-to-library="emit('saveToLibrary', $event)"
+                  @explore-library-space="emit('exploreLibrarySpace', $event)"
+                  @open-recording="emit('openRecording', $event)"
                 />
               </MessageScrollerItem>
             </ConversationMessageGroup>

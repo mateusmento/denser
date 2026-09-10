@@ -28,7 +28,7 @@ export type SpaceDetailView = SpaceContentView & {
   canManage: boolean;
 };
 
-export type SpaceSettingsSection = "general" | "members";
+export type SpaceSettingsSection = "general" | "members" | "sharing";
 
 export type SpaceMemberView = SpaceMember & {
   online?: boolean;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ArtifactId, SpaceId } from "@denser/contracts";
 import { computed } from "vue";
+import { toast } from "@denser/design-system";
 import {
   useArtifactCommands,
   useGalleryActions,
@@ -30,6 +31,9 @@ const { onSpaceAction, onArtifactAction } = useGalleryActions(
     renameArtifact: artifactCommands.renameArtifact,
     deleteArtifact: artifactCommands.deleteArtifact,
     duplicateArtifact: artifactCommands.duplicateArtifact,
+    publishArtifact: artifactCommands.publishArtifact,
+    unpublishArtifact: artifactCommands.unpublishArtifact,
+    copyPublicLink: artifactCommands.copyPublicLink,
   },
   { openSettings },
 );
@@ -41,13 +45,17 @@ function destinationSpaceId(to: SpaceMoveDestination): SpaceId | null {
 function moveGalleryArtifact(payload: { artifactId: string; to: SpaceMoveDestination }) {
   const artifact = artifacts.value.find((entry) => entry.id === payload.artifactId);
   if (!artifact) return;
-  void artifactCommands.moveArtifact(artifact, destinationSpaceId(payload.to));
+  artifactCommands.moveArtifact(artifact, destinationSpaceId(payload.to)).catch(() => {
+    toast("Couldn’t move");
+  });
 }
 
 function moveGallerySpace(payload: { spaceId: string; to: SpaceMoveDestination }) {
   const space = spaces.value.find((entry) => entry.id === payload.spaceId);
   if (!space) return;
-  void spaceCommands.moveSpace(space, destinationSpaceId(payload.to));
+  spaceCommands.moveSpace(space, destinationSpaceId(payload.to)).catch(() => {
+    toast("Couldn’t move");
+  });
 }
 
 const content = computed(() => {
@@ -64,6 +72,7 @@ const content = computed(() => {
     :view="view"
     :content="content"
     :move-spaces="moveSpaces"
+    :can-publish-artifacts="true"
     @retry="reload"
     @create="onCreate($event, null)"
     @open-space="openSpace"
@@ -80,7 +89,6 @@ const content = computed(() => {
     @move="moveGalleryArtifact"
     @move-space="moveGallerySpace"
   />
-
   <SpaceSettingsContainer
     v-if="settingsSpaceId"
     v-model:open="settingsOpen"

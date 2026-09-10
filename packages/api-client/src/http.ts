@@ -46,6 +46,8 @@ import {
   PublicShareResolveResponse,
   CreateRecordingInput,
   CreateRecordingResponse,
+  CreateConversationRecordingInput,
+  CreateConversationRecordingResponse,
   GetRecordingResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
@@ -53,6 +55,9 @@ import {
   SpaceDetailResponse,
   StartConversationUploadInput,
   StartConversationUploadResponse,
+  StartSpaceUploadInput,
+  StartSpaceUploadResponse,
+  CompleteSpaceUploadResponse,
   VotePollInput,
   VotePollResponse,
   CreatePollInput,
@@ -492,6 +497,20 @@ export class ApiClient {
     return CreateRecordingResponse.parse(body);
   }
 
+  async createConversationRecording(
+    conversationId: ArtifactId,
+    input: CreateConversationRecordingInput,
+  ): Promise<CreateConversationRecordingResponse> {
+    const res = await this.request(`/api/conversations/${conversationId}/recordings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("create conversation recording failed", res.status, body);
+    return CreateConversationRecordingResponse.parse(body);
+  }
+
   async getRecording(artifactId: ArtifactId): Promise<GetRecordingResponse> {
     const res = await this.request(`/api/recordings/${artifactId}`);
     const body = await this.parseJson(res);
@@ -791,6 +810,58 @@ export class ApiClient {
     );
     if (!res.ok) {
       throw new ApiError("abort conversation upload failed", res.status, await this.parseJson(res));
+    }
+  }
+
+  async startSpaceUpload(
+    spaceId: SpaceId,
+    input: StartSpaceUploadInput,
+  ): Promise<StartSpaceUploadResponse> {
+    const payload = StartSpaceUploadInput.parse(input);
+    const res = await this.request(`/api/spaces/${spaceId}/attachments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("start space upload failed", res.status, body);
+    return StartSpaceUploadResponse.parse(body);
+  }
+
+  async uploadSpacePart(
+    spaceId: SpaceId,
+    uploadId: string,
+    part: number,
+    data: Uint8Array,
+  ): Promise<void> {
+    const res = await this.request(`/api/spaces/${spaceId}/attachments/${uploadId}?part=${part}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: data as BodyInit,
+    });
+    if (!res.ok) {
+      throw new ApiError("upload space part failed", res.status, await this.parseJson(res));
+    }
+  }
+
+  async completeSpaceUpload(
+    spaceId: SpaceId,
+    uploadId: string,
+  ): Promise<CompleteSpaceUploadResponse> {
+    const res = await this.request(`/api/spaces/${spaceId}/attachments/${uploadId}/complete`, {
+      method: "POST",
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("complete space upload failed", res.status, body);
+    return CompleteSpaceUploadResponse.parse(body);
+  }
+
+  async abortSpaceUpload(spaceId: SpaceId, uploadId: string): Promise<void> {
+    const res = await this.request(`/api/spaces/${spaceId}/attachments/${uploadId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      throw new ApiError("abort space upload failed", res.status, await this.parseJson(res));
     }
   }
 

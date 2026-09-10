@@ -27,4 +27,5 @@ export const queryKeys = {
     ["sidebarSectionPreferences", rootSpaceId] as const,
   conversationFiles: (conversationId: string) =>
     ["conversation", conversationId, "files"] as const,
+  publicShare: (token: string) => ["publicShare", token] as const,
 };

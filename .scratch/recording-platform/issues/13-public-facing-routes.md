@@ -4,7 +4,7 @@
 **Chunk:** B1 lanes  
 **Layer:** app  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 10  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,10 +27,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Public route(s)
-- [ ] Resolve token
-- [ ] Read-only shell
-- [ ] Slot/kind switch for Recording later
+- [x] Public route(s)
+- [x] Resolve token
+- [x] Read-only shell
+- [x] Slot/kind switch for Recording later
 
 ## Reviewer notes
 

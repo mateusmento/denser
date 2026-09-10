@@ -34,6 +34,7 @@ const props = defineProps<{
   moveSpaces?: readonly SpaceMoveNode[];
   pinnedSpaceIds?: ReadonlySet<string>;
   showPinToggle?: boolean;
+  canPublishArtifacts?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -140,6 +141,7 @@ function onActiveSpaceMove(to: SpaceMoveDestination) {
           :move-spaces="moveSpaces"
           :pinned-space-ids="pinnedSpaceIds"
           :show-pin-toggle="showPinToggle"
+          :can-publish-artifacts="canPublishArtifacts"
           @open-space="emit('openSpace', $event)"
           @open-artifact="emit('openArtifact', $event)"
           @space-action="(action, space) => emit('spaceAction', action, space)"

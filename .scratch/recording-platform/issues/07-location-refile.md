@@ -4,8 +4,9 @@
 **Chunk:** A1 refile  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md) · [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,10 +24,10 @@ Command to set `locationKind=space` + target space id; recompute `root_space_id`
 
 ## API (backend)
 
-- [ ] PATCH/refile endpoint or command
-- [ ] Default target = parent space of host when provided
-- [ ] No second blob
-- [ ] Preserves identity
+- [x] PATCH/refile endpoint or command
+- [x] Default target = parent space of host when provided
+- [x] No second blob
+- [x] Preserves identity
 
 ## App (frontend)
 

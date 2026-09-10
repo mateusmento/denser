@@ -34,6 +34,16 @@ export type ConversationAttachmentView = {
   url: string;
   byteSize: number;
   kind: "media" | "audio" | "file";
+  /** True when attachment is a recording-ref (placeholder tile until D25 player). */
+  isRecording?: boolean;
+  /** Present when `isRecording` — for Save to Library. */
+  recordingId?: string;
+  recordingVersion?: number;
+  /** Hosted on conversation/document — eligible for Save to Library. */
+  canSaveToLibrary?: boolean;
+  /** Collapsed social badges (0 until F30/F31). */
+  reactionCount?: number;
+  commentCount?: number;
 };
 
 export type ConversationQuotedPreviewView = {
@@ -255,6 +265,9 @@ export type ConversationFileRowView = {
   uploaderName: string;
   createdAtLabel: string;
   canDelete: boolean;
+  /** recording-ref cell — stub open until E28 player. */
+  isRecording?: boolean;
+  recordingId?: string;
 };
 
 export type ConversationFilesPaneView = {

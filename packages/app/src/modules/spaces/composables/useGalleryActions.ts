@@ -23,6 +23,11 @@ type GalleryCommands = {
     artifact: Pick<SpaceGalleryArtifact, "id" | "title" | "spaceId">,
   ) => Promise<void>;
   duplicateArtifact: (artifact: Pick<SpaceGalleryArtifact, "id" | "kind">) => Promise<void>;
+  publishArtifact: (artifact: Pick<SpaceGalleryArtifact, "id">) => Promise<void>;
+  unpublishArtifact: (artifact: Pick<SpaceGalleryArtifact, "id">) => Promise<void>;
+  copyPublicLink: (
+    artifact: Pick<SpaceGalleryArtifact, "id" | "publicFacing" | "publicShareToken">,
+  ) => Promise<void>;
 };
 
 type GallerySettings = {
@@ -104,6 +109,18 @@ export function useGalleryActions(
       if (await prompts.confirmArtifactDelete(artifact)) {
         await commands.deleteArtifact(artifact);
       }
+      return;
+    }
+    if (action === "publish") {
+      await commands.publishArtifact(artifact);
+      return;
+    }
+    if (action === "unpublish") {
+      await commands.unpublishArtifact(artifact);
+      return;
+    }
+    if (action === "copyPublicLink") {
+      await commands.copyPublicLink(artifact);
     }
   }
 

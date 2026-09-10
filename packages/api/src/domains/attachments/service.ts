@@ -102,14 +102,14 @@ class AttachmentReferencesService implements AttachmentReferences {
       }
     });
 
-    await this.eagerGcUnreferenced(toRemove, defaultGraceBefore());
+    await this.afterRecordingRefJoinsDropped(toRemove);
   }
 
   /** Drop every join for this anchor, then eager-GC any now-unreferenced blobs. */
   private async release(anchor: AttachmentAnchor): Promise<void> {
     const ids = await repo.listAnchorAttachmentIds(anchor);
     await db.delete(joinTable(anchor)).where(eq(anchorKeyOf(anchor), anchorIdOf(anchor)));
-    await this.eagerGcUnreferenced(ids, defaultGraceBefore());
+    await this.afterRecordingRefJoinsDropped(ids);
   }
 
   /** Drop this attachment from every anchor, then GC it when unreferenced. */
@@ -122,7 +122,28 @@ class AttachmentReferencesService implements AttachmentReferences {
     for (const table of [messageAttachment, messageDraftAttachment, scheduledJobAttachment]) {
       await db.delete(table).where(eq(table.attachmentId, attachmentId));
     }
-    await this.guardedGc([row], defaultGraceBefore());
+    await this.afterRecordingRefJoinsDropped([attachmentId]);
+  }
+
+  /**
+   * Capture recording ids before GC may delete ref rows, then GC blobs, then
+   * tear down conversation-hosted Recordings that lost their last ref.
+   */
+  private async afterRecordingRefJoinsDropped(ids: readonly AttachmentId[]): Promise<void> {
+    if (ids.length === 0) return;
+    const rows = await repo.loadAttachments(ids);
+    const recordingIds = [
+      ...new Set(
+        rows
+          .filter((row) => row.kind === "recording_ref" && row.recordingArtifactId != null)
+          .map((row) => row.recordingArtifactId as ArtifactId),
+      ),
+    ];
+    await this.eagerGcUnreferenced(ids, defaultGraceBefore());
+    const { maybeTeardownHostedRecording } = await import("../recordings/teardown.js");
+    for (const recordingId of recordingIds) {
+      await maybeTeardownHostedRecording(recordingId);
+    }
   }
 
   /** Eager GC (after a sync/release) of blobs that are now unreferenced and past grace. */

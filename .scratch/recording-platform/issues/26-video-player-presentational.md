@@ -4,7 +4,7 @@
 **Chunk:** E0 player  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** None  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,9 +27,9 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Player presentational
-- [ ] Keyboard a11y basics
-- [ ] Storybook with fixture URL
+- [x] Player presentational
+- [x] Keyboard a11y basics
+- [x] Storybook with fixture URL
 ## PR
 
 - [ ] Branch + PR when started

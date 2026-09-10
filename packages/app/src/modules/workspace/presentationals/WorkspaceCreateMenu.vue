@@ -14,6 +14,7 @@ import {
   MessageCircleIcon,
   PlusIcon,
   RocketIcon,
+  VideoIcon,
 } from "@lucide/vue";
 import { computed } from "vue";
 import type { WorkspaceCreateAction } from "../types";
@@ -22,7 +23,7 @@ const props = withDefaults(
   defineProps<{
     variant?: "default" | "sidebar";
     size?: "default" | "sm" | "icon";
-    allowedKinds?: readonly ("document" | "conversation")[] | null;
+    allowedKinds?: readonly ("document" | "conversation" | "recording")[] | null;
   }>(),
   {
     variant: "default",
@@ -37,6 +38,10 @@ const emit = defineEmits<{
 
 const allowDoc = computed(() => !props.allowedKinds || props.allowedKinds.includes("document"));
 const allowConv = computed(() => !props.allowedKinds || props.allowedKinds.includes("conversation"));
+const allowRecording = computed(
+  () => !props.allowedKinds || props.allowedKinds.includes("recording"),
+);
+const showArtifactItems = computed(() => allowDoc.value || allowConv.value || allowRecording.value);
 </script>
 
 <template>
@@ -70,7 +75,7 @@ const allowConv = computed(() => !props.allowedKinds || props.allowedKinds.inclu
         <RocketIcon class="size-3.5" />
         New Scrum project
       </DropdownMenuItem>
-      <DropdownMenuSeparator v-if="allowDoc || allowConv" />
+      <DropdownMenuSeparator v-if="showArtifactItems" />
       <DropdownMenuItem v-if="allowDoc" @select="emit('create', 'document')">
         <FileTextIcon class="size-3.5" />
         Document
@@ -78,6 +83,10 @@ const allowConv = computed(() => !props.allowedKinds || props.allowedKinds.inclu
       <DropdownMenuItem v-if="allowConv" @select="emit('create', 'conversation')">
         <MessageCircleIcon class="size-3.5" />
         Conversation
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="allowRecording" @select="emit('create', 'recording')">
+        <VideoIcon class="size-3.5" />
+        Recording
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

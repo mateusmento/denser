@@ -8,7 +8,8 @@ import {
 } from "./useVideoRecordingSetup";
 
 export function useMessageComposerVideoRecording(options: {
-  stageFiles: (files: readonly File[]) => void;
+  /** Prefer stageRecordingFile so stop creates a Recording + recording-ref. */
+  stageRecordingFile: (file: File) => void;
   disabled?: () => boolean;
   viewer?: () => VideoRecordingViewer | null;
 }) {
@@ -69,7 +70,7 @@ export function useMessageComposerVideoRecording(options: {
       toast("Recording failed");
       return;
     }
-    options.stageFiles([file]);
+    options.stageRecordingFile(file);
   }
 
   function onMoveCamera(payload: {

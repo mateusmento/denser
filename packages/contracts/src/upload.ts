@@ -27,6 +27,25 @@ export const CompleteConversationUploadResponse = z.object({
 });
 export type CompleteConversationUploadResponse = z.infer<typeof CompleteConversationUploadResponse>;
 
+/** Space-filed orphan upload (Recording birth — no draft join). */
+export const StartSpaceUploadInput = z.object({
+  filename: z.string().min(1),
+  mimeType: z.string().min(1),
+  byteSize: z.number().int().positive(),
+});
+export type StartSpaceUploadInput = z.infer<typeof StartSpaceUploadInput>;
+
+export const StartSpaceUploadResponse = z.object({
+  attachmentId: AttachmentId,
+  uploadId: z.string(),
+});
+export type StartSpaceUploadResponse = z.infer<typeof StartSpaceUploadResponse>;
+
+export const CompleteSpaceUploadResponse = z.object({
+  attachment: AttachmentDto,
+});
+export type CompleteSpaceUploadResponse = z.infer<typeof CompleteSpaceUploadResponse>;
+
 export const ListDraftAttachmentsQuery = z.object({
   threadId: MessageId.nullable().optional(),
 });

@@ -4,8 +4,9 @@
 **Chunk:** D0 UI  
 **Layer:** app  
 **Domain:** [ATTACHMENTS.md](../../../docs/ATTACHMENTS.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** messaging 20  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -27,9 +28,9 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Thumbs or icons per mime
-- [ ] Consistent with Files grid language
-- [ ] Storybook
+- [x] Thumbs or icons per mime
+- [x] Consistent with Files grid language
+- [x] Storybook
 ## PR
 
 - [ ] Branch + PR when started

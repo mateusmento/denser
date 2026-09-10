@@ -13,13 +13,15 @@ function toFileRow(
   resolveUploaderName: (userId: UserId) => string,
 ): ConversationFileRowView {
   const createdAt = new Date(attachment.createdAt);
+  const recording = attachment.recording;
+  const isRecording = attachment.kind === "recording_ref";
   return {
     id: attachment.id,
-    name: attachment.originalFilename,
-    mimeType: attachment.mimeType,
-    url: attachment.url,
-    byteSize: attachment.byteSize,
-    byteSizeLabel: formatByteSize(attachment.byteSize),
+    name: recording?.title ?? attachment.originalFilename,
+    mimeType: recording?.mimeType ?? attachment.mimeType,
+    url: recording?.url ?? attachment.url,
+    byteSize: recording?.byteSize ?? attachment.byteSize,
+    byteSizeLabel: formatByteSize(recording?.byteSize ?? attachment.byteSize),
     uploaderName: resolveUploaderName(attachment.uploadedBy),
     createdAtLabel: createdAt.toLocaleString(undefined, {
       month: "short",
@@ -27,6 +29,12 @@ function toFileRow(
       year: "numeric",
     }),
     canDelete: currentUserId != null && attachment.uploadedBy === currentUserId,
+    ...(isRecording
+      ? {
+          isRecording: true as const,
+          recordingId: recording?.id ?? attachment.recordingId ?? undefined,
+        }
+      : {}),
   };
 }
 

@@ -8,8 +8,9 @@ import {
   SheetTitle,
   Skeleton,
 } from "@denser/design-system";
-import { FileIcon, Trash2Icon } from "@lucide/vue";
+import { Trash2Icon } from "@lucide/vue";
 import type { ConversationFilesPaneView } from "../types";
+import ConversationFileTileMedia from "./ConversationFileTileMedia.vue";
 
 defineProps<{
   view: ConversationFilesPaneView;
@@ -21,6 +22,7 @@ const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{
   retry: [];
   delete: [fileId: string];
+  openRecording: [recordingId: string];
 }>();
 </script>
 
@@ -32,9 +34,11 @@ const emit = defineEmits<{
         <SheetDescription>Files shared in this conversation.</SheetDescription>
       </SheetHeader>
 
-      <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
+      <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-4">
         <template v-if="view.state === 'loading'">
-          <Skeleton v-for="index in 4" :key="index" class="h-14 w-full rounded-lg" />
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Skeleton v-for="index in 6" :key="index" class="aspect-square w-full rounded-lg" />
+          </div>
         </template>
 
         <template v-else-if="view.state === 'error'">
@@ -49,38 +53,70 @@ const emit = defineEmits<{
           No files shared yet.
         </p>
 
-        <ul v-else class="flex flex-col gap-2">
-          <li
-            v-for="file in view.files"
-            :key="file.id"
-            class="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
-          >
+        <ul v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <li v-for="file in view.files" :key="file.id" class="group relative min-w-0">
+            <button
+              v-if="file.isRecording && file.recordingId"
+              type="button"
+              class="flex w-full flex-col gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              :aria-label="`Open recording ${file.name}`"
+              @click="emit('openRecording', file.recordingId)"
+            >
+              <div
+                class="relative aspect-square w-full overflow-hidden rounded-lg border border-border transition-colors group-hover:border-ring/40"
+              >
+                <ConversationFileTileMedia
+                  :name="file.name"
+                  :mime-type="file.mimeType"
+                  :url="file.url"
+                />
+                <span
+                  class="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-2 pb-4 pt-1.5 text-[11px] font-medium text-white"
+                >
+                  Recording
+                </span>
+              </div>
+              <span class="min-w-0 px-0.5">
+                <span class="block truncate text-xs font-medium text-foreground">{{ file.name }}</span>
+                <span class="block truncate text-[11px] text-muted-foreground">
+                  {{ file.uploaderName }} · {{ file.byteSizeLabel }}
+                </span>
+              </span>
+            </button>
             <a
+              v-else
               :href="file.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex min-w-0 flex-1 items-start gap-3 no-underline"
+              class="flex flex-col gap-1.5 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              :aria-label="`Open ${file.name}`"
             >
-              <span class="mt-0.5 text-muted-foreground">
-                <FileIcon class="size-4" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-foreground">{{ file.name }}</span>
-                <span class="block text-xs text-muted-foreground">
-                  {{ file.uploaderName }} · {{ file.createdAtLabel }} · {{ file.byteSizeLabel }}
+              <div
+                class="aspect-square w-full overflow-hidden rounded-lg border border-border transition-colors group-hover:border-ring/40"
+              >
+                <ConversationFileTileMedia
+                  :name="file.name"
+                  :mime-type="file.mimeType"
+                  :url="file.url"
+                />
+              </div>
+              <span class="min-w-0 px-0.5">
+                <span class="block truncate text-xs font-medium text-foreground">{{ file.name }}</span>
+                <span class="block truncate text-[11px] text-muted-foreground">
+                  {{ file.uploaderName }} · {{ file.byteSizeLabel }}
                 </span>
               </span>
             </a>
             <Button
               v-if="file.canDelete"
-              variant="ghost"
+              variant="secondary"
               size="icon"
-              class="shrink-0 text-muted-foreground hover:text-destructive"
+              class="absolute right-1 top-1 size-7 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
               :disabled="deletingId === file.id"
               :aria-label="`Delete ${file.name}`"
               @click="emit('delete', file.id)"
             >
-              <Trash2Icon class="size-4" />
+              <Trash2Icon class="size-3.5" />
             </Button>
           </li>
         </ul>

@@ -295,6 +295,73 @@ export function useComposerAttachments(options: {
     );
   }
 
+  /** Upload blob → Recording @ conversation → stage recording-ref (not the blob attachment). */
+  async function stageRecordingFile(file: File) {
+    const id = conversationId.value;
+    if (!id) return;
+
+    const clientId = crypto.randomUUID();
+    const previewUrl = URL.createObjectURL(file);
+    pending.value = [
+      {
+        clientId,
+        status: "uploading",
+        file,
+        previewUrl,
+        progress: 0,
+        abort: () => undefined,
+      },
+      ...pending.value,
+    ];
+
+    const controller = new AbortController();
+    pending.value = pending.value.map((row) =>
+      row.clientId === clientId && row.status === "uploading"
+        ? { ...row, abort: () => controller.abort() }
+        : row,
+    );
+
+    try {
+      const uploaded = await uploadConversationFile(apiClient, id, file, {
+        threadId: threadId.value ?? null,
+        signal: controller.signal,
+        onProgress: (progress) => {
+          pending.value = pending.value.map((row) =>
+            row.clientId === clientId && row.status === "uploading"
+              ? { ...row, progress: progress.percent }
+              : row,
+          );
+        },
+      });
+
+      const { attachment } = await apiClient.createConversationRecording(id, {
+        attachmentId: uploaded.id,
+      });
+
+      staged.value = [...staged.value.filter((row) => row.id !== uploaded.id), attachment];
+      rekeyAudioPeakCache(clientId, attachment.id);
+      removePending(clientId);
+      await refreshDraftFromServer();
+    } catch (error) {
+      if (error instanceof ConversationUploadAbortError) {
+        removePending(clientId);
+        return;
+      }
+      const message = error instanceof Error ? error.message : "Recording upload failed";
+      pending.value = pending.value.map((row) =>
+        row.clientId === clientId && row.status === "uploading"
+          ? {
+              clientId: row.clientId,
+              status: "failed" as const,
+              file: row.file,
+              previewUrl: row.previewUrl,
+              message,
+            }
+          : row,
+      );
+    }
+  }
+
   function stageDroppedOrPastedFiles(files: readonly File[]) {
     const images = files.filter(isImageFile);
     const others = files.filter((file) => !isImageFile(file));
@@ -359,6 +426,7 @@ export function useComposerAttachments(options: {
   return {
     view,
     stageFiles,
+    stageRecordingFile,
     stageDroppedOrPastedFiles,
     uploadInlineImage,
     removeTile,

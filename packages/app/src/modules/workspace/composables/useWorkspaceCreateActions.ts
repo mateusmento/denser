@@ -1,7 +1,9 @@
 import type { SpaceId, SpacePreset } from "@denser/contracts";
+import { toast } from "@denser/design-system";
 import { prompt } from "@/lib/dialog";
 import type { WorkspaceCreateAction } from "../types";
 import { useArtifactPeekHost } from "./useArtifactPeekHost";
+import { useWorkspaceRecordingCapture } from "./useWorkspaceRecordingCapture";
 
 type CreateSpace = (
   title: string,
@@ -26,6 +28,7 @@ const PRESET_BY_ACTION: Record<"folder" | "project" | "scrum", SpacePreset> = {
 
 export function useWorkspaceCreateActions(createSpace: CreateSpace) {
   const { openPeek } = useArtifactPeekHost();
+  const { openRecordingCapture } = useWorkspaceRecordingCapture();
 
   async function onCreate(action: WorkspaceCreateAction, spaceId?: SpaceId | null) {
     if (action === "folder" || action === "project" || action === "scrum") {
@@ -46,10 +49,22 @@ export function useWorkspaceCreateActions(createSpace: CreateSpace) {
       return;
     }
 
-    openPeek("conversation", spaceId);
+    if (action === "conversation") {
+      openPeek("conversation", spaceId);
+      return;
+    }
+
+    if (action === "recording") {
+      if (!spaceId) {
+        toast("Open a space to create a Recording");
+        return;
+      }
+      openRecordingCapture(spaceId);
+    }
   }
 
   return { onCreate };
 }
 
 export { useArtifactPeekHost } from "./useArtifactPeekHost.js";
+export { useWorkspaceRecordingCapture } from "./useWorkspaceRecordingCapture.js";

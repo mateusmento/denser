@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, MessageScrollerItem } from "@denser/design-system";
-import type { AttachmentId } from "@denser/contracts";
+import type { AttachmentId, SpaceId } from "@denser/contracts";
 import { XIcon } from "@lucide/vue";
 import type { JSONContent, MentionCandidate } from "@/modules/rich-text";
 import type { RichTextUploadResult } from "@/modules/rich-text/lib/extensions";
@@ -10,6 +10,7 @@ import {
   type NextPageState,
   type PreviousPageState,
 } from "@/lib/async";
+import type { SpaceMoveNode } from "@/modules/spaces/lib/space-move-menu";
 import AudioRecordingBadge from "./AudioRecordingBadge.vue";
 import ConversationMessage from "./ConversationMessage.vue";
 import ConversationMessageGroup from "./ConversationMessageGroup.vue";
@@ -41,6 +42,7 @@ const props = withDefaults(
     audioMicDevices?: readonly VideoRecordingDeviceOption[];
     audioMicDeviceId?: string | null;
     onPrepareAudioMicPicker?: () => void | Promise<void>;
+    librarySpaces?: readonly SpaceMoveNode[];
   }>(),
   {
     previousPage: () => emptyPreviousPageState(),
@@ -74,6 +76,11 @@ const emit = defineEmits<{
   dismissUpload: [clientId: string];
   "update:audioMicDeviceId": [deviceId: string];
   stopAudioRecording: [];
+  saveToLibrary: [
+    payload: { recordingId: string; version: number; spaceId?: SpaceId | null },
+  ];
+  exploreLibrarySpace: [spaceId: string];
+  openRecording: [recordingId: string];
 }>();
 </script>
 
@@ -95,6 +102,7 @@ const emit = defineEmits<{
         :previous-page="props.previousPage"
         :next-page="props.nextPage"
         :show-jump-to-latest="props.showJumpToLatest"
+        :library-spaces="librarySpaces"
         day-class="bg-muted/90 light:bg-mist-50/90"
         @react="(messageId, emoji) => emit('react', messageId, emoji)"
         @copy-link="emit('copyLink', $event)"
@@ -107,6 +115,9 @@ const emit = defineEmits<{
         @vote="(messageId, optionId) => emit('vote', messageId, optionId)"
         @load-previous="emit('loadPrevious')"
         @jump-to-latest="emit('jumpToLatest')"
+        @save-to-library="emit('saveToLibrary', $event)"
+        @explore-library-space="emit('exploreLibrarySpace', $event)"
+        @open-recording="emit('openRecording', $event)"
       >
         <template #intro="introSlot">
           <MessageScrollerItem :message-id="props.thread.parent.id" class="px-0">
@@ -119,6 +130,7 @@ const emit = defineEmits<{
                 :message="props.thread.parent"
                 :thread-actions="false"
                 :collision-boundary="introSlot.collisionBoundary"
+                :library-spaces="librarySpaces"
                 @react="emit('react', props.thread.parent.id, $event)"
                 @copy-link="emit('copyLink', props.thread.parent.id)"
                 @bookmark="emit('bookmark', props.thread.parent.id)"
@@ -128,6 +140,9 @@ const emit = defineEmits<{
                 @edit="emit('edit', props.thread.parent.id)"
                 @delete="emit('delete', props.thread.parent.id)"
                 @vote="(optionId) => emit('vote', props.thread.parent.id, optionId)"
+                @save-to-library="emit('saveToLibrary', $event)"
+                @explore-library-space="emit('exploreLibrarySpace', $event)"
+                @open-recording="emit('openRecording', $event)"
               />
             </ConversationMessageGroup>
           </MessageScrollerItem>

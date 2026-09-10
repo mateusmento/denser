@@ -54,14 +54,27 @@ function tileAttachments(dto: MessageDto): ConversationMessageView["attachments"
   const inlineIds = new Set(collectImageAttachmentIdsFromDoc(dto.body as JSONContent));
   return (dto.attachments ?? [])
     .filter((attachment) => !inlineIds.has(attachment.id))
-    .map((attachment) => ({
-      id: attachment.id,
-      name: attachment.originalFilename,
-      mimeType: attachment.mimeType,
-      url: attachment.url,
-      byteSize: attachment.byteSize,
-      kind: attachmentViewKind(attachment.mimeType),
-    }));
+    .map((attachment) => {
+      const recording = attachment.recording;
+      const mimeType = recording?.mimeType ?? attachment.mimeType;
+      const isRecording = attachment.kind === "recording_ref";
+      return {
+        id: attachment.id,
+        name: recording?.title ?? attachment.originalFilename,
+        mimeType,
+        url: recording?.url ?? attachment.url,
+        byteSize: recording?.byteSize ?? attachment.byteSize,
+        kind: attachmentViewKind(mimeType),
+        ...(isRecording
+          ? {
+              isRecording: true as const,
+              recordingId: recording?.id ?? attachment.recordingId ?? undefined,
+              recordingVersion: recording?.version,
+              canSaveToLibrary: recording?.locationKind === "artifact",
+            }
+          : {}),
+      };
+    });
 }
 
 export function toConversationMessageView(

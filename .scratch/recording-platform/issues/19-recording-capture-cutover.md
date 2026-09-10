@@ -4,8 +4,9 @@
 **Chunk:** C1 birth paths  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 16 · messaging 29  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -27,13 +28,14 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Record → Recording create + ref
-- [ ] No plain WebM message attachment for capture path
-- [ ] Uploaded file video still regular attachment
+- [x] Record → Recording create + ref
+- [x] No plain WebM message attachment for capture path
+- [x] Uploaded file video still regular attachment
 
 ## Reviewer notes
 
 Messaging 29 remains historical for capture UX; this ticket is product cutover.
+Shipped with **16** (`stageRecordingFile` → `POST /conversations/:id/recordings`).
 ## PR
 
 - [ ] Branch + PR when started

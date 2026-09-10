@@ -24,7 +24,8 @@ import { useScheduledMessagesSync } from "../composables/useScheduledMessagesSyn
 import { useWorkspaceOutboxSync } from "../composables/useWorkspaceOutboxSync";
 import { dueAtFromScheduleCommit } from "../lib/schedule-due-at";
 import { toScheduledOutboxRowViewFromMessageView } from "../lib/toOutboxRowView";
-import { confirm } from "@/lib/dialog";
+import { useSpaceMoveTree } from "@/modules/spaces";
+import { ApiError } from "@denser/api-client";
 import ChannelHeader from "../presentationals/ChannelHeader.vue";
 import ConversationFilesPane from "../presentationals/ConversationFilesPane.vue";
 import AudioRecordingBadge from "../presentationals/AudioRecordingBadge.vue";
@@ -243,12 +244,12 @@ const threadAudioRecording = useMessageComposerAudioRecording({
 });
 
 const videoRecording = useMessageComposerVideoRecording({
-  stageFiles: (files) => {
+  stageRecordingFile: (file) => {
     if (recordingSurface.value === "thread") {
-      threadAttachments.stageFiles(files);
+      threadAttachments.stageRecordingFile(file).catch(() => undefined);
       return;
     }
-    channelAttachments.stageFiles(files);
+    channelAttachments.stageRecordingFile(file).catch(() => undefined);
   },
   disabled: () => !conversationId.value,
   viewer: () => {
@@ -432,6 +433,7 @@ function beginScheduledEdit(jobId: ScheduledJobId) {
     threadAttachments.seedAttachments(
       entry.attachments.map((attachment) => ({
         id: attachment.id as AttachmentId,
+        kind: "blob" as const,
         rootSpaceId: (workspaceMembersQuery.data.value?.rootSpaceId ?? conversationId.value) as SpaceId,
         uploadedBy: (user.value?.id ?? entry.senderId) as UserId,
         originalFilename: attachment.name,
@@ -450,6 +452,7 @@ function beginScheduledEdit(jobId: ScheduledJobId) {
   channelAttachments.seedAttachments(
     entry.attachments.map((attachment) => ({
       id: attachment.id as AttachmentId,
+      kind: "blob" as const,
       rootSpaceId: (workspaceMembersQuery.data.value?.rootSpaceId ?? conversationId.value) as SpaceId,
       uploadedBy: (user.value?.id ?? entry.senderId) as UserId,
       originalFilename: attachment.name,
@@ -647,6 +650,32 @@ async function onThreadSchedule(payload: ScheduleCommitPayload) {
     void workspaceOutbox.invalidate();
   } catch {
     toast("Couldn't schedule reply");
+  }
+}
+
+const { spaces: librarySpaces, explore: exploreLibrarySpace } = useSpaceMoveTree();
+
+async function onSaveRecordingToLibrary(payload: {
+  recordingId: string;
+  version: number;
+  spaceId?: SpaceId | null;
+}) {
+  try {
+    const result = await apiClient.refileArtifact(payload.recordingId as ArtifactId, {
+      version: payload.version,
+      ...(payload.spaceId !== undefined ? { spaceId: payload.spaceId } : {}),
+    });
+    toast(payload.spaceId === undefined ? "Saved to Library" : "Recording filed in space");
+    await messagesSync.reload();
+    if (result.artifact.spaceId) {
+      await exploreLibrarySpace(result.artifact.spaceId);
+    }
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      toast("Recording changed — refresh and try again");
+      return;
+    }
+    toast(error instanceof Error ? error.message : "Couldn't save to Library");
   }
 }
 
@@ -929,6 +958,10 @@ async function onThreadJumpToLatest() {
         @vote="onVote"
         @edit-description="onEditDescription"
         @add-people="onAddPeople"
+        :library-spaces="librarySpaces"
+        @save-to-library="onSaveRecordingToLibrary"
+        @explore-library-space="exploreLibrarySpace"
+        @open-recording="toast('Recording player coming soon')"
       />
     </template>
     <template #composer>
@@ -978,6 +1011,10 @@ async function onThreadJumpToLatest() {
         :upload-image="threadAttachments.uploadInlineImage"
         :on-stage-files="(files) => threadAttachments.stageFiles(files)"
         :can-send="threadAttachments.hasSendableContent(threadDraft)"
+        :library-spaces="librarySpaces"
+        @save-to-library="onSaveRecordingToLibrary"
+        @explore-library-space="exploreLibrarySpace"
+        @open-recording="toast('Recording player coming soon')"
         :audio-recording-badge="threadAudioRecording.badgeView.value"
         :audio-mic-devices="threadAudioRecording.microphones.value"
         :audio-mic-device-id="threadAudioRecording.micDeviceId.value"
@@ -1046,6 +1083,7 @@ async function onThreadJumpToLatest() {
     :deleting-id="deletingFileId"
     @retry="filesSync.reload()"
     @delete="onDeleteConversationFile"
+    @open-recording="toast('Recording player coming soon')"
   />
 
   <VideoRecordingSetupDialog

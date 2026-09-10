@@ -4,8 +4,9 @@
 **Chunk:** C1 birth paths  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 07 · 14 · 15  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,15 +24,15 @@ Refile conversation/document Recording to a space (default parent, optional pick
 
 ## API (backend)
 
-- [ ] Uses refile (07)
-- [ ] Authz aligned with move
+- [x] Uses refile (07)
+- [x] Authz aligned with move
 
 ## App (frontend)
 
-- [ ] Save to Library affordance
-- [ ] Default parent space
-- [ ] Optional space picker
-- [ ] Host ref remains
+- [x] Save to Library affordance
+- [x] Default parent space
+- [x] Optional space picker
+- [x] Host ref remains
 ## PR
 
 - [ ] Branch + PR when started

@@ -15,7 +15,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@denser/design-system";
-import { FileTextIcon, MessageCircleIcon } from "@lucide/vue";
+import { FileTextIcon, MessageCircleIcon, VideoIcon } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -23,11 +23,18 @@ const props = defineProps<{
   kind: ArtifactKind;
   preview?: boolean;
   selected?: boolean;
+  /** Show publish/unpublish/copy-link when the viewer may publish space-filed artifacts. */
+  canPublish?: boolean;
+  publicFacing?: boolean;
 }>();
 
 const displayTitle = computed(() => artifactDisplayTitle(props.title));
 
-const tileIcon = computed(() => (props.kind === "conversation" ? MessageCircleIcon : FileTextIcon));
+const tileIcon = computed(() => {
+  if (props.kind === "conversation") return MessageCircleIcon;
+  if (props.kind === "recording") return VideoIcon;
+  return FileTextIcon;
+});
 
 const emit = defineEmits<{
   open: [];
@@ -90,8 +97,14 @@ function onAction(action: SpaceGalleryArtifactAction) {
               )
             "
           >
-            <div class="flex flex-1 items-center justify-center">
+            <div class="relative flex flex-1 items-center justify-center">
               <component :is="tileIcon" class="size-6" aria-hidden="true" />
+              <span
+                v-if="publicFacing"
+                class="absolute right-0 top-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              >
+                Public
+              </span>
             </div>
             <p class="truncate text-sm font-medium">{{ displayTitle }}</p>
           </CardContent>
@@ -111,6 +124,19 @@ function onAction(action: SpaceGalleryArtifactAction) {
       <template v-if="kind === 'document'">
         <ContextMenuSeparator />
         <ContextMenuItem @select="onAction('duplicate')">Duplicate</ContextMenuItem>
+      </template>
+      <template v-if="canPublish">
+        <ContextMenuSeparator />
+        <ContextMenuItem v-if="!publicFacing" @select="onAction('publish')">
+          Publish link
+        </ContextMenuItem>
+        <ContextMenuItem v-else @select="onAction('unpublish')">Unpublish</ContextMenuItem>
+        <ContextMenuItem
+          v-if="publicFacing"
+          @select="onAction('copyPublicLink')"
+        >
+          Copy public link
+        </ContextMenuItem>
       </template>
       <ContextMenuSeparator />
       <ContextMenuItem variant="destructive" @select="onAction('delete')"> Delete </ContextMenuItem>

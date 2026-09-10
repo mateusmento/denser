@@ -4,8 +4,9 @@
 **Chunk:** D1 Recording tiles  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 15 · 22  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,12 +24,12 @@ Conversation Files lists recording-reference attachments alongside regular files
 
 ## API (backend)
 
-- [ ] List endpoint includes recording-refs + thumb URL if any
+- [x] List endpoint includes recording-refs + thumb URL if any _(delivered list already returns refs via AttachmentDto.recording)_
 
 ## App (frontend)
 
-- [ ] Recording cells in grid
-- [ ] Click opens dialog later (E28) or stub
+- [x] Recording cells in grid
+- [x] Click opens dialog later (E28) or stub
 ## PR
 
 - [ ] Branch + PR when started

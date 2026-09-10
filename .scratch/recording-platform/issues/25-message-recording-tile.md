@@ -4,8 +4,9 @@
 **Chunk:** D1 Recording tiles  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 15 · 23  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -27,10 +28,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Tile UI
-- [ ] Badge slots
-- [ ] Click → dialog hook
-- [ ] Storybook
+- [x] Tile UI
+- [x] Badge slots
+- [x] Click → dialog hook
+- [x] Storybook
 ## PR
 
 - [ ] Branch + PR when started

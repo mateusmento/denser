@@ -2,6 +2,8 @@
 import { RichTextPreview } from "@/modules/rich-text";
 import { Bubble, BubbleContent, Button, MessageFooter } from "@denser/design-system";
 import type { ConversationMessageView } from "../types";
+import type { SpaceMoveNode } from "@/modules/spaces/lib/space-move-menu";
+import type { SpaceId } from "@denser/contracts";
 import ConversationQuotePreview from "./ConversationQuotePreview.vue";
 import MessageAttachmentList from "./MessageAttachmentList.vue";
 import MessageContextMenu from "./MessageContextMenu.vue";
@@ -15,8 +17,9 @@ withDefaults(
     threadActions?: boolean;
     /** Hover menu collision boundary (e.g. timeline scroller viewport). */
     collisionBoundary?: HTMLElement | (HTMLElement | null)[] | null;
+    librarySpaces?: readonly SpaceMoveNode[];
   }>(),
-  { threadActions: true, collisionBoundary: undefined },
+  { threadActions: true, collisionBoundary: undefined, librarySpaces: undefined },
 );
 
 const emit = defineEmits<{
@@ -30,6 +33,11 @@ const emit = defineEmits<{
   edit: [];
   delete: [];
   vote: [optionId: string];
+  saveToLibrary: [
+    payload: { recordingId: string; version: number; spaceId?: SpaceId | null },
+  ];
+  exploreLibrarySpace: [spaceId: string];
+  openRecording: [recordingId: string];
 }>();
 </script>
 
@@ -78,6 +86,10 @@ const emit = defineEmits<{
             <MessageAttachmentList
               v-if="message.attachments?.length"
               :attachments="message.attachments"
+              :library-spaces="librarySpaces"
+              @save-to-library="emit('saveToLibrary', $event)"
+              @explore-library-space="emit('exploreLibrarySpace', $event)"
+              @open-recording="emit('openRecording', $event)"
             />
             <MessagePollEmbed
               v-if="message.poll"

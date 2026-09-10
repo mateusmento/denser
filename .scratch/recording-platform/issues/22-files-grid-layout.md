@@ -4,8 +4,9 @@
 **Chunk:** D0 UI  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md) · messaging Files pane  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** messaging 21 (Files pane)  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -27,10 +28,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Square grid cells
-- [ ] Icon placeholders
-- [ ] Image thumbs if URL exists
-- [ ] Storybook
+- [x] Square grid cells
+- [x] Icon placeholders
+- [x] Image thumbs if URL exists
+- [x] Storybook
 ## PR
 
 - [ ] Branch + PR when started

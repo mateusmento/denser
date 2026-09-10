@@ -4,8 +4,9 @@
 **Chunk:** C1 birth paths  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 14  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,9 +24,10 @@ Hard-delete: creator always; + canManage when space-filed in private space. Eras
 
 ## API (backend)
 
-- [ ] Authz Q13
-- [ ] Blob erase
-- [ ] Message delete does not cascade
+- [x] Authz Q13
+- [x] Blob erase
+- [x] Message delete does not cascade
+- [x] Hosted Recording teardown when last ref released
 
 ## App (frontend)
 

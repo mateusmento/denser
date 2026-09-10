@@ -7,6 +7,7 @@ import {
   upsertInCollection,
 } from "@/lib/db";
 import { patchWithVersionRetry } from "@/lib/patch-with-version-retry";
+import { publicShareAbsoluteUrl } from "@/lib/public-share-url";
 import { queryKeys } from "@/lib/query-keys";
 import type { ArtifactId, ArtifactKind, ArtifactSummary, SpaceId } from "@denser/contracts";
 import { locationFromLegacySpaceId } from "@denser/contracts";
@@ -121,6 +122,11 @@ export function useArtifactCommands() {
     const spaceId = cached?.spaceId ?? null;
     const host = activeTabHostId.value ?? spaceId;
 
+    if (artifact.kind === "recording") {
+      toast("Recording player coming soon");
+      return;
+    }
+
     if (host && artifact.kind === "document") {
       setActiveTabHost(host);
       spaceTabs.addArtifactTab(host, { id: artifact.id, kind: artifact.kind });
@@ -144,7 +150,7 @@ export function useArtifactCommands() {
   }
 
   async function duplicateArtifact(artifact: Pick<ArtifactSummary, "id" | "kind">) {
-    if (artifact.kind === "conversation") return;
+    if (artifact.kind === "conversation" || artifact.kind === "recording") return;
 
     const { document } = await apiClient.duplicateDocument(artifact.id);
     upsertInCollection(documentsCollection, document);
@@ -226,6 +232,61 @@ export function useArtifactCommands() {
     }
   }
 
+  async function publishArtifact(artifact: Pick<ArtifactSummary, "id">) {
+    try {
+      const { artifact: updated } = await apiClient.publishArtifact(artifact.id);
+      applyArtifactPatch(updated);
+      await invalidateArtifactProjections(queryClient, updated);
+      toast("Published");
+    } catch {
+      toast("Couldn’t publish");
+    }
+  }
+
+  async function unpublishArtifact(artifact: Pick<ArtifactSummary, "id">) {
+    try {
+      const { artifact: updated } = await apiClient.unpublishArtifact(artifact.id);
+      applyArtifactPatch(updated);
+      await invalidateArtifactProjections(queryClient, updated);
+      toast("Unpublished");
+    } catch {
+      toast("Couldn’t unpublish");
+    }
+  }
+
+  async function copyPublicLink(
+    artifact: Pick<ArtifactSummary, "id" | "publicFacing" | "publicShareToken">,
+  ) {
+    const cached = artifactsCollection.get(artifact.id);
+    let token = artifact.publicShareToken ?? cached?.publicShareToken ?? null;
+    let publicFacing = artifact.publicFacing ?? cached?.publicFacing ?? false;
+
+    if (!publicFacing || !token) {
+      try {
+        const { artifact: updated } = await apiClient.publishArtifact(artifact.id);
+        applyArtifactPatch(updated);
+        await invalidateArtifactProjections(queryClient, updated);
+        token = updated.publicShareToken ?? null;
+        publicFacing = updated.publicFacing ?? false;
+      } catch {
+        toast("Couldn’t publish");
+        return;
+      }
+    }
+
+    if (!token) {
+      toast("No public link yet");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(publicShareAbsoluteUrl(token));
+      toast("Link copied");
+    } catch {
+      toast("Couldn’t copy link");
+    }
+  }
+
   return {
     openArtifact,
     openDocument,
@@ -233,5 +294,8 @@ export function useArtifactCommands() {
     duplicateArtifact,
     deleteArtifact,
     moveArtifact,
+    publishArtifact,
+    unpublishArtifact,
+    copyPublicLink,
   };
 }

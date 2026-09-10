@@ -4,6 +4,7 @@ import AppLayout from "@/views/AppLayout.vue";
 import ConversationView from "@/views/ConversationView.vue";
 import DocumentView from "@/views/DocumentView.vue";
 import HomeView from "@/views/HomeView.vue";
+import PublicShareView from "@/views/PublicShareView.vue";
 import SignInView from "@/views/SignInView.vue";
 import SpaceView from "@/views/SpaceView.vue";
 import WorkspaceOutboxView from "@/views/WorkspaceOutboxView.vue";
@@ -12,6 +13,12 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/sign-in", name: "sign-in", component: SignInView },
+    {
+      path: "/share/:token",
+      name: "public-share",
+      component: PublicShareView,
+      props: true,
+    },
     {
       path: "/",
       component: AppLayout,

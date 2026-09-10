@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ArtifactId, ArtifactSummary, SpaceId, WorkflowStageId } from "@denser/contracts";
+import { toast } from "@denser/design-system";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useSidebarPinsSync } from "@/features/shell/composables/useSidebarPinsSync";
@@ -78,6 +79,9 @@ const { onSpaceAction, onArtifactAction } = useGalleryActions(
     renameArtifact: artifactCommands.renameArtifact,
     deleteArtifact: artifactCommands.deleteArtifact,
     duplicateArtifact: artifactCommands.duplicateArtifact,
+    publishArtifact: artifactCommands.publishArtifact,
+    unpublishArtifact: artifactCommands.unpublishArtifact,
+    copyPublicLink: artifactCommands.copyPublicLink,
   },
   { openSettings },
   {
@@ -101,13 +105,17 @@ function destinationSpaceId(to: SpaceMoveDestination): SpaceId | null {
 function moveGalleryArtifact(payload: { artifactId: string; to: SpaceMoveDestination }) {
   const artifact = content.value?.artifacts.find((entry) => entry.id === payload.artifactId);
   if (!artifact) return;
-  void artifactCommands.moveArtifact(artifact, destinationSpaceId(payload.to));
+  artifactCommands.moveArtifact(artifact, destinationSpaceId(payload.to)).catch(() => {
+    toast("Couldn’t move");
+  });
 }
 
 function moveGallerySpace(payload: { spaceId: string; to: SpaceMoveDestination }) {
   const space = content.value?.childSpaces.find((entry) => entry.id === payload.spaceId);
   if (!space) return;
-  void spaceCommands.moveSpace(space, destinationSpaceId(payload.to));
+  spaceCommands.moveSpace(space, destinationSpaceId(payload.to)).catch(() => {
+    toast("Couldn’t move");
+  });
 }
 
 const placedBacklog = ref<BacklogSection[] | null>(null);
@@ -240,6 +248,7 @@ const relationTitles = computed(() => {
     :move-spaces="moveSpaces"
     :pinned-space-ids="pinnedSpaceIds"
     :show-pin-toggle="showPinToggle"
+    :can-publish-artifacts="detail?.canManage === true"
     @retry="reload"
     @create="onCreate($event, spaceId)"
     @open-space="openSpace"
@@ -256,7 +265,6 @@ const relationTitles = computed(() => {
     @move="moveGalleryArtifact"
     @move-space="moveGallerySpace"
   />
-
   <SpaceSettingsContainer
     v-if="settingsSpaceId"
     v-model:open="settingsOpen"

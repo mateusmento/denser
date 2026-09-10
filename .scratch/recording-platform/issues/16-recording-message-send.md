@@ -4,8 +4,9 @@
 **Chunk:** C0 scaffold  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 15  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,14 +24,14 @@ API + composer path: create Recording located on conversation, attach recording-
 
 ## API (backend)
 
-- [ ] Create Recording locationKind=artifact locationId=conversation
-- [ ] Attach ref on message
-- [ ] DTO includes recording summary for tile
+- [x] Create Recording locationKind=artifact locationId=conversation
+- [x] Attach ref on message
+- [x] DTO includes recording summary for tile
 
 ## App (frontend)
 
-- [ ] Composer can send recording-ref
-- [ ] Timeline shows placeholder tile until D25
+- [x] Composer can send recording-ref
+- [x] Timeline shows placeholder tile until D25
 ## PR
 
 - [ ] Branch + PR when started

@@ -13,4 +13,10 @@ export type ArtifactPeekState =
       navigateOnCreate?: boolean;
     };
 
-export type WorkspaceCreateAction = "folder" | "project" | "scrum" | "document" | "conversation";
+export type WorkspaceCreateAction =
+  | "folder"
+  | "project"
+  | "scrum"
+  | "document"
+  | "conversation"
+  | "recording";

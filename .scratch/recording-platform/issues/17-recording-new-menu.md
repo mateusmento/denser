@@ -4,8 +4,9 @@
 **Chunk:** C1 birth paths  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 14  
+**Branch:** `agent/recording-platform-01-location`  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
 ## Agent skills
@@ -23,13 +24,14 @@ Create menu Recording opens capture → files Recording in current space (locati
 
 ## API (backend)
 
-- [ ] Create space-filed Recording
+- [x] Create space-filed Recording
+- [x] Space orphan upload (`POST /spaces/:id/attachments`) for Recording birth
 
 ## App (frontend)
 
-- [ ] + New → Recording
-- [ ] Opens capture dialog
-- [ ] Appears in Library / This Space
+- [x] + New → Recording
+- [x] Opens capture dialog
+- [x] Appears in Library / This Space
 ## PR
 
 - [ ] Branch + PR when started

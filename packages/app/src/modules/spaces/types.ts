@@ -20,6 +20,13 @@ export type SpaceGeneralView = {
   isSaving: boolean;
 };
 
+export type SpaceSharingView = {
+  publicFacing: boolean;
+  publicShareToken: string | null;
+  canManage: boolean;
+  isBusy: boolean;
+};
+
 export type SpaceGallerySpace = Pick<
   SpaceSummary,
   "id" | "title" | "icon" | "parentSpaceId" | "sprintRole"
@@ -35,7 +42,21 @@ export type SpaceGallerySpaceAction =
 
 export type SpaceGalleryArtifact = Pick<
   ArtifactSummary,
-  "id" | "title" | "kind" | "version" | "spaceId"
+  | "id"
+  | "title"
+  | "kind"
+  | "version"
+  | "spaceId"
+  | "locationKind"
+  | "publicFacing"
+  | "publicShareToken"
 >;
 
-export type SpaceGalleryArtifactAction = "open" | "rename" | "duplicate" | "delete";
+export type SpaceGalleryArtifactAction =
+  | "open"
+  | "rename"
+  | "duplicate"
+  | "delete"
+  | "publish"
+  | "unpublish"
+  | "copyPublicLink";

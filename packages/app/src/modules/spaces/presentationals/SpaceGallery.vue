@@ -27,6 +27,10 @@ function isGalleryMovableArtifact(kind: ArtifactKind): boolean {
   return kind === "document" || kind === "conversation";
 }
 
+function isPublishableGalleryArtifact(artifact: SpaceGalleryArtifact): boolean {
+  return artifact.locationKind === "space" || artifact.locationKind == null;
+}
+
 const props = defineProps<{
   childSpaces: readonly SpaceGallerySpace[];
   artifacts: readonly SpaceGalleryArtifact[];
@@ -34,6 +38,8 @@ const props = defineProps<{
   loading?: boolean;
   pinnedSpaceIds?: ReadonlySet<string>;
   showPinToggle?: boolean;
+  /** Viewer may publish space-filed / home-root artifacts (Q9). */
+  canPublishArtifacts?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -226,6 +232,10 @@ function blockedMoveIds(itemId: string): readonly string[] {
               :title="artifact.title"
               :kind="artifact.kind"
               :selected="selection.isSelected(artifact.id)"
+              :can-publish="
+                Boolean(canPublishArtifacts) && isPublishableGalleryArtifact(artifact)
+              "
+              :public-facing="Boolean(artifact.publicFacing)"
               @action="(action) => emit('artifactAction', action, artifact)"
             >
               <template v-if="isGalleryMovableArtifact(artifact.kind)" #move-to>

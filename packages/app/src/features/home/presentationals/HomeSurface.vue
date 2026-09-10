@@ -16,6 +16,7 @@ defineProps<{
   view: HomeSurfaceView;
   content?: HomeContentView;
   moveSpaces?: readonly SpaceMoveNode[];
+  canPublishArtifacts?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -66,6 +67,7 @@ const emit = defineEmits<{
             :child-spaces="content.spaces"
             :artifacts="content.artifacts"
             :move-spaces="moveSpaces"
+            :can-publish-artifacts="canPublishArtifacts"
             @open-space="emit('openSpace', $event)"
             @open-artifact="emit('openArtifact', $event)"
             @space-action="(action, space) => emit('spaceAction', action, space)"
