@@ -6,11 +6,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Skeleton,
 } from "@denser/design-system";
-import { VideoPlayer } from "@/modules/media";
 import { computed } from "vue";
 import type { RecordingWatchSurfaceView } from "../types";
+import RecordingViewShell from "./RecordingViewShell.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 
@@ -28,7 +27,7 @@ const headline = computed(() => props.view.title ?? "Recording");
 <template>
   <Dialog v-model:open="open">
     <DialogContent
-      class="flex max-h-[min(40rem,calc(100vh-2rem))] max-w-3xl flex-col gap-4 overflow-y-auto sm:max-w-3xl"
+      class="flex max-h-[min(48rem,calc(100vh-2rem))] max-w-5xl flex-col gap-4 overflow-y-auto sm:max-w-5xl"
       data-slot="recording-watch-dialog"
     >
       <DialogHeader>
@@ -36,28 +35,27 @@ const headline = computed(() => props.view.title ?? "Recording");
         <DialogDescription class="sr-only">Watch recording</DialogDescription>
       </DialogHeader>
 
-      <template v-if="view.state === 'loading'">
-        <Skeleton class="aspect-video w-full rounded-xl" />
-      </template>
+      <RecordingViewShell
+        v-if="view.state === 'loading'"
+        player-loading
+      />
 
-      <template v-else-if="view.state === 'error' || view.state === 'not_found'">
-        <div class="space-y-3">
-          <p class="text-sm text-muted-foreground">
-            {{ view.errorMessage ?? "This recording could not be opened." }}
-          </p>
-          <Button
-            v-if="view.state === 'error'"
-            variant="outline"
-            size="sm"
-            class="w-fit"
-            @click="emit('retry')"
-          >
-            Retry
-          </Button>
-        </div>
-      </template>
+      <div v-else-if="view.state === 'error' || view.state === 'not_found'" class="space-y-3">
+        <p class="text-sm text-muted-foreground">
+          {{ view.errorMessage ?? "This recording could not be opened." }}
+        </p>
+        <Button
+          v-if="view.state === 'error'"
+          variant="outline"
+          size="sm"
+          class="w-fit"
+          @click="emit('retry')"
+        >
+          Retry
+        </Button>
+      </div>
 
-      <VideoPlayer
+      <RecordingViewShell
         v-else-if="view.state === 'ready' && view.url"
         :src="view.url"
         :label="headline"

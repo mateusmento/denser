@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Button, Skeleton } from "@denser/design-system";
-import { VideoPlayer } from "@/modules/media";
 import { computed } from "vue";
 import type { RecordingWatchSurfaceView } from "../types";
+import RecordingViewShell from "./RecordingViewShell.vue";
 
 const props = defineProps<{
   view: RecordingWatchSurfaceView;
@@ -17,12 +17,12 @@ const headline = computed(() => props.view.title ?? "Recording");
 
 <template>
   <div
-    class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10"
+    class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10"
     data-slot="recording-surface"
   >
     <template v-if="view.state === 'loading'">
       <Skeleton class="h-8 w-1/2" />
-      <Skeleton class="aspect-video w-full rounded-xl" />
+      <RecordingViewShell player-loading />
     </template>
 
     <template v-else-if="view.state === 'error' || view.state === 'not_found'">
@@ -43,12 +43,17 @@ const headline = computed(() => props.view.title ?? "Recording");
       </div>
     </template>
 
-    <template v-else-if="view.state === 'ready' && view.url">
-      <div class="space-y-2">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Recording</p>
+    <RecordingViewShell
+      v-else-if="view.state === 'ready' && view.url"
+      :src="view.url"
+      :label="headline"
+    >
+      <template #header>
+        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Recording
+        </p>
         <h1 class="text-2xl font-semibold tracking-tight">{{ headline }}</h1>
-      </div>
-      <VideoPlayer :src="view.url" :label="headline" />
-    </template>
+      </template>
+    </RecordingViewShell>
   </div>
 </template>

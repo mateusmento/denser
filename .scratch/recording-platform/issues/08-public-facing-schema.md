@@ -4,7 +4,7 @@
 **Chunk:** B0 scaffold  
 **Layer:** api  
 **Domain:** [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 03  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,10 +23,10 @@ Add `publicFacing` (or equivalent) + unguessable share token on **space** and **
 
 ## API (backend)
 
-- [ ] Fields on space + artifact
-- [ ] Token opaque/unguessable
-- [ ] Null token when not published
-- [ ] Contracts exported
+- [x] Fields on space + artifact
+- [x] Token opaque/unguessable
+- [x] Null token when not published
+- [x] Contracts exported
 
 ## App (frontend)
 

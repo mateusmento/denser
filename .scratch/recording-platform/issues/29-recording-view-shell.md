@@ -4,7 +4,7 @@
 **Chunk:** E1 wire  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 28  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,9 +27,9 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Shell layout
-- [ ] Slots for comments/reactions/transcript
-- [ ] Storybook
+- [x] Shell layout
+- [x] Slots for comments/reactions/transcript
+- [x] Storybook
 ## PR
 
 - [ ] Branch + PR when started
