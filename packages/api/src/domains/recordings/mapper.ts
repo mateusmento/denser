@@ -1,10 +1,37 @@
-import type { RecordingView } from "@denser/contracts";
+import {
+  type RecordingTranscription,
+  type RecordingView,
+  type TranscriptionSegment,
+  type TranscriptionStatus,
+  TranscriptionSegment as TranscriptionSegmentSchema,
+} from "@denser/contracts";
 import type { artifact } from "../../db/schema/artifact.js";
 import { toArtifactSummary } from "../artifacts/mapper.js";
 import type { RecordingRow } from "./repository.js";
 
 function toIso(value: Date): string {
   return value.toISOString();
+}
+
+/** Normalize jsonb segments from storage; drop malformed rows. */
+export function toTranscriptionSegments(value: unknown): TranscriptionSegment[] {
+  if (!Array.isArray(value)) return [];
+  const segments: TranscriptionSegment[] = [];
+  for (const item of value) {
+    const parsed = TranscriptionSegmentSchema.safeParse(item);
+    if (parsed.success) segments.push(parsed.data);
+  }
+  return segments;
+}
+
+export function toRecordingTranscription(
+  status: TranscriptionStatus,
+  segments: unknown,
+): RecordingTranscription {
+  return {
+    status,
+    segments: toTranscriptionSegments(segments),
+  };
 }
 
 export function toRecordingView(
@@ -22,5 +49,9 @@ export function toRecordingView(
     recordedBy: recordingRow.recordedBy,
     url,
     thumbnailUrl,
+    transcription: toRecordingTranscription(
+      recordingRow.transcriptionStatus,
+      recordingRow.transcriptionSegments,
+    ),
   };
 }

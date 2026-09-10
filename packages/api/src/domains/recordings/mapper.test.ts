@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ArtifactId, ArtifactLocationId, SpaceId, UserId } from "@denser/contracts";
-import { toRecordingView } from "./mapper.js";
+import { toRecordingTranscription, toRecordingView, toTranscriptionSegments } from "./mapper.js";
+
+const artifactRow = {
+  id: "a1" as ArtifactId,
+  kind: "recording" as const,
+  title: "Demo",
+  spaceId: "s1" as SpaceId,
+  rootSpaceId: "s1" as SpaceId,
+  createdBy: "u1" as UserId,
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+  version: 1,
+  locationKind: "space" as const,
+  locationId: "s1" as ArtifactLocationId,
+  publicFacing: false,
+  publicShareToken: null,
+};
 
 test("toRecordingView maps thumbnailUrl (null or string)", () => {
-  const artifactRow = {
-    id: "a1" as ArtifactId,
-    kind: "recording" as const,
-    title: "Demo",
-    spaceId: "s1" as SpaceId,
-    rootSpaceId: "s1" as SpaceId,
-    createdBy: "u1" as UserId,
-    createdAt: new Date("2026-01-01T00:00:00.000Z"),
-    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    version: 1,
-    locationKind: "space" as const,
-    locationId: "s1" as ArtifactLocationId,
-    publicFacing: false,
-    publicShareToken: null,
-  };
   const recordingRow = {
     artifactId: "a1" as ArtifactId,
     storageKey: "s1/vid.webm",
@@ -28,6 +29,8 @@ test("toRecordingView maps thumbnailUrl (null or string)", () => {
     byteSize: 100,
     recordedAt: new Date("2026-01-01T00:00:00.000Z"),
     recordedBy: "u1" as UserId,
+    transcriptionStatus: "none" as const,
+    transcriptionSegments: [],
   };
 
   const withThumb = toRecordingView(
@@ -38,7 +41,56 @@ test("toRecordingView maps thumbnailUrl (null or string)", () => {
   );
   assert.equal(withThumb.thumbnailUrl, "https://blob/vid.webm.thumb.jpg");
   assert.equal(withThumb.url, "https://blob/vid.webm");
+  assert.deepEqual(withThumb.transcription, { status: "none", segments: [] });
 
   const without = toRecordingView(artifactRow, recordingRow, "https://blob/vid.webm", null);
   assert.equal(without.thumbnailUrl, null);
+});
+
+test("toTranscriptionSegments keeps valid cues and drops malformed", () => {
+  assert.deepEqual(toTranscriptionSegments(null), []);
+  assert.deepEqual(
+    toTranscriptionSegments([
+      { start: 0, end: 1.5, text: "hello" },
+      { start: -1, end: 2, text: "bad" },
+      { start: 2, end: 3, text: "world" },
+      { start: 4, end: 5 },
+    ]),
+    [
+      { start: 0, end: 1.5, text: "hello" },
+      { start: 2, end: 3, text: "world" },
+    ],
+  );
+});
+
+test("toRecordingTranscription maps status and segments", () => {
+  assert.deepEqual(
+    toRecordingTranscription("ready", [{ start: 0, end: 1, text: "hi" }]),
+    { status: "ready", segments: [{ start: 0, end: 1, text: "hi" }] },
+  );
+  assert.deepEqual(toRecordingTranscription("pending", []), {
+    status: "pending",
+    segments: [],
+  });
+});
+
+test("toRecordingView embeds ready transcription segments", () => {
+  const recordingRow = {
+    artifactId: "a1" as ArtifactId,
+    storageKey: "s1/vid.webm",
+    thumbnailStorageKey: null,
+    mimeType: "video/webm",
+    originalFilename: "vid.webm",
+    byteSize: 100,
+    recordedAt: new Date("2026-01-01T00:00:00.000Z"),
+    recordedBy: "u1" as UserId,
+    transcriptionStatus: "ready" as const,
+    transcriptionSegments: [{ start: 1, end: 2.5, text: "cue" }],
+  };
+
+  const view = toRecordingView(artifactRow, recordingRow, "https://blob/vid.webm");
+  assert.deepEqual(view.transcription, {
+    status: "ready",
+    segments: [{ start: 1, end: 2.5, text: "cue" }],
+  });
 });
