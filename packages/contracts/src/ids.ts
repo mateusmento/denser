@@ -28,6 +28,9 @@ export type PropertyDefinitionId = z.infer<typeof PropertyDefinitionId>;
 export const MessageId = brandedId("MessageId");
 export type MessageId = z.infer<typeof MessageId>;
 
+export const CommentId = brandedId("CommentId");
+export type CommentId = z.infer<typeof CommentId>;
+
 export const AttachmentId = brandedId("AttachmentId");
 export type AttachmentId = z.infer<typeof AttachmentId>;
 

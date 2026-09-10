@@ -4,7 +4,7 @@
 **Chunk:** F0 social  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 29  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,13 +23,13 @@ Reuse messaging comments with parentKind=recording + parentId. List + post for w
 
 ## API (backend)
 
-- [ ] List/post comments for recording parent
-- [ ] Authz: can open
+- [x] List/post comments for recording parent
+- [x] Authz: can open
 
 ## App (frontend)
 
-- [ ] Comments panel in shell
-- [ ] Post + list
+- [x] Comments panel in shell
+- [x] Post + list
 ## PR
 
-- [ ] Branch + PR when started
+- [x] Branch + PR when started

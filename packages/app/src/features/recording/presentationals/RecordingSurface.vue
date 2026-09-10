@@ -54,6 +54,15 @@ const headline = computed(() => props.view.title ?? "Recording");
         </p>
         <h1 class="text-2xl font-semibold tracking-tight">{{ headline }}</h1>
       </template>
+      <template v-if="$slots.reactions" #reactions>
+        <slot name="reactions" />
+      </template>
+      <template v-if="$slots.comments" #comments>
+        <slot name="comments" />
+      </template>
+      <template v-if="$slots.transcription" #transcription>
+        <slot name="transcription" />
+      </template>
     </RecordingViewShell>
   </div>
 </template>

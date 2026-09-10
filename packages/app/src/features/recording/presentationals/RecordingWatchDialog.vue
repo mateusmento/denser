@@ -59,7 +59,17 @@ const headline = computed(() => props.view.title ?? "Recording");
         v-else-if="view.state === 'ready' && view.url"
         :src="view.url"
         :label="headline"
-      />
+      >
+        <template v-if="$slots.reactions" #reactions>
+          <slot name="reactions" />
+        </template>
+        <template v-if="$slots.comments" #comments>
+          <slot name="comments" />
+        </template>
+        <template v-if="$slots.transcription" #transcription>
+          <slot name="transcription" />
+        </template>
+      </RecordingViewShell>
     </DialogContent>
   </Dialog>
 </template>

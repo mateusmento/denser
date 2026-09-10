@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { Button, Skeleton, Textarea } from "@denser/design-system";
+import type { RecordingCommentsPanelView } from "../types";
+
+const draft = defineModel<string>("draft", { required: true });
+
+defineProps<{
+  view: RecordingCommentsPanelView;
+}>();
+
+const emit = defineEmits<{
+  post: [];
+  retry: [];
+}>();
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-col gap-3" data-slot="recording-comments-panel">
+    <h2 class="text-sm font-medium">Comments</h2>
+
+    <div v-if="view.state === 'loading'" class="space-y-2">
+      <Skeleton class="h-4 w-2/3" />
+      <Skeleton class="h-4 w-1/2" />
+    </div>
+
+    <div v-else-if="view.state === 'error'" class="space-y-2">
+      <p class="text-sm text-muted-foreground">
+        {{ view.errorMessage ?? "Couldn’t load comments." }}
+      </p>
+      <Button variant="outline" size="sm" class="w-fit" @click="emit('retry')">
+        Retry
+      </Button>
+    </div>
+
+    <ul
+      v-else
+      class="min-h-0 max-h-64 space-y-3 overflow-y-auto"
+      data-slot="recording-comments-list"
+    >
+      <li v-if="view.comments.length === 0" class="text-sm text-muted-foreground">
+        No comments yet.
+      </li>
+      <li
+        v-for="comment in view.comments"
+        :key="comment.id"
+        class="space-y-0.5"
+        data-slot="recording-comment-item"
+      >
+        <p class="text-xs font-medium text-muted-foreground">{{ comment.authorName }}</p>
+        <p class="text-sm whitespace-pre-wrap">{{ comment.displayContent }}</p>
+      </li>
+    </ul>
+
+    <form
+      class="flex flex-col gap-2"
+      data-slot="recording-comments-composer"
+      @submit.prevent="emit('post')"
+    >
+      <Textarea
+        v-model="draft"
+        rows="3"
+        placeholder="Add a comment…"
+        :disabled="view.posting"
+        class="min-h-20 resize-none"
+      />
+      <Button
+        type="submit"
+        size="sm"
+        class="w-fit"
+        :disabled="!view.canPost || view.posting"
+      >
+        {{ view.posting ? "Posting…" : "Comment" }}
+      </Button>
+    </form>
+  </div>
+</template>
