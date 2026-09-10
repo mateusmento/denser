@@ -15,6 +15,7 @@ const emptyView: RecordingCommentsPanelView = {
   state: "ready",
   comments: [],
   draft: "",
+  canCompose: true,
   canPost: false,
   posting: false,
 };
@@ -36,8 +37,26 @@ const filledView: RecordingCommentsPanelView = {
     },
   ],
   draft: "Thanks!",
+  canCompose: true,
   canPost: true,
   posting: false,
+};
+
+const readOnlyPublicView: RecordingCommentsPanelView = {
+  state: "ready",
+  comments: [
+    {
+      id: "1",
+      authorName: "Alice",
+      displayContent: "Looks good — ship it.",
+      createdAt: "2026-09-10T12:00:00.000Z",
+    },
+  ],
+  draft: "",
+  canCompose: false,
+  canPost: false,
+  posting: false,
+  signInHref: "/sign-in?redirect=%2Fshare%2Fdemo-token",
 };
 
 const draft = ref("Thanks!");
@@ -62,6 +81,12 @@ const draft = ref("Thanks!");
         :draft="''"
         :view="{ ...emptyView, state: 'loading' }"
       />
+    </div>
+  </Story>
+
+  <Story as-child name="AnonymousReadOnly">
+    <div class="w-80">
+      <RecordingCommentsPanel :draft="''" :view="readOnlyPublicView" />
     </div>
   </Story>
 </template>

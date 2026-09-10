@@ -89,9 +89,20 @@ export async function canAccessArtifact(
   userId: UserId,
   row: Pick<
     typeof artifact.$inferSelect,
-    "id" | "kind" | "spaceId" | "rootSpaceId" | "createdBy" | "locationKind" | "locationId"
+    | "id"
+    | "kind"
+    | "spaceId"
+    | "rootSpaceId"
+    | "createdBy"
+    | "locationKind"
+    | "locationId"
+    | "publicFacing"
   >,
 ): Promise<boolean> {
+  // Published artifacts are open to any authenticated user (Q8 / P4 after sign-in).
+  // Anonymous viewers use the public share resolve path only — mutate stays session-gated.
+  if (row.publicFacing) return true;
+
   if (row.kind === "conversation") {
     const conversationRow = await conversationRepository.findConversationByArtifactId(row.id);
     if (conversationRow?.conversationKind === "direct") {

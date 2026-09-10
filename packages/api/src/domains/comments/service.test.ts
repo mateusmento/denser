@@ -136,3 +136,29 @@ test("list/post return not_found without access", async () => {
     { ok: false, reason: "not_found" },
   );
 });
+
+test("postComment allows authenticated opener (Q8)", async () => {
+  const h = makeHarness((parentId) => parentId === RECORDING);
+  const result = await h.service.postComment(ALICE, {
+    parentKind: "recording",
+    parentId: RECORDING,
+    body: tipTap("from opener"),
+    clientId: CLIENT_A,
+  });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.comment.displayContent, "from opener");
+});
+
+test("postComment rejects when opener check fails (no anon/guest mutate)", async () => {
+  const h = makeHarness(() => false);
+  assert.deepEqual(
+    await h.service.postComment(ALICE, {
+      parentKind: "recording",
+      parentId: RECORDING,
+      body: tipTap("guest"),
+      clientId: CLIENT_A,
+    }),
+    { ok: false, reason: "not_found" },
+  );
+});

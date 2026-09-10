@@ -60,6 +60,7 @@ export function useRecordingCommentsSync(
     const trimmed = draft.value.trim();
     const base = {
       draft: draft.value,
+      canCompose: true,
       canPost: trimmed.length > 0 && !postMutation.isPending.value,
       posting: postMutation.isPending.value,
     };

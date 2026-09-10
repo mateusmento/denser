@@ -19,6 +19,8 @@ async function defaultAccess(userId: UserId, conversationId: ArtifactId) {
 }
 
 async function recordingAccess(userId: UserId, recordingId: ArtifactId) {
+  // Session middleware already rejects anonymous (401). Openers include members
+  // and authenticated viewers of publicFacing recordings (Q8 / P4).
   const artifact = await requireArtifactAccess(userId, recordingId);
   return artifact != null && artifact.kind === "recording";
 }

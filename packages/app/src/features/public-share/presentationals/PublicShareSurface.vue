@@ -7,6 +7,8 @@ import type { PublicShareContentView, PublicShareSurfaceView } from "../types";
 const props = defineProps<{
   view: PublicShareSurfaceView;
   content?: PublicShareContentView;
+  /** When set, anonymous social is gated behind this sign-in URL. */
+  signInHref?: string;
 }>();
 
 const emit = defineEmits<{
@@ -45,6 +47,12 @@ const kindLabel = computed(() => {
     case "artifact":
       return "Artifact";
   }
+});
+
+const recordingReactions = computed(() => {
+  const payload = props.content?.payload;
+  if (!payload || payload.kind !== "recording") return [];
+  return payload.recording.reactions ?? [];
 });
 </script>
 
@@ -87,11 +95,37 @@ const kindLabel = computed(() => {
           <h1 class="text-2xl font-semibold tracking-tight">{{ headline }}</h1>
         </div>
 
-        <VideoPlayer
-          v-if="content.payload.kind === 'recording'"
-          :src="content.payload.recording.url"
-          :label="headline"
-        />
+        <template v-if="content.payload.kind === 'recording'">
+          <VideoPlayer :src="content.payload.recording.url" :label="headline" />
+
+          <div class="flex flex-col gap-3" data-slot="public-share-recording-social">
+            <div
+              v-if="recordingReactions.length > 0"
+              class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+              data-slot="public-share-reactions"
+              aria-label="Reactions"
+            >
+              <span
+                v-for="reaction in recordingReactions"
+                :key="reaction.emoji"
+                class="rounded-md bg-muted px-2 py-0.5"
+              >
+                {{ reaction.emoji }} {{ reaction.count }}
+              </span>
+            </div>
+
+            <div
+              v-if="signInHref"
+              class="rounded-lg border border-border px-3 py-3 text-sm"
+              data-slot="public-share-sign-in"
+            >
+              <p class="text-muted-foreground">Sign in to comment or react on this recording.</p>
+              <Button as-child variant="outline" size="sm" class="mt-2 w-fit">
+                <a :href="signInHref">Sign in</a>
+              </Button>
+            </div>
+          </div>
+        </template>
 
         <div
           v-else-if="content.payload.kind === 'space'"
