@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import {
   Attachment,
   AttachmentContent,
@@ -20,11 +20,13 @@ import { FileIcon, MoreHorizontalIcon } from "@lucide/vue";
 import type { SpaceId } from "@denser/contracts";
 import { RelationSpacePickerMenu } from "@/modules/spaces";
 import type { SpaceMoveNode } from "@/modules/spaces/lib/space-move-menu";
+import { attachmentPreviewKind } from "../lib/attachment-preview-kind";
 import { formatByteSize } from "../lib/format-byte-size";
 import type { ConversationAttachmentView } from "../types";
 import AudioAttachmentPlayer from "./AudioAttachmentPlayer.vue";
 import ConversationFileTileMedia from "./ConversationFileTileMedia.vue";
 import MessageRecordingTile from "./MessageRecordingTile.vue";
+import VideoAttachmentPlayerDialog from "./VideoAttachmentPlayerDialog.vue";
 
 const props = defineProps<{
   attachments: readonly ConversationAttachmentView[];
@@ -47,6 +49,20 @@ const media = computed(() =>
 );
 const audio = computed(() => props.attachments.filter((attachment) => attachment.kind === "audio"));
 const files = computed(() => props.attachments.filter((attachment) => attachment.kind === "file"));
+
+type VideoPlayback = { src: string; label: string };
+
+const videoPlayerOpen = ref(false);
+const videoPlayback = ref<VideoPlayback | null>(null);
+
+function isVideoAttachment(attachment: ConversationAttachmentView): boolean {
+  return attachmentPreviewKind(attachment.mimeType) === "video";
+}
+
+function openVideoAttachment(attachment: ConversationAttachmentView) {
+  videoPlayback.value = { src: attachment.url, label: attachment.name };
+  videoPlayerOpen.value = true;
+}
 
 function canSave(attachment: ConversationAttachmentView): boolean {
   return Boolean(
@@ -140,7 +156,26 @@ function onOpenRecording(attachment: ConversationAttachmentView) {
         :key="attachment.id"
         class="group relative size-36 shrink-0"
       >
+        <button
+          v-if="isVideoAttachment(attachment)"
+          type="button"
+          class="relative block size-full overflow-hidden rounded-lg border border-border text-left transition-colors hover:border-ring/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          :aria-label="`Play ${attachment.name}`"
+          @click="openVideoAttachment(attachment)"
+        >
+          <ConversationFileTileMedia
+            :name="attachment.name"
+            :mime-type="attachment.mimeType"
+            :url="attachment.url"
+          />
+          <span
+            class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-6 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
+          >
+            {{ attachment.name }}
+          </span>
+        </button>
         <a
+          v-else
           :href="attachment.url"
           target="_blank"
           rel="noopener noreferrer"
@@ -160,6 +195,13 @@ function onOpenRecording(attachment: ConversationAttachmentView) {
         </a>
       </div>
     </div>
+
+    <VideoAttachmentPlayerDialog
+      v-if="videoPlayback"
+      v-model:open="videoPlayerOpen"
+      :src="videoPlayback.src"
+      :label="videoPlayback.label"
+    />
 
     <div v-if="audio.length" class="flex w-full max-w-md flex-col gap-2">
       <AudioAttachmentPlayer

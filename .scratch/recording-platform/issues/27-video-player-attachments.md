@@ -4,7 +4,7 @@
 **Chunk:** E1 wire  
 **Layer:** app  
 **Domain:** [ATTACHMENTS.md](../../../docs/ATTACHMENTS.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 26 · messaging 20  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,8 +27,8 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Message video opens player
-- [ ] Files video opens player
+- [x] Message video opens player
+- [x] Files video opens player
 ## PR
 
 - [ ] Branch + PR when started
