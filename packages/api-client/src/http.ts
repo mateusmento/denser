@@ -48,6 +48,8 @@ import {
   CreateRecordingResponse,
   CreateConversationRecordingInput,
   CreateConversationRecordingResponse,
+  CreateDocumentRecordingInput,
+  CreateDocumentRecordingResponse,
   GetRecordingResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
@@ -509,6 +511,20 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("create conversation recording failed", res.status, body);
     return CreateConversationRecordingResponse.parse(body);
+  }
+
+  async createDocumentRecording(
+    documentId: ArtifactId,
+    input: CreateDocumentRecordingInput,
+  ): Promise<CreateDocumentRecordingResponse> {
+    const res = await this.request(`/api/documents/${documentId}/recordings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("create document recording failed", res.status, body);
+    return CreateDocumentRecordingResponse.parse(body);
   }
 
   async getRecording(artifactId: ArtifactId): Promise<GetRecordingResponse> {

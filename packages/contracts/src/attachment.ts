@@ -82,6 +82,18 @@ export type CreateConversationRecordingResponse = z.infer<
   typeof CreateConversationRecordingResponse
 >;
 
+/** Document insert: adopt upload → Recording @ document (body embed association). */
+export const CreateDocumentRecordingInput = z.object({
+  attachmentId: AttachmentId,
+  title: z.string().trim().max(200).optional(),
+});
+export type CreateDocumentRecordingInput = z.infer<typeof CreateDocumentRecordingInput>;
+
+export const CreateDocumentRecordingResponse = z.object({
+  recording: RecordingView,
+});
+export type CreateDocumentRecordingResponse = z.infer<typeof CreateDocumentRecordingResponse>;
+
 export const AttachmentAnchor = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draft"), draftId: MessageDraftId }),
   z.object({ type: z.literal("scheduled"), scheduledJobId: ScheduledJobId }),

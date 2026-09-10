@@ -33,6 +33,7 @@ const json = defineModel<JSONContent>({ default: emptyDoc });
 const emit = defineEmits<{
   submit: [];
   mentionSearch: [query: string];
+  slashExtra: [item: SlashCommandItem];
 }>();
 
 const { open: openImageDialog, onChange: onImageFiles } = useFileDialog({
@@ -55,7 +56,8 @@ const editor = useEditor({
     },
     onStageFiles: (files) => props.onStageFiles?.(files),
     requestImage: () => openImageDialog(),
-    slashExtras: props.slashExtras,
+    onSlashExtra: (item) => emit("slashExtra", item),
+    slashExtras: () => props.slashExtras,
   }),
   editorProps: {
     handleKeyDown(_view, event) {
@@ -125,8 +127,17 @@ function shouldShowSelection({
   return instance.isEditable;
 }
 
-function insertContent(value: string) {
+function insertContent(value: string | JSONContent | JSONContent[]) {
   editor.value?.chain().focus().insertContent(value).run();
+}
+
+function insertRecordingEmbed(attrs: {
+  recordingId: string;
+  src: string;
+  title?: string;
+  poster?: string | null;
+}) {
+  editor.value?.chain().focus().insertRecordingEmbed(attrs).run();
 }
 
 function toggleCodeBlock() {
@@ -137,7 +148,7 @@ function requestImage() {
   openImageDialog();
 }
 
-defineExpose({ insertContent, toggleCodeBlock, requestImage });
+defineExpose({ insertContent, insertRecordingEmbed, toggleCodeBlock, requestImage });
 </script>
 
 <template>

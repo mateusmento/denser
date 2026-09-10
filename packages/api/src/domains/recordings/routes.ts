@@ -1,8 +1,13 @@
 import type { ArtifactId, UserId } from "@denser/contracts";
-import { CreateConversationRecordingInput, CreateRecordingInput } from "@denser/contracts";
+import {
+  CreateConversationRecordingInput,
+  CreateDocumentRecordingInput,
+  CreateRecordingInput,
+} from "@denser/contracts";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { createConversationRecording } from "./conversation-recording.js";
+import { createDocumentRecording } from "./document-recording.js";
 import { createRecording, deleteRecording, getRecording } from "./service.js";
 
 type Variables = {
@@ -50,6 +55,25 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
         { recording: result.recording, attachment: result.attachment },
         201,
       );
+    },
+  )
+  .post(
+    "/documents/:documentId/recordings",
+    zValidator("json", CreateDocumentRecordingInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const documentId = c.req.param("documentId") as ArtifactId;
+      const result = await createDocumentRecording(userId, documentId, c.req.valid("json"));
+      if (!result.ok) {
+        if (result.reason === "invalid_location") {
+          return c.json({ error: "Invalid location" }, 400);
+        }
+        if (result.reason === "attachment_in_use") {
+          return c.json({ error: "Attachment is still linked to a message or draft" }, 409);
+        }
+        return c.json({ error: "Not found" }, 404);
+      }
+      return c.json({ recording: result.recording }, 201);
     },
   )
   .get("/recordings/:artifactId", async (c) => {

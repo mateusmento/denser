@@ -22,6 +22,13 @@ const headingClass = computed(() => `rt-heading-${props.node.attrs?.level ?? 1}`
 const code = computed(() => codeBlockSource(props.node));
 const highlighted = computed(() => highlightCode(code.value.language, code.value.code));
 const imageSrc = computed(() => safeImageSrc(props.node.attrs?.src));
+const recordingSrc = computed(() => safeImageSrc(props.node.attrs?.src));
+const recordingPoster = computed(() => safeImageSrc(props.node.attrs?.poster));
+const recordingTitle = computed(() => {
+  const title = props.node.attrs?.title;
+  if (typeof title === "string" && title.length > 0) return title;
+  return "Recording";
+});
 const mentionLabel = computed(() => {
   const label = props.node.attrs?.label;
   if (typeof label === "string" && label.length > 0) return label;
@@ -108,6 +115,26 @@ const taskChecked = computed(() => Boolean(props.node.attrs?.checked));
     :alt="typeof node.attrs?.alt === 'string' ? node.attrs.alt : ''"
     :title="typeof node.attrs?.title === 'string' ? node.attrs.title : undefined"
   />
+  <div v-else-if="type === 'recordingEmbed'" class="rt-recording-embed">
+    <video
+      v-if="recordingSrc"
+      class="aspect-video w-full rounded-xl border border-border bg-black"
+      controls
+      playsinline
+      preload="metadata"
+      :src="recordingSrc"
+      :poster="recordingPoster"
+      :aria-label="recordingTitle"
+    />
+    <div
+      v-else
+      class="flex aspect-video items-center justify-center gap-2 rounded-xl border border-border bg-muted text-sm text-muted-foreground"
+      role="img"
+      :aria-label="recordingTitle"
+    >
+      {{ recordingTitle }}
+    </div>
+  </div>
   <span
     v-else-if="type === 'mention'"
     class="rt-mention"

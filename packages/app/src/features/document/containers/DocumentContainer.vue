@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { ArtifactId, PropertyDefinition } from "@denser/contracts";
+import type { ArtifactId, PropertyDefinition, RecordingView, SpaceId } from "@denser/contracts";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import type { MentionCandidate } from "@/modules/rich-text";
+import { toast } from "@denser/design-system";
 import { documentMentionItems } from "../fixtures";
 import { createDocumentDraftState, useDocumentSync } from "../composables/useDocumentSync";
 import { toDocumentEditorView, type DocumentPropertiesView } from "../types";
@@ -11,6 +12,7 @@ import DocumentEditor from "../presentationals/DocumentEditor.vue";
 import DocumentHeaderContainer from "./DocumentHeaderContainer.vue";
 import DocumentPropertiesPanel from "../presentationals/DocumentPropertiesPanel.vue";
 import DocumentSurface from "../presentationals/DocumentSurface.vue";
+import DocumentRecordingCaptureHost from "./DocumentRecordingCaptureHost.vue";
 
 const route = useRoute();
 const artifactId = computed(() => route.params.documentId as ArtifactId);
@@ -20,6 +22,7 @@ const sync = useDocumentSync(artifactId);
 
 const {
   surfaceView,
+  canonical,
   spaceMembers,
   relationSpaces,
   exploreRelationSpace,
@@ -40,6 +43,20 @@ const {
 bindDraft(draft, dirty);
 
 const mentionItems = ref<MentionCandidate[]>([]);
+const editorRef = ref<InstanceType<typeof DocumentEditor> | null>(null);
+const captureOpen = ref(false);
+
+const uploadSpaceId = computed(
+  (): SpaceId | undefined =>
+    currentSpaceId.value ?? canonical.value?.rootSpaceId ?? undefined,
+);
+
+const canInsertRecording = computed(
+  () =>
+    surfaceView.value.canEdit &&
+    currentDocumentId.value != null &&
+    uploadSpaceId.value != null,
+);
 
 const editorView = computed(() => ({
   ...toDocumentEditorView(surfaceView.value),
@@ -83,6 +100,22 @@ async function onCreateOptionAndSelect(property: PropertyDefinition, name: strin
     setDraftProperty,
   );
 }
+
+function onInsertRecording() {
+  if (!canInsertRecording.value) {
+    toast("Save this document in a space before inserting a recording");
+    return;
+  }
+  captureOpen.value = true;
+}
+
+function onRecordingCreated(recording: RecordingView) {
+  editorRef.value?.insertRecordingEmbed({
+    recordingId: recording.id,
+    src: recording.url,
+    title: recording.title,
+  });
+}
 </script>
 
 <template>
@@ -92,11 +125,14 @@ async function onCreateOptionAndSelect(property: PropertyDefinition, name: strin
     </template>
 
     <DocumentEditor
+      ref="editorRef"
       v-model="draft"
       :view="editorView"
       :upload-image="uploadImage"
+      :allow-recording-insert="canInsertRecording"
       @retry="reload"
       @mention-search="onMentionSearch"
+      @insert-recording="onInsertRecording"
     >
       <template #properties>
         <DocumentPropertiesPanel
@@ -113,5 +149,13 @@ async function onCreateOptionAndSelect(property: PropertyDefinition, name: strin
         />
       </template>
     </DocumentEditor>
+
+    <DocumentRecordingCaptureHost
+      v-if="captureOpen && currentDocumentId && uploadSpaceId"
+      :document-id="currentDocumentId"
+      :upload-space-id="uploadSpaceId"
+      @close="captureOpen = false"
+      @created="onRecordingCreated"
+    />
   </DocumentSurface>
 </template>

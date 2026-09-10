@@ -4,7 +4,7 @@
 **Chunk:** C1 birth paths  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 15  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,14 +23,18 @@ Insert Recording into document: location on document; body embed + document File
 
 ## API (backend)
 
-- [ ] Create Recording locationKind=artifact locationId=document
-- [ ] Ref/embed association
+- [x] Create Recording locationKind=artifact locationId=document
+- [x] Ref/embed association (TipTap `recordingEmbed` node with `recordingId` / `src` / `title`)
 
 ## App (frontend)
 
-- [ ] Insert Recording
-- [ ] Embed preview
-- [ ] Files list when doc attachments exist
+- [x] Insert Recording (document slash menu → capture → `POST /documents/:id/recordings`)
+- [x] Embed preview (VideoPlayer in editor node view; thumb stub when no src)
+- [ ] Files list when doc attachments exist — **deferred**: no document attachment / Files platform yet; do not invent one here.
+
+## Deferral
+
+Document Files (recording-ref joins on docs) waits on attachments-on-documents. This slice ships create-at-document + body embed only.
 
 ## Reviewer notes
 
