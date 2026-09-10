@@ -4,6 +4,7 @@ import type {
   ClaimDueJobs,
   EnqueueTranscriptionJob,
   PresenceStore,
+  TranscriptionProvider,
   TypingStore,
 } from "@denser/contracts";
 
@@ -12,6 +13,7 @@ type PortMap = {
   attachmentReferences: AttachmentReferences;
   claimDueJobs: ClaimDueJobs;
   enqueueTranscriptionJob: EnqueueTranscriptionJob;
+  transcriptionProvider: TranscriptionProvider;
   typingStore: TypingStore;
   presenceStore: PresenceStore;
 };
