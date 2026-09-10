@@ -33,7 +33,10 @@ const recordingContent: PublicShareContentView = {
       url: "https://example.com/recording.webm",
       thumbnailUrl: "https://picsum.photos/seed/denser-share-rec/640/360",
       transcription: { status: "none", segments: [] },
-      reactions: [],
+      reactions: [
+        { emoji: "👍", count: 2, reactedByMe: false },
+        { emoji: "🎉", count: 1, reactedByMe: false },
+      ],
     },
   } as PublicShareResolveResponse,
 };
@@ -77,7 +80,19 @@ const spaceContent: PublicShareContentView = {
   </Story>
 
   <Story as-child name="Recording">
-    <PublicShareSurface :view="{ state: 'ready' }" :content="recordingContent" />
+    <PublicShareSurface
+      :view="{ state: 'ready' }"
+      :content="recordingContent"
+      sign-in-href="/sign-in?redirect=%2Fshare%2Fdemo-token"
+    />
+  </Story>
+
+  <Story as-child name="RecordingAnonymousReadOnly">
+    <PublicShareSurface
+      :view="{ state: 'ready' }"
+      :content="recordingContent"
+      sign-in-href="/sign-in?redirect=%2Fshare%2Fdemo-token"
+    />
   </Story>
 
   <Story as-child name="Space">

@@ -52,6 +52,7 @@ const emit = defineEmits<{
     </ul>
 
     <form
+      v-if="view.canCompose"
       class="flex flex-col gap-2"
       data-slot="recording-comments-composer"
       @submit.prevent="emit('post')"
@@ -72,5 +73,16 @@ const emit = defineEmits<{
         {{ view.posting ? "Posting…" : "Comment" }}
       </Button>
     </form>
+
+    <div
+      v-else-if="view.signInHref"
+      class="rounded-lg border border-border px-3 py-3 text-sm"
+      data-slot="recording-comments-sign-in"
+    >
+      <p class="text-muted-foreground">Sign in to leave a comment.</p>
+      <Button as-child variant="outline" size="sm" class="mt-2 w-fit">
+        <a :href="view.signInHref">Sign in</a>
+      </Button>
+    </div>
   </div>
 </template>

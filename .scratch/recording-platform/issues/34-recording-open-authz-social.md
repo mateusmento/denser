@@ -4,7 +4,7 @@
 **Chunk:** F1 time-coded  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md) · [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 30 · 31 · 10  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,13 +23,13 @@ Enforce Q8 for authenticated openers; public anonymous remains read-only (sign-i
 
 ## API (backend)
 
-- [ ] Reject anon mutate
-- [ ] Allow auth openers
+- [x] Reject anon mutate
+- [x] Allow auth openers
 
 ## App (frontend)
 
-- [ ] Public view hides compose
-- [ ] Sign-in CTA
+- [x] Public view hides compose
+- [x] Sign-in CTA
 ## PR
 
-- [ ] Branch + PR when started
+- [x] Branch + PR when started

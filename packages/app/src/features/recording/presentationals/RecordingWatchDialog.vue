@@ -14,9 +14,13 @@ import RecordingViewShell from "./RecordingViewShell.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 
-const props = defineProps<{
-  view: RecordingWatchSurfaceView;
-}>();
+const props = withDefaults(
+  defineProps<{
+    view: RecordingWatchSurfaceView;
+    canReact?: boolean;
+  }>(),
+  { canReact: true },
+);
 
 const emit = defineEmits<{
   retry: [];
@@ -63,7 +67,11 @@ const reactions = computed(
         :label="headline"
       >
         <template #reactions>
-          <RecordingReactions :reactions="reactions" @react="emit('react', $event)" />
+          <RecordingReactions
+            :reactions="reactions"
+            :can-react="canReact"
+            @react="emit('react', $event)"
+          />
         </template>
         <template v-if="$slots.comments" #comments>
           <slot name="comments" />

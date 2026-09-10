@@ -92,9 +92,24 @@ test.describe("Recording platform — public share & library", () => {
     const surface = page.locator(SELECTORS.publicShareSurface);
     await waitForImages(surface);
     await waitForLayout(page);
+    await expect(page.locator(SELECTORS.publicShareSignIn)).toBeVisible();
     await expect(surface).toHaveScreenshot("public-share-recording.png", {
       mask: videoMask(page),
     });
+    runtime.assertClean();
+  });
+
+  test("Public share recording anonymous social gate", async ({ page }) => {
+    const runtime = await gotoStory(
+      page,
+      STORIES.publicShareRecordingAnonymous,
+      SELECTORS.publicShareSurface,
+    );
+    await waitForLayout(page);
+    await expect(page.locator(SELECTORS.publicShareSignIn)).toContainText(
+      "Sign in to comment or react",
+    );
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     runtime.assertClean();
   });
 
@@ -259,6 +274,21 @@ test.describe("Recording platform — comments & reactions", () => {
     runtime.assertClean();
   });
 
+  test("Comments panel anonymous read-only", async ({ page }) => {
+    const runtime = await gotoStory(
+      page,
+      STORIES.recordingCommentsAnonymous,
+      SELECTORS.recordingComments,
+    );
+    await waitForLayout(page);
+    await expect(page.locator(SELECTORS.recordingCommentsSignIn)).toBeVisible();
+    await expect(page.getByPlaceholder("Add a comment…")).toHaveCount(0);
+    await expect(page.locator(SELECTORS.recordingComments)).toHaveScreenshot(
+      "recording-comments-anonymous.png",
+    );
+    runtime.assertClean();
+  });
+
   test("Reactions empty", async ({ page }) => {
     const runtime = await gotoStory(
       page,
@@ -281,6 +311,21 @@ test.describe("Recording platform — comments & reactions", () => {
     await expect(page.getByRole("button", { name: /👍/ })).toBeVisible();
     await expect(page.locator("#storybook-root")).toHaveScreenshot(
       "recording-reactions-filled.png",
+    );
+    runtime.assertClean();
+  });
+
+  test("Reactions anonymous read-only", async ({ page }) => {
+    const runtime = await gotoStory(
+      page,
+      STORIES.recordingReactionsAnonymous,
+      SELECTORS.recordingReactions,
+    );
+    await waitForLayout(page);
+    await expect(page.getByRole("button", { name: "React with 👍" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /👍/ })).toBeDisabled();
+    await expect(page.locator("#storybook-root")).toHaveScreenshot(
+      "recording-reactions-anonymous.png",
     );
     runtime.assertClean();
   });

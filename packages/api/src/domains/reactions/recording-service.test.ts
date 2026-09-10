@@ -57,6 +57,32 @@ test("recording toggleReaction returns not_found without access", async () => {
   });
 });
 
+test("recording toggleReaction allows authenticated opener (Q8)", async () => {
+  const { repo, seedRecording } = createInMemoryRecordingReactionRepository();
+  seedRecording(RECORDING);
+  const service = createRecordingReactionService({
+    repo,
+    access: async (_userId, recordingId) => recordingId === RECORDING,
+  });
+  const result = await service.toggleReaction(ALICE, RECORDING, "❤️");
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.action, "added");
+});
+
+test("recording toggleReaction rejects when opener check fails (no anon/guest mutate)", async () => {
+  const { repo, seedRecording } = createInMemoryRecordingReactionRepository();
+  seedRecording(RECORDING);
+  const service = createRecordingReactionService({
+    repo,
+    access: async () => false,
+  });
+  assert.deepEqual(await service.toggleReaction(ALICE, RECORDING, "🎉"), {
+    ok: false,
+    reason: "not_found",
+  });
+});
+
 test("loadAggregatesForRecordings returns empty arrays without reactions", async () => {
   const h = makeHarness();
   await h.service.toggleReaction(ALICE, RECORDING, "👍");

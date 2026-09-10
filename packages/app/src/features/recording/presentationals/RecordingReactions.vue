@@ -4,11 +4,14 @@ import type { RecordingReactionView } from "../types";
 
 const QUICK_EMOJIS = ["👍", "🎉", "❤️", "✅"] as const;
 
-const props = defineProps<{
-  reactions: readonly RecordingReactionView[];
-  /** When false, hide quick-add chips (e.g. read-only). */
-  canReact?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    reactions: readonly RecordingReactionView[];
+    /** When false, reactions are display-only (e.g. anonymous public). */
+    canReact?: boolean;
+  }>(),
+  { canReact: true },
+);
 
 const emit = defineEmits<{
   react: [emoji: string];
@@ -16,6 +19,11 @@ const emit = defineEmits<{
 
 function isPresent(emoji: string): boolean {
   return props.reactions.some((reaction) => reaction.emoji === emoji);
+}
+
+function onReact(emoji: string) {
+  if (!props.canReact) return;
+  emit("react", emoji);
 }
 </script>
 
@@ -32,11 +40,12 @@ function isPresent(emoji: string): boolean {
       size="xs"
       :variant="reaction.mine ? 'secondary' : 'ghost'"
       :aria-pressed="reaction.mine"
-      @click="emit('react', reaction.emoji)"
+      :disabled="!canReact"
+      @click="onReact(reaction.emoji)"
     >
       {{ reaction.emoji }} {{ reaction.count }}
     </Button>
-    <template v-if="canReact !== false">
+    <template v-if="canReact">
       <Button
         v-for="emoji in QUICK_EMOJIS"
         v-show="!isPresent(emoji)"
@@ -44,7 +53,7 @@ function isPresent(emoji: string): boolean {
         size="xs"
         variant="ghost"
         :aria-label="`React with ${emoji}`"
-        @click="emit('react', emoji)"
+        @click="onReact(emoji)"
       >
         {{ emoji }}
       </Button>

@@ -20,12 +20,18 @@ export const STORIES = {
   publicShareLoading: "features-public-share-publicsharesurface--loading",
   publicShareNotFound: "features-public-share-publicsharesurface--not-found",
   publicShareRecording: "features-public-share-publicsharesurface--recording",
+  publicShareRecordingAnonymous:
+    "features-public-share-publicsharesurface--recording-anonymous-read-only",
   publicShareSpace: "features-public-share-publicsharesurface--space",
 
   recordingCommentsEmpty: "features-recording-recordingcommentspanel--empty",
   recordingCommentsFilled: "features-recording-recordingcommentspanel--filled",
+  recordingCommentsAnonymous:
+    "features-recording-recordingcommentspanel--anonymous-read-only",
   recordingReactionsEmpty: "features-recording-recordingreactions--empty",
   recordingReactionsFilled: "features-recording-recordingreactions--with-aggregates",
+  recordingReactionsAnonymous:
+    "features-recording-recordingreactions--anonymous-read-only",
   recordingSurfaceReady: "features-recording-recordingsurface--ready",
   recordingSurfaceError: "features-recording-recordingsurface--error",
   recordingShellEmpty: "features-recording-recordingviewshell--empty-slots",
@@ -57,7 +63,9 @@ export const SELECTORS = {
   messageRecordingTile: "[data-slot='message-recording-tile']",
   videoAttachmentDialog: "[data-slot='video-attachment-player-dialog']",
   publicShareSurface: "[data-slot='public-share-surface']",
+  publicShareSignIn: "[data-slot='public-share-sign-in']",
   recordingComments: "[data-slot='recording-comments-panel']",
+  recordingCommentsSignIn: "[data-slot='recording-comments-sign-in']",
   recordingReactions: "[data-slot='recording-reactions']",
   recordingSurface: "[data-slot='recording-surface']",
   recordingShell: "[data-slot='recording-view-shell']",

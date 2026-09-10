@@ -16,6 +16,8 @@ async function defaultAccess(
   parentKind: CommentParentKind,
   parentId: ArtifactId,
 ): Promise<boolean> {
+  // Session middleware already rejects anonymous (401). Openers include members
+  // and authenticated viewers of publicFacing recordings (Q8 / P4).
   if (parentKind !== "recording") return false;
   const artifact = await requireArtifactAccess(userId, parentId);
   return artifact != null && artifact.kind === "recording";

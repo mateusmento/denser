@@ -28,6 +28,16 @@ const { Story } = defineMeta({
       />
     </div>
   </Story>
+
+  <Story as-child name="AnonymousReadOnly">
+    <div class="p-4">
+      <RecordingReactions
+        :can-react="false"
+        :reactions="[
+          { emoji: '👍', count: 3, mine: false },
+          { emoji: '🎉', count: 1, mine: false },
+        ]"
+      />
+    </div>
+  </Story>
 </template>
-
-

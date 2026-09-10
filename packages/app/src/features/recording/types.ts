@@ -25,9 +25,13 @@ export type RecordingCommentsPanelView = {
   state: "idle" | "loading" | "ready" | "error";
   comments: readonly RecordingCommentItemView[];
   draft: string;
+  /** Whether the viewer may compose (false for anonymous public). */
+  canCompose: boolean;
   canPost: boolean;
   posting: boolean;
   errorMessage?: string;
+  /** Present when compose is gated behind auth. */
+  signInHref?: string;
 };
 
 export type RecordingTranscriptSegmentView = {
