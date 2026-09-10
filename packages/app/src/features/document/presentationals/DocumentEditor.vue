@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button, Skeleton } from "@denser/design-system";
+import { ref } from "vue";
 import type { DocumentDraftView, DocumentEditorView } from "../types";
 import DocumentComposer from "./DocumentComposer.vue";
 import PermissionEmpty from "./PermissionEmpty.vue";
@@ -10,12 +11,27 @@ const draft = defineModel<DocumentDraftView>({ required: true });
 defineProps<{
   view: DocumentEditorView;
   uploadImage?: (file: File) => Promise<string>;
+  allowRecordingInsert?: boolean;
 }>();
 
 const emit = defineEmits<{
   retry: [];
   mentionSearch: [query: string];
+  insertRecording: [];
 }>();
+
+const composerRef = ref<InstanceType<typeof DocumentComposer> | null>(null);
+
+function insertRecordingEmbed(attrs: {
+  recordingId: string;
+  src: string;
+  title?: string;
+  poster?: string | null;
+}) {
+  composerRef.value?.insertRecordingEmbed(attrs);
+}
+
+defineExpose({ insertRecordingEmbed });
 </script>
 
 <template>
@@ -45,12 +61,15 @@ const emit = defineEmits<{
       />
       <slot name="properties" />
       <DocumentComposer
+        ref="composerRef"
         v-model="draft.body"
         :placeholder="view.bodyPlaceholder"
         :editable="view.canEdit"
         :mention-items="view.mentionItems"
         :upload-image="uploadImage"
+        :allow-recording-insert="allowRecordingInsert"
         @mention-search="emit('mentionSearch', $event)"
+        @insert-recording="emit('insertRecording')"
       />
     </template>
   </div>

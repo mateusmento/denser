@@ -7,9 +7,11 @@ import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { VueNodeViewRenderer } from "@tiptap/vue-3";
 import RichTextCodeBlock from "../presentationals/RichTextCodeBlock.vue";
+import RichTextRecordingEmbed from "../presentationals/RichTextRecordingEmbed.vue";
 import type { MentionCandidate, SlashCommandItem } from "../types";
 import { createRichTextDocumentExtensions } from "./documentExtensions";
 import { lowlight } from "./highlight";
+import { RecordingEmbed } from "./recordingEmbed";
 import { filterSlashItems, runSlashCommand, STANDARD_SLASH_ITEMS } from "./slashItems";
 import { createSuggestionRender } from "./suggestionRender";
 import { suggestionFloating } from "./suggestionFloating";
@@ -23,7 +25,8 @@ export type RichTextPorts = {
   uploadImage?: (file: File) => Promise<RichTextUploadResult>;
   onStageFiles?: (files: File[]) => void;
   requestImage?: () => void;
-  slashExtras?: readonly SlashCommandItem[];
+  onSlashExtra?: (item: SlashCommandItem) => void;
+  slashExtras?: () => readonly SlashCommandItem[] | undefined;
 };
 
 const SlashPluginKey = new PluginKey("richTextSlash");
@@ -40,7 +43,7 @@ function SlashCommands(ports: RichTextPorts) {
           startOfLine: true,
           ...suggestionFloating,
           items: ({ query }) => {
-            const extras = ports.slashExtras ?? [];
+            const extras = ports.slashExtras?.() ?? [];
             const standard = filterSlashItems(STANDARD_SLASH_ITEMS, query);
             const extra = filterSlashItems(extras, query).map((item) => ({
               ...item,
@@ -59,6 +62,10 @@ function SlashCommands(ports: RichTextPorts) {
             editor.chain().focus().deleteRange(range).run();
             if (item.id === "image") {
               ports.requestImage?.();
+              return;
+            }
+            if (item.extra) {
+              ports.onSlashExtra?.(item);
               return;
             }
             runSlashCommand(editor, item);
@@ -126,6 +133,13 @@ export function createRichTextExtensions(ports: RichTextPorts) {
         lowlight,
         enableTabIndentation: true,
         HTMLAttributes: { class: "rt-code-block" },
+      });
+    }
+    if (extension.name === "recordingEmbed") {
+      return RecordingEmbed.extend({
+        addNodeView() {
+          return VueNodeViewRenderer(RichTextRecordingEmbed);
+        },
       });
     }
     if (extension.name === "mention") {

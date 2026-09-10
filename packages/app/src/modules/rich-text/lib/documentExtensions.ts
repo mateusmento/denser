@@ -7,6 +7,7 @@ import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import StarterKit from "@tiptap/starter-kit";
 import { lowlight } from "./highlight";
+import { RecordingEmbed } from "./recordingEmbed";
 
 /**
  * Schema + HTML render/parse extensions only (no editor chrome / Vue node views).
@@ -70,6 +71,7 @@ export function createRichTextDocumentExtensions(): Extensions {
       allowBase64: false,
       HTMLAttributes: { class: "rt-image" },
     }),
+    RecordingEmbed,
     Mention.configure({
       HTMLAttributes: { class: "rt-mention" },
     }),
