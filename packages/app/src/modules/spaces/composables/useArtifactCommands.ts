@@ -122,11 +122,6 @@ export function useArtifactCommands() {
     const spaceId = cached?.spaceId ?? null;
     const host = activeTabHostId.value ?? spaceId;
 
-    if (artifact.kind === "recording") {
-      toast("Recording player coming soon");
-      return;
-    }
-
     if (host && artifact.kind === "document") {
       setActiveTabHost(host);
       spaceTabs.addArtifactTab(host, { id: artifact.id, kind: artifact.kind });
@@ -136,10 +131,17 @@ export function useArtifactCommands() {
         setActiveTabHost(host);
         spaceTabs.addArtifactTab(host, { id: artifact.id, kind: "conversation" });
       }
+    } else if (host && artifact.kind === "recording") {
+      setActiveTabHost(host);
+      spaceTabs.addArtifactTab(host, { id: artifact.id, kind: "recording" });
     }
 
     if (artifact.kind === "conversation") {
       await router.push({ name: "conversation", params: { conversationId: artifact.id } });
+      return;
+    }
+    if (artifact.kind === "recording") {
+      await router.push({ name: "recording", params: { recordingId: artifact.id } });
       return;
     }
     await router.push({ name: "document", params: { documentId: artifact.id } });

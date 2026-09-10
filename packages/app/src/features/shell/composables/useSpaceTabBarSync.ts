@@ -27,8 +27,10 @@ export function useSpaceTabBarSync() {
     routeSpaceId,
     activeDocumentId,
     activeConversationId,
+    activeRecordingId,
     documentQuery,
     conversationQuery,
+    recordingQuery,
   } = useSpaceTabHostId();
 
   const spaceDetailQuery = useQuery({
@@ -132,6 +134,19 @@ export function useSpaceTabBarSync() {
         continue;
       }
 
+      if (stored.artifactKind === "recording") {
+        items.push(
+          buildTabItem(
+            key,
+            resolveArtifactLabel(stored.artifactId, "Recording"),
+            { name: "recording", params: { recordingId: stored.artifactId } },
+            route.name === "recording" && activeRecordingId.value === stored.artifactId,
+            true,
+          ),
+        );
+        continue;
+      }
+
       items.push(
         buildTabItem(
           key,
@@ -152,8 +167,10 @@ export function useSpaceTabBarSync() {
       () => route.name,
       activeDocumentId,
       activeConversationId,
+      activeRecordingId,
       documentQuery.data,
       conversationQuery.data,
+      recordingQuery.data,
       routeSpaceId,
     ],
     () => {
@@ -161,16 +178,18 @@ export function useSpaceTabBarSync() {
       if (!host) return;
 
       if (!activeTabHostId.value) {
-      if (route.name === "document" && documentQuery.data.value) {
-        const document = readDocumentFromQueryData(documentQuery.data.value);
-        if (document?.spaceId) {
-          setActiveTabHost(document.spaceId);
-        }
-      } else if (route.name === "conversation") {
+        if (route.name === "document" && documentQuery.data.value) {
+          const document = readDocumentFromQueryData(documentQuery.data.value);
+          if (document?.spaceId) {
+            setActiveTabHost(document.spaceId);
+          }
+        } else if (route.name === "conversation") {
           const conversation = conversationQuery.data.value;
           if (conversation?.spaceId && conversation.conversationKind === "regular") {
             setActiveTabHost(conversation.spaceId);
           }
+        } else if (route.name === "recording" && recordingQuery.data.value?.spaceId) {
+          setActiveTabHost(recordingQuery.data.value.spaceId);
         }
       }
 
@@ -196,6 +215,14 @@ export function useSpaceTabBarSync() {
         spaceTabs.addArtifactTab(tabHost, {
           id: conversation.id,
           kind: "conversation",
+        });
+      }
+
+      const recording = recordingQuery.data.value;
+      if (route.name === "recording" && recording?.spaceId) {
+        spaceTabs.addArtifactTab(tabHost, {
+          id: recording.id,
+          kind: "recording",
         });
       }
     },

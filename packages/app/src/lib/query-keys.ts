@@ -28,4 +28,5 @@ export const queryKeys = {
   conversationFiles: (conversationId: string) =>
     ["conversation", conversationId, "files"] as const,
   publicShare: (token: string) => ["publicShare", token] as const,
+  recording: (artifactId: string) => ["recording", artifactId] as const,
 };
