@@ -580,6 +580,30 @@ export const GetRecordingResponse = z.object({
 });
 export type GetRecordingResponse = z.infer<typeof GetRecordingResponse>;
 
+/** Poll / read transcription status + segments for a Recording. */
+export const GetRecordingTranscriptionResponse = z.object({
+  transcription: RecordingTranscription,
+});
+export type GetRecordingTranscriptionResponse = z.infer<
+  typeof GetRecordingTranscriptionResponse
+>;
+
+/** On-demand request to enqueue transcription (Q15). */
+export const RequestRecordingTranscriptionResponse = z.object({
+  transcription: RecordingTranscription,
+});
+export type RequestRecordingTranscriptionResponse = z.infer<
+  typeof RequestRecordingTranscriptionResponse
+>;
+
+/**
+ * Queue seam for transcription jobs. Issue 36 registers a no-op stub;
+ * issue 37 wires a real worker consumer.
+ */
+export type EnqueueTranscriptionJob = (input: {
+  recordingArtifactId: ArtifactId;
+}) => Promise<void>;
+
 /** Anonymous resolve of a public share token (read-only). */
 export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
   z.object({

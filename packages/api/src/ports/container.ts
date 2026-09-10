@@ -1,9 +1,17 @@
-import type { AttachmentReferences, BlobStore, ClaimDueJobs, PresenceStore, TypingStore } from "@denser/contracts";
+import type {
+  AttachmentReferences,
+  BlobStore,
+  ClaimDueJobs,
+  EnqueueTranscriptionJob,
+  PresenceStore,
+  TypingStore,
+} from "@denser/contracts";
 
 type PortMap = {
   blobStore: BlobStore;
   attachmentReferences: AttachmentReferences;
   claimDueJobs: ClaimDueJobs;
+  enqueueTranscriptionJob: EnqueueTranscriptionJob;
   typingStore: TypingStore;
   presenceStore: PresenceStore;
 };

@@ -4,6 +4,7 @@ import { registerPort } from "./container.js";
 import { blobStore } from "./blob-store.js";
 import { attachmentReferences } from "../domains/attachments/service.js";
 import { claimDueJobs } from "./claim-due-jobs.js";
+import { enqueueTranscriptionJob } from "./enqueue-transcription-job.js";
 
 let registered = false;
 
@@ -14,6 +15,7 @@ export async function registerDefaultPorts(): Promise<void> {
   registerPort("blobStore", isBlobStoreConfigured() ? createBlobStoreFromEnv() : blobStore);
   registerPort("attachmentReferences", attachmentReferences);
   registerPort("claimDueJobs", claimDueJobs);
+  registerPort("enqueueTranscriptionJob", enqueueTranscriptionJob);
 
   const ephemeral = await createEphemeralStoresFromEnvAsync();
   registerPort("typingStore", ephemeral.typingStore);
@@ -25,6 +27,7 @@ export type {
   BlobStore,
   AttachmentReferences,
   ClaimDueJobs,
+  EnqueueTranscriptionJob,
   TypingStore,
   PresenceStore,
 } from "@denser/contracts";

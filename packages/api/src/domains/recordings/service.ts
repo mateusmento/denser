@@ -6,7 +6,7 @@ import { getPort } from "../../ports/container.js";
 import { recordingReactionService } from "../reactions/routes.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { generateRecordingThumbnail } from "./generate-thumbnail.js";
-import { toRecordingView } from "./mapper.js";
+import { toRecordingTranscription, toRecordingView } from "./mapper.js";
 import * as recordingRepository from "./repository.js";
 import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
 
@@ -103,6 +103,52 @@ export async function getRecording(userId: UserId, artifactId: ArtifactId) {
     return { ok: false as const, reason: "not_found" as const };
   }
   return { ok: true as const, recording };
+}
+
+export async function getRecordingTranscription(userId: UserId, artifactId: ArtifactId) {
+  const artifactRow = await requireArtifactAccess(userId, artifactId);
+  if (!artifactRow || artifactRow.kind !== "recording") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactId);
+  if (!recordingRow) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  return {
+    ok: true as const,
+    transcription: toRecordingTranscription(
+      recordingRow.transcriptionStatus,
+      recordingRow.transcriptionSegments,
+    ),
+  };
+}
+
+/**
+ * On-demand transcription request (Q15). Sets pending + enqueues when idle;
+ * idempotent when already pending (or ready).
+ */
+export async function requestRecordingTranscription(userId: UserId, artifactId: ArtifactId) {
+  const artifactRow = await requireArtifactAccess(userId, artifactId);
+  if (!artifactRow || artifactRow.kind !== "recording") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  const marked = await recordingRepository.markTranscriptionPendingIfIdle(artifactId);
+  if (!marked) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  if (marked.becamePending) {
+    await getPort("enqueueTranscriptionJob")({ recordingArtifactId: artifactId });
+  }
+
+  return {
+    ok: true as const,
+    transcription: toRecordingTranscription(
+      marked.row.transcriptionStatus,
+      marked.row.transcriptionSegments,
+    ),
+  };
 }
 
 export async function deleteRecording(userId: UserId, artifactId: ArtifactId) {
