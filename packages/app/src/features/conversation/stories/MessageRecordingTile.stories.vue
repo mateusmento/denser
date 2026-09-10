@@ -16,6 +16,7 @@ const { Story } = defineMeta({
         name="Standup walkthrough"
         mime-type="video/webm"
         url="#"
+        thumbnail-url="https://picsum.photos/seed/denser-rec-thumb/320/320"
         :reaction-count="3"
         :comment-count="1"
       />

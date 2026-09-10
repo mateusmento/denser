@@ -7,9 +7,16 @@ const props = defineProps<{
   name: string;
   mimeType: string;
   url: string;
+  /** Prefer this image when present (recording auto-thumb). */
+  thumbnailUrl?: string | null;
 }>();
 
 const kind = computed(() => attachmentPreviewKind(props.mimeType));
+const imageSrc = computed(() => {
+  if (props.thumbnailUrl) return props.thumbnailUrl;
+  if (kind.value === "image") return props.url;
+  return null;
+});
 </script>
 
 <template>
@@ -18,8 +25,8 @@ const kind = computed(() => attachmentPreviewKind(props.mimeType));
     class="relative flex size-full items-center justify-center overflow-hidden bg-muted text-muted-foreground"
   >
     <img
-      v-if="kind === 'image'"
-      :src="url"
+      v-if="imageSrc"
+      :src="imageSrc"
       :alt="name"
       class="size-full object-cover"
       loading="lazy"

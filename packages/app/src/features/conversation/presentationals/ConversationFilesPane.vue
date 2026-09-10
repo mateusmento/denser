@@ -86,6 +86,7 @@ function openVideoFile(file: ConversationFileRowView) {
                   :name="file.name"
                   :mime-type="file.mimeType"
                   :url="file.url"
+                  :thumbnail-url="file.thumbnailUrl"
                 />
                 <span
                   class="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-2 pb-4 pt-1.5 text-[11px] font-medium text-white"

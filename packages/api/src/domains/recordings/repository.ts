@@ -16,10 +16,21 @@ export async function insertRecordingRow(input: {
   byteSize: number;
   recordedAt: Date;
   recordedBy: UserId;
+  thumbnailStorageKey?: string | null;
 }): Promise<RecordingRow> {
   const [created] = await db.insert(recording).values(input).returning();
   if (!created) throw new Error("Failed to create recording row");
   return created;
+}
+
+export async function setRecordingThumbnailStorageKey(
+  artifactId: ArtifactId,
+  thumbnailStorageKey: string,
+): Promise<void> {
+  await db
+    .update(recording)
+    .set({ thumbnailStorageKey })
+    .where(eq(recording.artifactId, artifactId));
 }
 
 export async function findRecordingByArtifactId(

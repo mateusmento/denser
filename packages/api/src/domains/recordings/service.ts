@@ -4,6 +4,7 @@ import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { getPort } from "../../ports/container.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
+import { generateRecordingThumbnail } from "./generate-thumbnail.js";
 import { toRecordingView } from "./mapper.js";
 import * as recordingRepository from "./repository.js";
 import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
@@ -13,8 +14,12 @@ async function mapRecording(
 ) {
   const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactRow.id);
   if (!recordingRow) return null;
-  const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
-  return toRecordingView(artifactRow, recordingRow, url);
+  const blobStore = getPort("blobStore");
+  const url = await blobStore.getUrl(recordingRow.storageKey);
+  const thumbnailUrl = recordingRow.thumbnailStorageKey
+    ? await blobStore.getUrl(recordingRow.thumbnailStorageKey)
+    : null;
+  return toRecordingView(artifactRow, recordingRow, url, thumbnailUrl);
 }
 
 export async function createRecording(userId: UserId, input: CreateRecordingInput) {
@@ -72,6 +77,8 @@ export async function createRecording(userId: UserId, input: CreateRecordingInpu
 
   // Transfer ownership: drop attachment metadata row; keep object bytes.
   await deleteAttachmentRow(attachmentRow.id);
+
+  await generateRecordingThumbnail(artifactRow.id);
 
   const recording = await mapRecording(artifactRow);
   if (!recording) {

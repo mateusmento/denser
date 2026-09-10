@@ -37,6 +37,7 @@ const attachments: ConversationAttachmentView[] = [
     recordingId: "rec-artifact",
     recordingVersion: 1,
     canSaveToLibrary: true,
+    thumbnailUrl: "https://picsum.photos/seed/denser-msg-rec/288/288",
   },
   {
     id: "file-1",

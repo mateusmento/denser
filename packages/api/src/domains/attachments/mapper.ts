@@ -33,7 +33,11 @@ async function recordingSummaryFor(
     where: eq(artifact.id, row.recordingArtifactId),
   });
   if (!artifactRow) return undefined;
-  const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
+  const blobStore = getPort("blobStore");
+  const url = await blobStore.getUrl(recordingRow.storageKey);
+  const thumbnailUrl = recordingRow.thumbnailStorageKey
+    ? await blobStore.getUrl(recordingRow.thumbnailStorageKey)
+    : null;
   return {
     id: artifactRow.id,
     title: artifactRow.title,
@@ -41,6 +45,7 @@ async function recordingSummaryFor(
     originalFilename: recordingRow.originalFilename,
     byteSize: recordingRow.byteSize,
     url,
+    thumbnailUrl,
     version: artifactRow.version,
     locationKind: artifactRow.locationKind === "space" || artifactRow.locationKind === "artifact"
       ? artifactRow.locationKind

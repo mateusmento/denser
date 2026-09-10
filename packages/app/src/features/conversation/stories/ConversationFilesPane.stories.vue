@@ -49,6 +49,7 @@ const readyView: ConversationFilesPaneView = {
       canDelete: true,
       isRecording: true,
       recordingId: "recording-artifact-1",
+      thumbnailUrl: "https://picsum.photos/seed/denser-files-rec/320/320",
     },
     {
       id: "pdf-1",

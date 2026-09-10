@@ -87,11 +87,14 @@ export async function resolvePublicShareToken(
       return { ok: false, reason: "not_found" };
     }
     const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
+    const thumbnailUrl = recordingRow.thumbnailStorageKey
+      ? await getPort("blobStore").getUrl(recordingRow.thumbnailStorageKey)
+      : null;
     return {
       ok: true,
       payload: {
         kind: "recording",
-        recording: redactShareToken(toRecordingView(artifactRow, recordingRow, url)),
+        recording: redactShareToken(toRecordingView(artifactRow, recordingRow, url, thumbnailUrl)),
       },
     };
   }

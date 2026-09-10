@@ -39,6 +39,7 @@ export const AttachmentDto = z.object({
       originalFilename: z.string(),
       byteSize: z.number().int().nonnegative(),
       url: z.string(),
+      thumbnailUrl: z.string().nullable(),
       version: z.number().int().positive(),
       locationKind: z.enum(["space", "artifact"]).nullable(),
     })
@@ -102,6 +103,8 @@ export type BlobStore = {
   completeUpload(uploadId: string): Promise<{ storageKey: string }>;
   getUrl(storageKey: string): Promise<string>;
   readObject?(storageKey: string): Promise<Uint8Array>;
+  /** Server-side put (thumbs, derived objects). Optional on older adapters. */
+  putObject?(storageKey: string, body: Uint8Array, contentType: string): Promise<void>;
   deleteObject(storageKey: string): Promise<void>;
 };
 

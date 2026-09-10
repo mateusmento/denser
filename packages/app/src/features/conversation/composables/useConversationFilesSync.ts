@@ -33,6 +33,7 @@ function toFileRow(
       ? {
           isRecording: true as const,
           recordingId: recording?.id ?? attachment.recordingId ?? undefined,
+          thumbnailUrl: recording?.thumbnailUrl ?? null,
         }
       : {}),
   };
@@ -65,7 +66,7 @@ export function useConversationFilesSync(
       apiClient.releaseDeliveredAttachment(id.value!, attachmentId),
     onSuccess: () => {
       if (id.value) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.conversationFiles(id.value) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.conversationFiles(id.value) }).catch(() => undefined);
       }
     },
   });
