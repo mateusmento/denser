@@ -28,7 +28,9 @@ import { useSpaceMoveTree } from "@/modules/spaces";
 import { ApiError } from "@denser/api-client";
 import { useRecordingCommentsSync } from "@/features/recording/composables/useRecordingCommentsSync";
 import { useRecordingSync } from "@/features/recording/composables/useRecordingSync";
+import { useRecordingTranscriptionSync } from "@/features/recording/composables/useRecordingTranscriptionSync";
 import RecordingCommentsPanel from "@/features/recording/presentationals/RecordingCommentsPanel.vue";
+import RecordingTranscriptPanel from "@/features/recording/presentationals/RecordingTranscriptPanel.vue";
 import RecordingWatchDialog from "@/features/recording/presentationals/RecordingWatchDialog.vue";
 import ChannelHeader from "../presentationals/ChannelHeader.vue";
 import ConversationFilesPane from "../presentationals/ConversationFilesPane.vue";
@@ -67,12 +69,20 @@ const recordingWatchOpen = computed({
   },
 });
 const recordingWatch = useRecordingSync(watchingRecordingId);
+const canRequestRecordingTranscript = computed(
+  () => recordingWatch.view.value.state === "ready",
+);
 const {
   view: recordingCommentsView,
   draft: recordingCommentsDraft,
   post: postRecordingComment,
   reload: reloadRecordingComments,
 } = useRecordingCommentsSync(watchingRecordingId);
+const {
+  view: recordingTranscriptView,
+  request: requestRecordingTranscript,
+  reload: reloadRecordingTranscript,
+} = useRecordingTranscriptionSync(watchingRecordingId, canRequestRecordingTranscript);
 
 function openRecording(recordingId: string) {
   watchingRecordingId.value = recordingId as ArtifactId;
@@ -80,6 +90,14 @@ function openRecording(recordingId: string) {
 
 function onRecordingReact(emoji: string) {
   recordingWatch.toggleReaction(emoji).catch(() => undefined);
+}
+
+function onRecordingTranscriptRetry() {
+  if (recordingTranscriptView.value.state === "failed") {
+    requestRecordingTranscript();
+    return;
+  }
+  reloadRecordingTranscript();
 }
 
 
@@ -1124,6 +1142,13 @@ async function onThreadJumpToLatest() {
         :view="recordingCommentsView"
         @post="postRecordingComment()"
         @retry="reloadRecordingComments()"
+      />
+    </template>
+    <template v-if="recordingWatch.view.value.state === 'ready'" #transcription>
+      <RecordingTranscriptPanel
+        :view="recordingTranscriptView"
+        @request="requestRecordingTranscript()"
+        @retry="onRecordingTranscriptRetry()"
       />
     </template>
   </RecordingWatchDialog>
