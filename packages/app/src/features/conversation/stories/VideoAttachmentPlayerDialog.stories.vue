@@ -17,7 +17,7 @@ const open = ref(true);
 </script>
 
 <template>
-  <Story title="Open">
+  <Story as-child name="Open">
     <VideoAttachmentPlayerDialog
       v-model:open="open"
       :src="FIXTURE_URL"

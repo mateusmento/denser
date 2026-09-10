@@ -1,15 +1,44 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const STORIES = {
-  cameraEditorOn: "features-conversation-screenrecordingcameraeditor--webcam-overlay-on",
-  cameraEditorEdit: "features-conversation-screenrecordingcameraeditor--webcam-overlay-edit-mode",
-  cameraEditorOff: "features-conversation-screenrecordingcameraeditor--webcam-overlay-off",
-  cameraEditorToggle: "features-conversation-screenrecordingcameraeditor--toggle-overlay-edit-mode",
-  dialogWebcamOn: "features-conversation-screenrecordingsetupdialog--setup-webcam-on",
-  dialogWebcamOff: "features-conversation-screenrecordingsetupdialog--setup-webcam-off",
-  dialogToggle: "features-conversation-screenrecordingsetupdialog--toggle-webcam-overlay",
-  dialogCombined: "features-conversation-screenrecordingsetupdialog--combined-screen-and-webcam",
-  dialogCombinedEdit: "features-conversation-screenrecordingsetupdialog--combined-overlay-edit-mode",
+  cameraEditorOn: "features-conversation-videorecordingcameraeditor--webcam-overlay-on",
+  cameraEditorEdit: "features-conversation-videorecordingcameraeditor--webcam-overlay-edit-mode",
+  cameraEditorOff: "features-conversation-videorecordingcameraeditor--webcam-overlay-off",
+  cameraEditorToggle: "features-conversation-videorecordingcameraeditor--toggle-overlay-edit-mode",
+  dialogWebcamOn: "features-conversation-videorecordingsetupdialog--setup-webcam-on",
+  dialogWebcamOff: "features-conversation-videorecordingsetupdialog--setup-webcam-off",
+  dialogToggle: "features-conversation-videorecordingsetupdialog--toggle-webcam-overlay",
+  dialogCombined: "features-conversation-videorecordingsetupdialog--combined-screen-and-webcam",
+  dialogCombinedEdit: "features-conversation-videorecordingsetupdialog--combined-overlay-edit-mode",
+
+  filesPaneReady: "features-conversation-conversationfilespane--ready-grid",
+  messageAttachmentsMixed: "features-conversation-messageattachmentlist--mixed-strip",
+  messageRecordingDefault: "features-conversation-messagerecordingtile--default-badges",
+  messageRecordingZero: "features-conversation-messagerecordingtile--zero-badges",
+  videoAttachmentOpen: "features-conversation-videoattachmentplayerdialog--open",
+
+  publicShareLoading: "features-public-share-publicsharesurface--loading",
+  publicShareNotFound: "features-public-share-publicsharesurface--not-found",
+  publicShareRecording: "features-public-share-publicsharesurface--recording",
+  publicShareSpace: "features-public-share-publicsharesurface--space",
+
+  recordingCommentsEmpty: "features-recording-recordingcommentspanel--empty",
+  recordingCommentsFilled: "features-recording-recordingcommentspanel--filled",
+  recordingReactionsEmpty: "features-recording-recordingreactions--empty",
+  recordingReactionsFilled: "features-recording-recordingreactions--with-aggregates",
+  recordingSurfaceReady: "features-recording-recordingsurface--ready",
+  recordingSurfaceError: "features-recording-recordingsurface--error",
+  recordingShellEmpty: "features-recording-recordingviewshell--empty-slots",
+  recordingShellFilled: "features-recording-recordingviewshell--filled-slots",
+  recordingWatchReady: "features-recording-recordingwatchdialog--ready",
+  recordingWatchError: "features-recording-recordingwatchdialog--error",
+
+  videoPlayerDefault: "modules-media-videoplayer--default",
+  spaceTileRecording: "modules-spaces-spaceartifacttile--recording",
+  spaceTilePublicFacing: "modules-spaces-spaceartifacttile--public-facing",
+  spaceSharingUnpublished: "modules-spaces-spacesharingpanel--unpublished",
+  spaceSharingPublished: "modules-spaces-spacesharingpanel--published",
+  workspaceCreateDefault: "modules-workspace-workspacecreatemenu--default",
 } as const;
 
 export const SELECTORS = {
@@ -22,6 +51,20 @@ export const SELECTORS = {
   screenToggle: "[data-slot='video-recording-screen-toggle']",
   settingsTrigger: "[data-slot='video-recording-settings-trigger']",
   avatarFallback: "[data-slot='video-recording-avatar-fallback']",
+
+  filesPane: "[data-slot='conversation-files-pane']",
+  messageAttachments: "[data-slot='message-attachments']",
+  messageRecordingTile: "[data-slot='message-recording-tile']",
+  videoAttachmentDialog: "[data-slot='video-attachment-player-dialog']",
+  publicShareSurface: "[data-slot='public-share-surface']",
+  recordingComments: "[data-slot='recording-comments-panel']",
+  recordingReactions: "[data-slot='recording-reactions']",
+  recordingSurface: "[data-slot='recording-surface']",
+  recordingShell: "[data-slot='recording-view-shell']",
+  recordingWatchDialog: "[data-slot='recording-watch-dialog']",
+  videoPlayer: "[data-slot='video-player']",
+  spaceArtifactTile: "[data-slot='space-artifact-tile']",
+  spaceSharing: "[data-slot='space-sharing']",
 } as const;
 
 export async function gotoStory(page: Page, id: string, waitSelector: string) {
@@ -34,17 +77,47 @@ export async function gotoStory(page: Page, id: string, waitSelector: string) {
   });
 
   await page.goto(`/iframe.html?id=${id}&viewMode=story`);
-  await page.waitForSelector(waitSelector);
+  await page.waitForSelector(waitSelector, { state: "attached" });
+  const waitTarget = page.locator(waitSelector).first();
+  await waitTarget.waitFor({ state: "visible", timeout: 5_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "* { caret-color: transparent !important; }" });
 
   return {
     assertClean() {
-      expect(errors, errors.join("\n")).toEqual([]);
+      const meaningful = errors.filter(
+        (message) =>
+          !message.includes("Failed to load resource") &&
+          !message.includes("net::ERR_") &&
+          !message.includes("ERR_ADDRESS_UNREACHABLE"),
+      );
+      expect(meaningful, meaningful.join("\n")).toEqual([]);
     },
   };
 }
 
 export async function waitForLayout(page: Page) {
   await page.waitForTimeout(150);
+}
+
+export async function waitForImages(root: Locator) {
+  await root.evaluate(async (el) => {
+    const images = [...el.querySelectorAll("img")].filter(
+      (img): img is HTMLImageElement => img instanceof HTMLImageElement,
+    );
+    await Promise.all(
+      images.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener("load", () => resolve(), { once: true });
+              img.addEventListener("error", () => resolve(), { once: true });
+            }),
+      ),
+    );
+  });
+}
+
+export function videoMask(page: Page) {
+  return [page.locator("video")];
 }

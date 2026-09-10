@@ -51,7 +51,7 @@ const attachments: ConversationAttachmentView[] = [
 </script>
 
 <template>
-  <Story title="Mixed strip">
+  <Story as-child name="MixedStrip">
     <div class="max-w-lg p-4">
       <MessageAttachmentList :attachments="attachments" :library-spaces="[]" />
     </div>

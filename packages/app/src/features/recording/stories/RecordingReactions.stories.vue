@@ -11,31 +11,23 @@ const { Story } = defineMeta({
 </script>
 
 <template>
-  <Story
-    as-child
-    name="Empty"
-    :args="{
-      reactions: [],
-    }"
-  >
-    <RecordingReactions :reactions="[]" />
+  <Story as-child name="Empty">
+    <div class="p-4">
+      <RecordingReactions :reactions="[]" :can-react="true" />
+    </div>
   </Story>
 
-  <Story
-    as-child
-    name="WithAggregates"
-    :args="{
-      reactions: [
-        { emoji: '👍', count: 3, mine: true },
-        { emoji: '🎉', count: 1, mine: false },
-      ],
-    }"
-  >
-    <RecordingReactions
-      :reactions="[
-        { emoji: '👍', count: 3, mine: true },
-        { emoji: '🎉', count: 1, mine: false },
-      ]"
-    />
+  <Story as-child name="WithAggregates">
+    <div class="p-4">
+      <RecordingReactions
+        :can-react="true"
+        :reactions="[
+          { emoji: '👍', count: 3, mine: true },
+          { emoji: '🎉', count: 1, mine: false },
+        ]"
+      />
+    </div>
   </Story>
 </template>
+
+

@@ -70,13 +70,13 @@ const loadingView: ConversationFilesPaneView = { state: "loading", files: [] };
 </script>
 
 <template>
-  <Story title="Ready grid">
+  <Story as-child name="ReadyGrid">
     <ConversationFilesPane v-model:open="open" :view="readyView" />
   </Story>
-  <Story title="Empty">
+  <Story as-child name="Empty">
     <ConversationFilesPane v-model:open="open" :view="emptyView" />
   </Story>
-  <Story title="Loading">
+  <Story as-child name="Loading">
     <ConversationFilesPane v-model:open="open" :view="loadingView" />
   </Story>
 </template>

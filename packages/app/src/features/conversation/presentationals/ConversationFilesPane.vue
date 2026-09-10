@@ -45,7 +45,11 @@ function openVideoFile(file: ConversationFileRowView) {
 
 <template>
   <Sheet v-model:open="open">
-    <SheetContent side="right" class="flex w-full flex-col sm:max-w-md">
+    <SheetContent
+      side="right"
+      class="flex w-full flex-col sm:max-w-md"
+      data-slot="conversation-files-pane"
+    >
       <SheetHeader>
         <SheetTitle>Files</SheetTitle>
         <SheetDescription>Files shared in this conversation.</SheetDescription>

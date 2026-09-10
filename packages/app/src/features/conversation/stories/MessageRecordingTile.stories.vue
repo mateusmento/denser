@@ -10,7 +10,7 @@ const { Story } = defineMeta({
 </script>
 
 <template>
-  <Story title="Default badges">
+  <Story as-child name="DefaultBadges">
     <div class="p-4">
       <MessageRecordingTile
         name="Standup walkthrough"
@@ -22,7 +22,7 @@ const { Story } = defineMeta({
       />
     </div>
   </Story>
-  <Story title="Zero badges">
+  <Story as-child name="ZeroBadges">
     <div class="p-4">
       <MessageRecordingTile name="Untitled recording" mime-type="video/webm" url="#" />
     </div>

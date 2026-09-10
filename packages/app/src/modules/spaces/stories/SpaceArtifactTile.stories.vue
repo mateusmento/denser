@@ -23,6 +23,30 @@ const { Story } = defineMeta({
     </div>
   </Story>
 
+  <Story as-child name="Recording">
+    <div class="w-48">
+      <SpaceArtifactTile
+        title="Sprint demo"
+        kind="recording"
+        @open="action('open')()"
+        @action="action('action')($event)"
+      />
+    </div>
+  </Story>
+
+  <Story as-child name="PublicFacing">
+    <div class="w-48">
+      <SpaceArtifactTile
+        title="Shared spec"
+        kind="document"
+        can-publish
+        public-facing
+        @open="action('open')()"
+        @action="action('action')($event)"
+      />
+    </div>
+  </Story>
+
   <Story as-child name="Untitled">
     <div class="w-48">
       <SpaceArtifactTile

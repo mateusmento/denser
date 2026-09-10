@@ -103,7 +103,7 @@ function onOpenRecording(attachment: ConversationAttachmentView) {
     class="flex w-full min-w-0 flex-col gap-2"
   >
     <div v-if="recordings.length" class="flex flex-wrap gap-2">
-        <MessageRecordingTile
+      <MessageRecordingTile
         v-for="attachment in recordings"
         :key="attachment.id"
         :name="attachment.name"
