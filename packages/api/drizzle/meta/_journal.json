@@ -176,6 +176,13 @@
       "when": 1789900000000,
       "tag": "0024_recording_reaction",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790000000000,
+      "tag": "0025_artifact_location_hosted_invariant",
+      "breakpoints": true
     }
   ]
 }

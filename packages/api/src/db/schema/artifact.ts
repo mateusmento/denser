@@ -44,8 +44,24 @@ export const artifact = pgTable(
     check(
       "artifact_location_invariant",
       sql`(
-        (${table.spaceId} IS NULL AND ${table.rootSpaceId} IS NULL) OR
-        (${table.spaceId} IS NOT NULL AND ${table.rootSpaceId} IS NOT NULL)
+        (
+          ${table.locationKind} IS NULL
+          AND ${table.locationId} IS NULL
+          AND ${table.spaceId} IS NULL
+          AND ${table.rootSpaceId} IS NULL
+        )
+        OR (
+          ${table.locationKind} = 'space'
+          AND ${table.locationId} IS NOT NULL
+          AND ${table.spaceId} IS NOT NULL
+          AND ${table.rootSpaceId} IS NOT NULL
+          AND ${table.spaceId} = ${table.locationId}
+        )
+        OR (
+          ${table.locationKind} = 'artifact'
+          AND ${table.locationId} IS NOT NULL
+          AND ${table.spaceId} IS NULL
+        )
       )`,
     ),
     check(
