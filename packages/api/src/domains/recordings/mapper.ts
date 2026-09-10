@@ -1,4 +1,4 @@
-import type { RecordingView } from "@denser/contracts";
+import type { RecordingView, ReactionAggregateDto } from "@denser/contracts";
 import type { artifact } from "../../db/schema/artifact.js";
 import { toArtifactSummary } from "../artifacts/mapper.js";
 import type { RecordingRow } from "./repository.js";
@@ -12,6 +12,7 @@ export function toRecordingView(
   recordingRow: RecordingRow,
   url: string,
   thumbnailUrl: string | null = null,
+  reactions: readonly ReactionAggregateDto[] = [],
 ): RecordingView {
   return {
     ...toArtifactSummary(artifactRow),
@@ -22,5 +23,6 @@ export function toRecordingView(
     recordedBy: recordingRow.recordedBy,
     url,
     thumbnailUrl,
+    reactions: [...reactions],
   };
 }

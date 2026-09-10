@@ -11,9 +11,13 @@ const recordingId = computed(() => {
   return typeof value === "string" ? (value as ArtifactId) : null;
 });
 
-const { view, reload } = useRecordingSync(recordingId);
+const { view, reload, toggleReaction } = useRecordingSync(recordingId);
+
+function onReact(emoji: string) {
+  toggleReaction(emoji).catch(() => undefined);
+}
 </script>
 
 <template>
-  <RecordingSurface :view="view" @retry="reload" />
+  <RecordingSurface :view="view" @retry="reload" @react="onReact" />
 </template>

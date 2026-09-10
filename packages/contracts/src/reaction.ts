@@ -25,6 +25,14 @@ export const ToggleReactionResponse = z.object({
 });
 export type ToggleReactionResponse = z.infer<typeof ToggleReactionResponse>;
 
+/** Artifact-level toggle on a Recording (not time-coded). */
+export const ToggleRecordingReactionResponse = z.object({
+  recordingId: ArtifactId,
+  action: ReactionToggleAction,
+  reactions: z.array(ReactionAggregateDto),
+});
+export type ToggleRecordingReactionResponse = z.infer<typeof ToggleRecordingReactionResponse>;
+
 export const REACTION_UPDATED_EVENT = "reaction.updated" as const;
 
 export const ReactionUpdatedEvent = z.object({

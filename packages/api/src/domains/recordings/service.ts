@@ -3,6 +3,7 @@ import { deleteAttachmentRow } from "../attachments/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { getPort } from "../../ports/container.js";
+import { recordingReactionService } from "../reactions/routes.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { generateRecordingThumbnail } from "./generate-thumbnail.js";
 import { toRecordingView } from "./mapper.js";
@@ -11,6 +12,7 @@ import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
 
 async function mapRecording(
   artifactRow: NonNullable<Awaited<ReturnType<typeof requireArtifactAccess>>>,
+  viewerId: UserId,
 ) {
   const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactRow.id);
   if (!recordingRow) return null;
@@ -19,7 +21,11 @@ async function mapRecording(
   const thumbnailUrl = recordingRow.thumbnailStorageKey
     ? await blobStore.getUrl(recordingRow.thumbnailStorageKey)
     : null;
-  return toRecordingView(artifactRow, recordingRow, url, thumbnailUrl);
+  const reactions = await recordingReactionService.loadAggregatesForRecording(
+    artifactRow.id,
+    viewerId,
+  );
+  return toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions);
 }
 
 export async function createRecording(userId: UserId, input: CreateRecordingInput) {
@@ -80,7 +86,7 @@ export async function createRecording(userId: UserId, input: CreateRecordingInpu
 
   await generateRecordingThumbnail(artifactRow.id);
 
-  const recording = await mapRecording(artifactRow);
+  const recording = await mapRecording(artifactRow, userId);
   if (!recording) {
     return { ok: false as const, reason: "not_found" as const };
   }
@@ -92,7 +98,7 @@ export async function getRecording(userId: UserId, artifactId: ArtifactId) {
   if (!artifactRow || artifactRow.kind !== "recording") {
     return { ok: false as const, reason: "not_found" as const };
   }
-  const recording = await mapRecording(artifactRow);
+  const recording = await mapRecording(artifactRow, userId);
   if (!recording) {
     return { ok: false as const, reason: "not_found" as const };
   }

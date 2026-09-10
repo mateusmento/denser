@@ -8,7 +8,8 @@ import {
   DialogTitle,
 } from "@denser/design-system";
 import { computed } from "vue";
-import type { RecordingWatchSurfaceView } from "../types";
+import type { RecordingReactionView, RecordingWatchSurfaceView } from "../types";
+import RecordingReactions from "./RecordingReactions.vue";
 import RecordingViewShell from "./RecordingViewShell.vue";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -19,9 +20,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: [];
+  react: [emoji: string];
 }>();
 
 const headline = computed(() => props.view.title ?? "Recording");
+const reactions = computed(
+  (): readonly RecordingReactionView[] => props.view.reactions ?? [],
+);
 </script>
 
 <template>
@@ -42,7 +47,7 @@ const headline = computed(() => props.view.title ?? "Recording");
 
       <div v-else-if="view.state === 'error' || view.state === 'not_found'" class="space-y-3">
         <p class="text-sm text-muted-foreground">
-          {{ view.errorMessage ?? "This recording could not be opened." }}
+          {{ view.errorMessage ?? "This recording is unavailable." }}
         </p>
         <Button
           v-if="view.state === 'error'"
@@ -59,7 +64,11 @@ const headline = computed(() => props.view.title ?? "Recording");
         v-else-if="view.state === 'ready' && view.url"
         :src="view.url"
         :label="headline"
-      />
+      >
+        <template #reactions>
+          <RecordingReactions :reactions="reactions" @react="emit('react', $event)" />
+        </template>
+      </RecordingViewShell>
     </DialogContent>
   </Dialog>
 </template>

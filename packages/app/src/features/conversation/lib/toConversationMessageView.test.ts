@@ -149,3 +149,41 @@ test("toConversationMessageView maps reactions", () => {
     { emoji: "🎉", count: 1, mine: false },
   ]);
 });
+
+test("toConversationMessageView maps recording reactionCount onto tile", () => {
+  const recordingId = "00000000-0000-4000-8000-0000000000b1";
+  const view = toConversationMessageView(
+    messageDto({
+      attachmentIds: [ATTACHMENT],
+      attachments: [
+        {
+          id: ATTACHMENT,
+          kind: "recording_ref",
+          rootSpaceId: "00000000-0000-4000-8000-000000000003",
+          uploadedBy: AUTHOR,
+          mimeType: "video/webm",
+          originalFilename: "demo.webm",
+          byteSize: 100,
+          url: "https://example.com/demo.webm",
+          createdAt: "2026-09-05T12:00:00.000Z",
+          recordingId,
+          recording: {
+            id: recordingId,
+            title: "Demo",
+            mimeType: "video/webm",
+            originalFilename: "demo.webm",
+            byteSize: 100,
+            url: "https://example.com/demo.webm",
+            thumbnailUrl: null,
+            version: 1,
+            locationKind: "artifact",
+            reactionCount: 4,
+          },
+        },
+      ],
+    }),
+    null,
+  );
+  assert.equal(view.attachments?.[0]?.reactionCount, 4);
+  assert.equal(view.attachments?.[0]?.isRecording, true);
+});

@@ -4,7 +4,7 @@
 **Chunk:** F0 social  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 29  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,12 +23,12 @@ Artifact-level reactions on Recording (reuse reaction patterns).
 
 ## API (backend)
 
-- [ ] Toggle reaction on recording
-- [ ] Aggregate counts
+- [x] Toggle reaction on recording
+- [x] Aggregate counts
 
 ## App (frontend)
 
-- [ ] Reaction UI on view + tile badges feed
+- [x] Reaction UI on view + tile badges feed
 ## PR
 
-- [ ] Branch + PR when started
+- [x] Branch + PR when started

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Badge } from "@denser/design-system";
 import { defineMeta } from "sb-addon-vue-csf";
+import RecordingReactions from "../presentationals/RecordingReactions.vue";
 import RecordingViewShell from "../presentationals/RecordingViewShell.vue";
 
 const { Story } = defineMeta({
@@ -35,8 +35,12 @@ const FIXTURE_URL =
           <h1 class="text-xl font-semibold tracking-tight">Sprint demo</h1>
         </template>
         <template #reactions>
-          <Badge variant="secondary">👍 3</Badge>
-          <Badge variant="secondary">🎉 1</Badge>
+          <RecordingReactions
+            :reactions="[
+              { emoji: '👍', count: 3, mine: true },
+              { emoji: '🎉', count: 1, mine: false },
+            ]"
+          />
         </template>
         <template #comments>
           <h2 class="text-sm font-medium">Comments</h2>

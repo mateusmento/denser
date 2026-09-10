@@ -1,10 +1,8 @@
 import type { ArtifactId, MessageId, UserId } from "@denser/contracts";
+import type { ReactionAggregateSource } from "./aggregate.js";
 
-export type ReactionRow = {
+export type ReactionRow = ReactionAggregateSource & {
   messageId: MessageId;
-  emoji: string;
-  userId: UserId;
-  reactedAt: Date;
 };
 
 export type ReactionRepository = {
@@ -12,5 +10,10 @@ export type ReactionRepository = {
   listForMessage(messageId: MessageId): Promise<ReactionRow[]>;
   listForMessages(messageIds: readonly MessageId[]): Promise<ReactionRow[]>;
   removeReaction(input: { messageId: MessageId; emoji: string; userId: UserId }): Promise<boolean>;
-  addReaction(input: { messageId: MessageId; emoji: string; userId: UserId; reactedAt: Date }): Promise<void>;
+  addReaction(input: {
+    messageId: MessageId;
+    emoji: string;
+    userId: UserId;
+    reactedAt: Date;
+  }): Promise<void>;
 };
