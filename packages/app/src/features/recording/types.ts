@@ -29,3 +29,19 @@ export type RecordingCommentsPanelView = {
   posting: boolean;
   errorMessage?: string;
 };
+
+export type RecordingTranscriptSegmentView = {
+  start: number;
+  end: number;
+  text: string;
+};
+
+/** Presentational view-model for on-demand transcript request + status. */
+export type RecordingTranscriptPanelView = {
+  state: "loading" | "error" | "none" | "pending" | "ready" | "failed";
+  segments: readonly RecordingTranscriptSegmentView[];
+  /** Gate the request/retry CTA — only when the viewer can open the Recording. */
+  canRequest: boolean;
+  requesting: boolean;
+  errorMessage?: string;
+};

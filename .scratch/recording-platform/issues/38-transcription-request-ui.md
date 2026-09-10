@@ -4,7 +4,7 @@
 **Chunk:** G1 UI  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 36 · 29  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,9 +27,9 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Request CTA
-- [ ] Pending/ready/failed UX
-- [ ] Only if can open
+- [x] Request CTA
+- [x] Pending/ready/failed UX
+- [x] Only if can open
 ## PR
 
 - [ ] Branch + PR when started

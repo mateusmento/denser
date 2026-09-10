@@ -52,6 +52,8 @@ import {
   CreateDocumentRecordingInput,
   CreateDocumentRecordingResponse,
   GetRecordingResponse,
+  GetRecordingTranscriptionResponse,
+  RequestRecordingTranscriptionResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
   ListCommentsQuery,
@@ -537,6 +539,26 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get recording failed", res.status, body);
     return GetRecordingResponse.parse(body);
+  }
+
+  async getRecordingTranscription(
+    artifactId: ArtifactId,
+  ): Promise<GetRecordingTranscriptionResponse> {
+    const res = await this.request(`/api/recordings/${artifactId}/transcription`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get recording transcription failed", res.status, body);
+    return GetRecordingTranscriptionResponse.parse(body);
+  }
+
+  async requestRecordingTranscription(
+    artifactId: ArtifactId,
+  ): Promise<RequestRecordingTranscriptionResponse> {
+    const res = await this.request(`/api/recordings/${artifactId}/transcription`, {
+      method: "POST",
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("request recording transcription failed", res.status, body);
+    return RequestRecordingTranscriptionResponse.parse(body);
   }
 
   async listComments(input: {
