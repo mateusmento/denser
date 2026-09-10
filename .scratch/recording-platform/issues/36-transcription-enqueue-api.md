@@ -4,7 +4,7 @@
 **Chunk:** G0 pipeline  
 **Layer:** api  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 35  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,10 +23,10 @@ API to request transcription and poll/get status. On demand only (Q15).
 
 ## API (backend)
 
-- [ ] POST request transcript
-- [ ] GET status/segments
-- [ ] Idempotent if pending
-- [ ] Authz can open
+- [x] POST request transcript
+- [x] GET status/segments
+- [x] Idempotent if pending
+- [x] Authz can open
 
 ## App (frontend)
 

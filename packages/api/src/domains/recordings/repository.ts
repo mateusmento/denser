@@ -1,5 +1,5 @@
 import type { AttachmentId, ArtifactId, UserId } from "@denser/contracts";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { attachment, messageAttachment } from "../../db/schema/attachment.js";
 import { messageDraftAttachment } from "../../db/schema/message-draft.js";
@@ -37,6 +37,33 @@ export async function findRecordingByArtifactId(
   artifactId: ArtifactId,
 ): Promise<RecordingRow | undefined> {
   return db.query.recording.findFirst({ where: eq(recording.artifactId, artifactId) });
+}
+
+/**
+ * Atomically move none/failed → pending (clears segments). If already pending/ready,
+ * returns the current row without changing it (idempotent).
+ */
+export async function markTranscriptionPendingIfIdle(
+  artifactId: ArtifactId,
+): Promise<{ row: RecordingRow; becamePending: boolean } | undefined> {
+  const [updated] = await db
+    .update(recording)
+    .set({
+      transcriptionStatus: "pending",
+      transcriptionSegments: [],
+    })
+    .where(
+      and(
+        eq(recording.artifactId, artifactId),
+        inArray(recording.transcriptionStatus, ["none", "failed"]),
+      ),
+    )
+    .returning();
+  if (updated) return { row: updated, becamePending: true };
+
+  const existing = await findRecordingByArtifactId(artifactId);
+  if (!existing) return undefined;
+  return { row: existing, becamePending: false };
 }
 
 export async function findRecordingByStorageKey(
