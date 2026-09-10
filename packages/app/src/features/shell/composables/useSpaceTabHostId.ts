@@ -22,6 +22,7 @@ export function useSpaceTabHostId() {
   const activeConversationId = computed(
     () => route.params.conversationId as ArtifactId | undefined,
   );
+  const activeRecordingId = computed(() => route.params.recordingId as ArtifactId | undefined);
 
   const documentQuery = useQuery({
     queryKey: computed(() => documentQueryKey(activeDocumentId.value)),
@@ -38,6 +39,15 @@ export function useSpaceTabHostId() {
     },
   });
 
+  const recordingQuery = useQuery({
+    queryKey: computed(() => queryKeys.recording(activeRecordingId.value ?? "")),
+    enabled: computed(() => activeRecordingId.value != null),
+    queryFn: async () => {
+      const { recording } = await apiClient.getRecording(activeRecordingId.value!);
+      return recording;
+    },
+  });
+
   const hostSpaceId = computed((): SpaceId | undefined => {
     return resolveSpaceTabHostId({
       routeName: route.name,
@@ -47,6 +57,7 @@ export function useSpaceTabHostId() {
       conversationSpaceId: conversationQuery.data.value?.spaceId,
       conversationRootSpaceId: conversationQuery.data.value?.rootSpaceId,
       conversationKind: conversationQuery.data.value?.conversationKind,
+      recordingSpaceId: recordingQuery.data.value?.spaceId,
     });
   });
 
@@ -55,7 +66,9 @@ export function useSpaceTabHostId() {
     routeSpaceId,
     activeDocumentId,
     activeConversationId,
+    activeRecordingId,
     documentQuery,
     conversationQuery,
+    recordingQuery,
   };
 }

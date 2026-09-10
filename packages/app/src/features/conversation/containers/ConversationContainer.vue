@@ -26,6 +26,8 @@ import { dueAtFromScheduleCommit } from "../lib/schedule-due-at";
 import { toScheduledOutboxRowViewFromMessageView } from "../lib/toOutboxRowView";
 import { useSpaceMoveTree } from "@/modules/spaces";
 import { ApiError } from "@denser/api-client";
+import { useRecordingSync } from "@/features/recording/composables/useRecordingSync";
+import RecordingWatchDialog from "@/features/recording/presentationals/RecordingWatchDialog.vue";
 import ChannelHeader from "../presentationals/ChannelHeader.vue";
 import ConversationFilesPane from "../presentationals/ConversationFilesPane.vue";
 import AudioRecordingBadge from "../presentationals/AudioRecordingBadge.vue";
@@ -55,6 +57,18 @@ const outboxPanelTab = ref<DraftsScheduledPanelTab>("drafts");
 const scheduledEditJobId = ref<ScheduledJobId | null>(null);
 const editingScheduleId = ref<ScheduledJobId | null>(null);
 const scheduleEditOpen = ref(false);
+const watchingRecordingId = ref<ArtifactId | null>(null);
+const recordingWatchOpen = computed({
+  get: () => watchingRecordingId.value != null,
+  set: (open: boolean) => {
+    if (!open) watchingRecordingId.value = null;
+  },
+});
+const recordingWatch = useRecordingSync(watchingRecordingId);
+
+function openRecording(recordingId: string) {
+  watchingRecordingId.value = recordingId as ArtifactId;
+}
 
 
 const conversationTitle = ref("");
@@ -961,7 +975,7 @@ async function onThreadJumpToLatest() {
         :library-spaces="librarySpaces"
         @save-to-library="onSaveRecordingToLibrary"
         @explore-library-space="exploreLibrarySpace"
-        @open-recording="toast('Recording player coming soon')"
+        @open-recording="openRecording"
       />
     </template>
     <template #composer>
@@ -1014,7 +1028,7 @@ async function onThreadJumpToLatest() {
         :library-spaces="librarySpaces"
         @save-to-library="onSaveRecordingToLibrary"
         @explore-library-space="exploreLibrarySpace"
-        @open-recording="toast('Recording player coming soon')"
+        @open-recording="openRecording"
         :audio-recording-badge="threadAudioRecording.badgeView.value"
         :audio-mic-devices="threadAudioRecording.microphones.value"
         :audio-mic-device-id="threadAudioRecording.micDeviceId.value"
@@ -1083,7 +1097,13 @@ async function onThreadJumpToLatest() {
     :deleting-id="deletingFileId"
     @retry="filesSync.reload()"
     @delete="onDeleteConversationFile"
-    @open-recording="toast('Recording player coming soon')"
+    @open-recording="openRecording"
+  />
+
+  <RecordingWatchDialog
+    v-model:open="recordingWatchOpen"
+    :view="recordingWatch.view.value"
+    @retry="recordingWatch.reload()"
   />
 
   <VideoRecordingSetupDialog

@@ -5,6 +5,7 @@ import ConversationView from "@/views/ConversationView.vue";
 import DocumentView from "@/views/DocumentView.vue";
 import HomeView from "@/views/HomeView.vue";
 import PublicShareView from "@/views/PublicShareView.vue";
+import RecordingView from "@/views/RecordingView.vue";
 import SignInView from "@/views/SignInView.vue";
 import SpaceView from "@/views/SpaceView.vue";
 import WorkspaceOutboxView from "@/views/WorkspaceOutboxView.vue";
@@ -41,6 +42,12 @@ export const router = createRouter({
           path: "conversations/:conversationId",
           name: "conversation",
           component: ConversationView,
+          props: true,
+        },
+        {
+          path: "recordings/:recordingId",
+          name: "recording",
+          component: RecordingView,
           props: true,
         },
         { path: "outbox", name: "workspace-outbox", component: WorkspaceOutboxView },

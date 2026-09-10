@@ -34,9 +34,9 @@ export type ConversationAttachmentView = {
   url: string;
   byteSize: number;
   kind: "media" | "audio" | "file";
-  /** True when attachment is a recording-ref (placeholder tile until D25 player). */
+  /** True when attachment is a recording-ref. */
   isRecording?: boolean;
-  /** Present when `isRecording` — for Save to Library. */
+  /** Present when `isRecording` — for Save to Library / watch dialog. */
   recordingId?: string;
   recordingVersion?: number;
   /** Hosted on conversation/document — eligible for Save to Library. */
@@ -265,7 +265,7 @@ export type ConversationFileRowView = {
   uploaderName: string;
   createdAtLabel: string;
   canDelete: boolean;
-  /** recording-ref cell — stub open until E28 player. */
+  /** recording-ref cell — opens watch dialog. */
   isRecording?: boolean;
   recordingId?: string;
 };

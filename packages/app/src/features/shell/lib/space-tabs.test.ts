@@ -56,3 +56,15 @@ test("a space route keeps the persisted workspace tab host", () => {
     "00000000-0000-4000-8000-000000000010",
   );
 });
+
+test("a recording route uses the recording space when no host is persisted", () => {
+  const space = "00000000-0000-4000-8000-000000000011" as SpaceId;
+  assert.equal(
+    resolveSpaceTabHostId({
+      routeName: "recording",
+      activeTabHostId: null,
+      recordingSpaceId: space,
+    }),
+    space,
+  );
+});

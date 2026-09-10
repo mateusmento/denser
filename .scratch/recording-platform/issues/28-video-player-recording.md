@@ -4,7 +4,7 @@
 **Chunk:** E1 wire  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 14 · 26  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,13 +23,13 @@ Conversation: watch dialog. Space-filed: watch route. Uses Recording blob URL.
 
 ## API (backend)
 
-- [ ] Playback URL / signed GET for Recording media
+- [x] Playback URL / signed GET for Recording media _(already on `RecordingView.url` via `getRecording`)_
 
 ## App (frontend)
 
-- [ ] Dialog from conversation tile
-- [ ] Route for space-filed
-- [ ] Player wired
+- [x] Dialog from conversation tile
+- [x] Route for space-filed
+- [x] Player wired
 ## PR
 
 - [ ] Branch + PR when started
