@@ -9,8 +9,11 @@ import {
   Skeleton,
 } from "@denser/design-system";
 import { Trash2Icon } from "@lucide/vue";
-import type { ConversationFilesPaneView } from "../types";
+import { ref } from "vue";
+import { attachmentPreviewKind } from "../lib/attachment-preview-kind";
+import type { ConversationFileRowView, ConversationFilesPaneView } from "../types";
 import ConversationFileTileMedia from "./ConversationFileTileMedia.vue";
+import VideoAttachmentPlayerDialog from "./VideoAttachmentPlayerDialog.vue";
 
 defineProps<{
   view: ConversationFilesPaneView;
@@ -24,6 +27,20 @@ const emit = defineEmits<{
   delete: [fileId: string];
   openRecording: [recordingId: string];
 }>();
+
+type VideoPlayback = { src: string; label: string };
+
+const videoPlayerOpen = ref(false);
+const videoPlayback = ref<VideoPlayback | null>(null);
+
+function isVideoFile(file: ConversationFileRowView): boolean {
+  return attachmentPreviewKind(file.mimeType) === "video";
+}
+
+function openVideoFile(file: ConversationFileRowView) {
+  videoPlayback.value = { src: file.url, label: file.name };
+  videoPlayerOpen.value = true;
+}
 </script>
 
 <template>
@@ -83,6 +100,29 @@ const emit = defineEmits<{
                 </span>
               </span>
             </button>
+            <button
+              v-else-if="isVideoFile(file)"
+              type="button"
+              class="flex w-full flex-col gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              :aria-label="`Play ${file.name}`"
+              @click="openVideoFile(file)"
+            >
+              <div
+                class="aspect-square w-full overflow-hidden rounded-lg border border-border transition-colors group-hover:border-ring/40"
+              >
+                <ConversationFileTileMedia
+                  :name="file.name"
+                  :mime-type="file.mimeType"
+                  :url="file.url"
+                />
+              </div>
+              <span class="min-w-0 px-0.5">
+                <span class="block truncate text-xs font-medium text-foreground">{{ file.name }}</span>
+                <span class="block truncate text-[11px] text-muted-foreground">
+                  {{ file.uploaderName }} · {{ file.byteSizeLabel }}
+                </span>
+              </span>
+            </button>
             <a
               v-else
               :href="file.url"
@@ -123,4 +163,11 @@ const emit = defineEmits<{
       </div>
     </SheetContent>
   </Sheet>
+
+  <VideoAttachmentPlayerDialog
+    v-if="videoPlayback"
+    v-model:open="videoPlayerOpen"
+    :src="videoPlayback.src"
+    :label="videoPlayback.label"
+  />
 </template>
