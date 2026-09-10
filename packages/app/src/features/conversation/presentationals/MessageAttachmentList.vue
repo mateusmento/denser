@@ -121,7 +121,7 @@ function onOpenRecording(attachment: ConversationAttachmentView) {
                 type="button"
                 size="icon"
                 variant="secondary"
-                class="size-7 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                class="size-7 opacity-100 shadow-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                 :aria-label="`Recording actions for ${attachment.name}`"
                 @click.prevent
               >

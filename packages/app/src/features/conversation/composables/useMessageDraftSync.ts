@@ -9,6 +9,10 @@ import { toReadonlyRef, type ReadonlyRefOrGetter } from "@/lib/vue";
 import { emptyDoc, type JSONContent } from "@/modules/rich-text/types";
 import { isEmptyComposerBody } from "../lib/composer-content";
 import { invalidateWorkspaceDraftOutbox } from "../lib/invalidate-outbox-queries";
+import {
+  decideDraftPersistAction,
+  draftAttachmentCount,
+} from "../lib/empty-body-draft-persist";
 
 import { adoptDraftBody, reconcileDraftConflict } from "../lib/draft-conflict";
 
@@ -130,20 +134,48 @@ export function useMessageDraftSync(
     const schedulePersist = useDebounceFn(async (editor: Ref<JSONContent>) => {
       if (!enabled.value || !conversation.value || draftPersistSuspended) return;
 
-      if (isEmptyComposerBody(editor.value)) {
-        if (draftId.value) {
-          try {
-            await deleteMutation.mutateAsync();
-          } catch (error) {
-            if (error instanceof ApiMessageDraftConflictError) {
-              adoptConflictDraft(error, editor);
-            } else if (!isDraftDeleteNotFound(error)) {
-              throw error;
-            }
+      const cached = queryClient.getQueryData(draftQueryKey.value) as DraftQueryData | undefined;
+      const action = decideDraftPersistAction({
+        bodyEmpty: isEmptyComposerBody(editor.value),
+        draftId: draftId.value,
+        draftAttachmentsCount: draftAttachmentCount(cached),
+      });
+
+      if (action === "delete") {
+        // Re-check the server before wiping — staging a recording-ref can race the
+        // query cache, and attachment-only drafts must not be deleted.
+        try {
+          const { draft: latest } = await apiClient.getMessageDraft(conversation.value, {
+            threadId: thread.value ?? null,
+          });
+          if (latest && latest.attachments.length > 0) {
+            syncServerDraftMetadata(latest);
+            const kept = await upsertMutation.mutateAsync(editor.value);
+            version.value = kept.version;
+            draftId.value = kept.id;
+            dirty.value = false;
+            return;
+          }
+        } catch {
+          // Fall through to delete if the draft is already gone / unreachable.
+        }
+
+        try {
+          await deleteMutation.mutateAsync();
+        } catch (error) {
+          if (error instanceof ApiMessageDraftConflictError) {
+            adoptConflictDraft(error, editor);
+          } else if (!isDraftDeleteNotFound(error)) {
+            throw error;
           }
         }
         version.value = 0;
         draftId.value = null;
+        dirty.value = false;
+        return;
+      }
+
+      if (action === "noop") {
         dirty.value = false;
         return;
       }
