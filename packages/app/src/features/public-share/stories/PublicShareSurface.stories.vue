@@ -33,6 +33,7 @@ const recordingContent: PublicShareContentView = {
       url: "https://example.com/recording.webm",
       thumbnailUrl: "https://picsum.photos/seed/denser-share-rec/640/360",
       transcription: { status: "none", segments: [] },
+      reactions: [],
     },
   } as PublicShareResolveResponse,
 };

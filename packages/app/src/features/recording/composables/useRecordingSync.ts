@@ -3,11 +3,12 @@ import { apiClient } from "@/lib/api";
 import { artifactsCollection, upsertInCollection } from "@/lib/db";
 import { queryKeys } from "@/lib/query-keys";
 import { ApiError } from "@denser/api-client";
-import type { ArtifactId, RecordingView } from "@denser/contracts";
-import { useQuery } from "@tanstack/vue-query";
+import type { ArtifactId, ReactionAggregateDto, RecordingView } from "@denser/contracts";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { omit } from "remeda";
-import { computed } from "vue";
-import type { RecordingWatchSurfaceView } from "../types";
+import { computed, ref } from "vue";
+import { toggleReactionOptimistic } from "@/features/conversation/lib/reaction-cache";
+import type { RecordingReactionView, RecordingWatchSurfaceView } from "../types";
 
 const RECORDING_MEDIA_KEYS = [
   "mimeType",
@@ -18,12 +19,27 @@ const RECORDING_MEDIA_KEYS = [
   "url",
 ] as const;
 
+function toReactionViews(
+  reactions: readonly ReactionAggregateDto[] | undefined,
+): RecordingReactionView[] {
+  return (reactions ?? []).map((reaction) => ({
+    emoji: reaction.emoji,
+    count: reaction.count,
+    mine: reaction.reactedByMe,
+  }));
+}
+
 function cacheRecordingSummary(recording: RecordingView) {
-  upsertInCollection(artifactsCollection, omit(recording, [...RECORDING_MEDIA_KEYS]));
+  upsertInCollection(
+    artifactsCollection,
+    omit(recording, [...RECORDING_MEDIA_KEYS, "reactions"]),
+  );
 }
 
 export function useRecordingSync(recordingId: ReadonlyRefOrGetter<ArtifactId | null | undefined>) {
   const id = toReadonlyRef(recordingId);
+  const queryClient = useQueryClient();
+  const pendingEmoji = ref<string | null>(null);
 
   const query = useQuery({
     queryKey: computed(() => queryKeys.recording(id.value ?? "")),
@@ -61,12 +77,41 @@ export function useRecordingSync(recordingId: ReadonlyRefOrGetter<ArtifactId | n
       state: "ready",
       title: recording.title || "Recording",
       url: recording.url,
+      reactions: toReactionViews(recording.reactions),
     };
   });
+
+  async function toggleReaction(emoji: string) {
+    const value = id.value;
+    const current = query.data.value;
+    if (!value || !current || pendingEmoji.value) return;
+
+    pendingEmoji.value = emoji;
+    const previous = current;
+    const nextReactions = toggleReactionOptimistic(current.reactions, emoji);
+    queryClient.setQueryData<RecordingView>(queryKeys.recording(value), {
+      ...current,
+      reactions: nextReactions,
+    });
+
+    try {
+      const response = await apiClient.toggleRecordingReaction(value, { emoji });
+      queryClient.setQueryData<RecordingView>(queryKeys.recording(value), {
+        ...current,
+        reactions: response.reactions,
+      });
+    } catch (error) {
+      queryClient.setQueryData<RecordingView>(queryKeys.recording(value), previous);
+      throw error;
+    } finally {
+      pendingEmoji.value = null;
+    }
+  }
 
   return {
     view,
     recording: computed(() => query.data.value),
     reload: () => query.refetch(),
+    toggleReaction,
   };
 }

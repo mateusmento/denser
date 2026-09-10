@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Button, Skeleton } from "@denser/design-system";
 import { computed } from "vue";
-import type { RecordingWatchSurfaceView } from "../types";
+import type { RecordingReactionView, RecordingWatchSurfaceView } from "../types";
+import RecordingReactions from "./RecordingReactions.vue";
 import RecordingViewShell from "./RecordingViewShell.vue";
 
 const props = defineProps<{
@@ -10,9 +11,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: [];
+  react: [emoji: string];
 }>();
 
 const headline = computed(() => props.view.title ?? "Recording");
+const reactions = computed(
+  (): readonly RecordingReactionView[] => props.view.reactions ?? [],
+);
 </script>
 
 <template>
@@ -54,8 +59,8 @@ const headline = computed(() => props.view.title ?? "Recording");
         </p>
         <h1 class="text-2xl font-semibold tracking-tight">{{ headline }}</h1>
       </template>
-      <template v-if="$slots.reactions" #reactions>
-        <slot name="reactions" />
+      <template #reactions>
+        <RecordingReactions :reactions="reactions" @react="emit('react', $event)" />
       </template>
       <template v-if="$slots.comments" #comments>
         <slot name="comments" />

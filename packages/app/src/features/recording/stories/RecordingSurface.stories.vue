@@ -18,6 +18,10 @@ const readyView: RecordingWatchSurfaceView = {
   state: "ready",
   title: "Sprint demo",
   url: FIXTURE_URL,
+  reactions: [
+    { emoji: "👍", count: 2, mine: true },
+    { emoji: "🎉", count: 1, mine: false },
+  ],
 };
 
 const loadingView: RecordingWatchSurfaceView = { state: "loading" };

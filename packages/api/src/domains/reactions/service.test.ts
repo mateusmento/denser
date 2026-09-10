@@ -22,9 +22,9 @@ function makeHarness() {
 
 test("aggregateReactions groups by emoji and marks viewer", () => {
   const aggregates = aggregateReactions([
-    { messageId: MESSAGE, emoji: "👍", userId: ALICE, reactedAt: new Date("2026-09-05T12:00:00.000Z") },
-    { messageId: MESSAGE, emoji: "👍", userId: BOB, reactedAt: new Date("2026-09-05T12:01:00.000Z") },
-    { messageId: MESSAGE, emoji: "🎉", userId: BOB, reactedAt: new Date("2026-09-05T12:02:00.000Z") },
+    { emoji: "👍", userId: ALICE, reactedAt: new Date("2026-09-05T12:00:00.000Z") },
+    { emoji: "👍", userId: BOB, reactedAt: new Date("2026-09-05T12:01:00.000Z") },
+    { emoji: "🎉", userId: BOB, reactedAt: new Date("2026-09-05T12:02:00.000Z") },
   ], ALICE);
   assert.deepEqual(aggregates, [
     { emoji: "👍", count: 2, reactedByMe: true },

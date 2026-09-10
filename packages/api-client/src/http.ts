@@ -29,6 +29,7 @@ import {
   PostMessageResponse,
   ToggleReactionInput,
   ToggleReactionResponse,
+  ToggleRecordingReactionResponse,
   PatchConversationResponse,
   EnableSprintsResponse,
   HomeResponse,
@@ -1053,6 +1054,21 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("toggle reaction failed", res.status, body);
     return ToggleReactionResponse.parse(body);
+  }
+
+  async toggleRecordingReaction(
+    recordingId: ArtifactId,
+    input: ToggleReactionInput,
+  ): Promise<ToggleRecordingReactionResponse> {
+    const payload = ToggleReactionInput.parse(input);
+    const res = await this.request(`/api/recordings/${recordingId}/reactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("toggle recording reaction failed", res.status, body);
+    return ToggleRecordingReactionResponse.parse(body);
   }
 
   async listScheduledMessages(

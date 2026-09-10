@@ -43,7 +43,7 @@ export type ConversationAttachmentView = {
   canSaveToLibrary?: boolean;
   /** Auto first-frame JPEG when generation succeeded. */
   thumbnailUrl?: string | null;
-  /** Collapsed social badges (0 until F30/F31). */
+  /** Collapsed social badges (comment count waits on F30). */
   reactionCount?: number;
   commentCount?: number;
 };

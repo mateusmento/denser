@@ -78,6 +78,10 @@ function openRecording(recordingId: string) {
   watchingRecordingId.value = recordingId as ArtifactId;
 }
 
+function onRecordingReact(emoji: string) {
+  recordingWatch.toggleReaction(emoji).catch(() => undefined);
+}
+
 
 const conversationTitle = ref("");
 const conversationSync = useConversationSync(conversationId);
@@ -1112,6 +1116,7 @@ async function onThreadJumpToLatest() {
     v-model:open="recordingWatchOpen"
     :view="recordingWatch.view.value"
     @retry="recordingWatch.reload()"
+    @react="onRecordingReact"
   >
     <template v-if="recordingWatch.view.value.state === 'ready'" #comments>
       <RecordingCommentsPanel

@@ -8,7 +8,8 @@ import {
   DialogTitle,
 } from "@denser/design-system";
 import { computed } from "vue";
-import type { RecordingWatchSurfaceView } from "../types";
+import type { RecordingReactionView, RecordingWatchSurfaceView } from "../types";
+import RecordingReactions from "./RecordingReactions.vue";
 import RecordingViewShell from "./RecordingViewShell.vue";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -19,9 +20,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: [];
+  react: [emoji: string];
 }>();
 
 const headline = computed(() => props.view.title ?? "Recording");
+const reactions = computed(
+  (): readonly RecordingReactionView[] => props.view.reactions ?? [],
+);
 </script>
 
 <template>
@@ -35,10 +40,7 @@ const headline = computed(() => props.view.title ?? "Recording");
         <DialogDescription class="sr-only">Watch recording</DialogDescription>
       </DialogHeader>
 
-      <RecordingViewShell
-        v-if="view.state === 'loading'"
-        player-loading
-      />
+      <RecordingViewShell v-if="view.state === 'loading'" player-loading />
 
       <div v-else-if="view.state === 'error' || view.state === 'not_found'" class="space-y-3">
         <p class="text-sm text-muted-foreground">
@@ -60,8 +62,8 @@ const headline = computed(() => props.view.title ?? "Recording");
         :src="view.url"
         :label="headline"
       >
-        <template v-if="$slots.reactions" #reactions>
-          <slot name="reactions" />
+        <template #reactions>
+          <RecordingReactions :reactions="reactions" @react="emit('react', $event)" />
         </template>
         <template v-if="$slots.comments" #comments>
           <slot name="comments" />

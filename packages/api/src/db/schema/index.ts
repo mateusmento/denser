@@ -13,6 +13,7 @@ export * from "./recording.js";
 export * from "./message-draft.js";
 export * from "./scheduled-job.js";
 export * from "./message-reaction.js";
+export * from "./recording-reaction.js";
 export * from "./relations.js";
 export * from "./message-poll.js";
 export * from "./sidebar-pins.js";

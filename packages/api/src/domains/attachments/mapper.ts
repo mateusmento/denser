@@ -1,8 +1,9 @@
-import type { AttachmentDto, AttachmentId } from "@denser/contracts";
+import type { AttachmentDto, AttachmentId, ArtifactId } from "@denser/contracts";
 import { eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { artifact } from "../../db/schema/artifact.js";
 import { getPort } from "../../ports/container.js";
+import { recordingReactionService } from "../reactions/routes.js";
 import * as recordingRepository from "../recordings/repository.js";
 import type { AttachmentRow } from "./repository.js";
 import { attachmentOwnsBlob } from "./rules.js";
@@ -25,6 +26,7 @@ async function resolveUrl(
 
 async function recordingSummaryFor(
   row: AttachmentRow,
+  reactionCount: number | undefined,
 ): Promise<NonNullable<AttachmentDto["recording"]> | undefined> {
   if (row.kind !== "recording_ref" || !row.recordingArtifactId) return undefined;
   const recordingRow = await recordingRepository.findRecordingByArtifactId(row.recordingArtifactId);
@@ -47,9 +49,11 @@ async function recordingSummaryFor(
     url,
     thumbnailUrl,
     version: artifactRow.version,
-    locationKind: artifactRow.locationKind === "space" || artifactRow.locationKind === "artifact"
-      ? artifactRow.locationKind
-      : null,
+    locationKind:
+      artifactRow.locationKind === "space" || artifactRow.locationKind === "artifact"
+        ? artifactRow.locationKind
+        : null,
+    ...(reactionCount !== undefined ? { reactionCount } : {}),
   };
 }
 
@@ -57,9 +61,22 @@ export async function toAttachmentDtos(
   rows: readonly AttachmentRow[],
   getUrl: (storageKey: string) => Promise<string>,
 ): Promise<AttachmentDto[]> {
+  const recordingIds = [
+    ...new Set(
+      rows
+        .filter((row) => row.kind === "recording_ref" && row.recordingArtifactId)
+        .map((row) => row.recordingArtifactId as ArtifactId),
+    ),
+  ];
+  const reactionCounts = await recordingReactionService.loadCountsForRecordings(recordingIds);
+
   return Promise.all(
     rows.map(async (row): Promise<AttachmentDto> => {
-      const recording = await recordingSummaryFor(row);
+      const count =
+        row.recordingArtifactId != null
+          ? reactionCounts.get(row.recordingArtifactId)
+          : undefined;
+      const recording = await recordingSummaryFor(row, count);
       const url = recording?.url ?? (await resolveUrl(row, getUrl));
       return {
         id: row.id,

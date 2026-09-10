@@ -1,4 +1,5 @@
 import {
+  type ReactionAggregateDto,
   type RecordingTranscription,
   type RecordingView,
   type TranscriptionSegment,
@@ -39,6 +40,7 @@ export function toRecordingView(
   recordingRow: RecordingRow,
   url: string,
   thumbnailUrl: string | null = null,
+  reactions: readonly ReactionAggregateDto[] = [],
 ): RecordingView {
   return {
     ...toArtifactSummary(artifactRow),
@@ -53,5 +55,6 @@ export function toRecordingView(
       recordingRow.transcriptionStatus,
       recordingRow.transcriptionSegments,
     ),
+    reactions: [...reactions],
   };
 }

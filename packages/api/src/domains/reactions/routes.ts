@@ -6,7 +6,9 @@ import { requireArtifactAccess } from "../tenancy/access.js";
 import { findConversationByArtifactId } from "../conversations/repository.js";
 import { emitReactionUpdated } from "../../realtime/emit.js";
 import { reactionRepository } from "./repository.js";
+import { recordingReactionRepository } from "./recording-repository.js";
 import { createReactionService } from "./service.js";
+import { createRecordingReactionService } from "./recording-service.js";
 
 type Variables = { user: { id: string; name: string; email: string } };
 
@@ -16,18 +18,61 @@ async function defaultAccess(userId: UserId, conversationId: ArtifactId) {
   return (await findConversationByArtifactId(conversationId)) != null;
 }
 
-const reactionService = createReactionService({ repo: reactionRepository, access: defaultAccess, emit: emitReactionUpdated });
+async function recordingAccess(userId: UserId, recordingId: ArtifactId) {
+  const artifact = await requireArtifactAccess(userId, recordingId);
+  return artifact != null && artifact.kind === "recording";
+}
 
-export const reactionRoutes = new Hono<{ Variables: Variables }>().post(
-  "/conversations/:conversationId/messages/:messageId/reactions",
-  zValidator("json", ToggleReactionInput),
-  async (c) => {
-    const userId = c.get("user").id as UserId;
-    const messageId = c.req.param("messageId") as MessageId;
-    const result = await reactionService.toggleReaction(userId, messageId, c.req.valid("json").emoji);
-    if (!result.ok) return c.json({ error: "Message not found" }, 404);
-    return c.json({ messageId: result.messageId, conversationId: result.conversationId, action: result.action, reactions: result.reactions });
-  },
-);
+const reactionService = createReactionService({
+  repo: reactionRepository,
+  access: defaultAccess,
+  emit: emitReactionUpdated,
+});
 
-export { reactionService };
+const recordingReactionService = createRecordingReactionService({
+  repo: recordingReactionRepository,
+  access: recordingAccess,
+});
+
+export const reactionRoutes = new Hono<{ Variables: Variables }>()
+  .post(
+    "/conversations/:conversationId/messages/:messageId/reactions",
+    zValidator("json", ToggleReactionInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const messageId = c.req.param("messageId") as MessageId;
+      const result = await reactionService.toggleReaction(
+        userId,
+        messageId,
+        c.req.valid("json").emoji,
+      );
+      if (!result.ok) return c.json({ error: "Message not found" }, 404);
+      return c.json({
+        messageId: result.messageId,
+        conversationId: result.conversationId,
+        action: result.action,
+        reactions: result.reactions,
+      });
+    },
+  )
+  .post(
+    "/recordings/:recordingId/reactions",
+    zValidator("json", ToggleReactionInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const recordingId = c.req.param("recordingId") as ArtifactId;
+      const result = await recordingReactionService.toggleReaction(
+        userId,
+        recordingId,
+        c.req.valid("json").emoji,
+      );
+      if (!result.ok) return c.json({ error: "Recording not found" }, 404);
+      return c.json({
+        recordingId: result.recordingId,
+        action: result.action,
+        reactions: result.reactions,
+      });
+    },
+  );
+
+export { reactionService, recordingReactionService };

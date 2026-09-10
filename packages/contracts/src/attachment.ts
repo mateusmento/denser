@@ -42,6 +42,8 @@ export const AttachmentDto = z.object({
       thumbnailUrl: z.string().nullable(),
       version: z.number().int().positive(),
       locationKind: z.enum(["space", "artifact"]).nullable(),
+      /** Collapsed total of artifact-level reactions on the Recording. */
+      reactionCount: z.number().int().nonnegative().optional(),
     })
     .optional(),
   uploadedBy: UserId,

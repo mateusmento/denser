@@ -42,9 +42,19 @@ test("toRecordingView maps thumbnailUrl (null or string)", () => {
   assert.equal(withThumb.thumbnailUrl, "https://blob/vid.webm.thumb.jpg");
   assert.equal(withThumb.url, "https://blob/vid.webm");
   assert.deepEqual(withThumb.transcription, { status: "none", segments: [] });
+  assert.deepEqual(withThumb.reactions, []);
 
   const without = toRecordingView(artifactRow, recordingRow, "https://blob/vid.webm", null);
   assert.equal(without.thumbnailUrl, null);
+
+  const withReactions = toRecordingView(
+    artifactRow,
+    recordingRow,
+    "https://blob/vid.webm",
+    null,
+    [{ emoji: "👍", count: 2, reactedByMe: true }],
+  );
+  assert.deepEqual(withReactions.reactions, [{ emoji: "👍", count: 2, reactedByMe: true }]);
 });
 
 test("toTranscriptionSegments keeps valid cues and drops malformed", () => {

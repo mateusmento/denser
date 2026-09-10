@@ -1,4 +1,4 @@
-import type { PublicShareResolveResponse, PublicShareToken } from "@denser/contracts";
+import type { PublicShareResolveResponse, PublicShareToken, UserId } from "@denser/contracts";
 import { PublicShareToken as PublicShareTokenSchema } from "@denser/contracts";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
@@ -81,6 +81,7 @@ export async function resolvePublicShareToken(
   if (artifactRow.kind === "recording") {
     const { findRecordingByArtifactId } = await import("../recordings/repository.js");
     const { toRecordingView } = await import("../recordings/mapper.js");
+    const { recordingReactionService } = await import("../reactions/routes.js");
     const { getPort } = await import("../../ports/container.js");
     const recordingRow = await findRecordingByArtifactId(artifactRow.id);
     if (!recordingRow) {
@@ -90,11 +91,19 @@ export async function resolvePublicShareToken(
     const thumbnailUrl = recordingRow.thumbnailStorageKey
       ? await getPort("blobStore").getUrl(recordingRow.thumbnailStorageKey)
       : null;
+    // Anonymous viewer — aggregates without reactedByMe.
+    const anonymousViewer = "00000000-0000-4000-8000-000000000000" as UserId;
+    const reactions = await recordingReactionService.loadAggregatesForRecording(
+      artifactRow.id,
+      anonymousViewer,
+    );
     return {
       ok: true,
       payload: {
         kind: "recording",
-        recording: redactShareToken(toRecordingView(artifactRow, recordingRow, url, thumbnailUrl)),
+        recording: redactShareToken(
+          toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions),
+        ),
       },
     };
   }

@@ -16,6 +16,7 @@ import {
   PropertyType,
 } from "./property-definition.js";
 import { PublicShareToken } from "./public-facing.js";
+import { ReactionAggregateDto } from "./reaction.js";
 
 /** Stable dev seed IDs — safe for fixtures and e2e. */
 export const SEED_USER_ALICE = "00000000-0000-4000-8000-000000000001" as UserId;
@@ -548,6 +549,8 @@ export const RecordingView = ArtifactSummary.extend({
   /** First-frame JPEG when auto-thumb generation succeeded. */
   thumbnailUrl: z.string().nullable(),
   transcription: RecordingTranscription,
+  /** Artifact-level reaction aggregates (not time-coded). */
+  reactions: z.array(ReactionAggregateDto).default([]),
 });
 export type RecordingView = z.infer<typeof RecordingView>;
 
