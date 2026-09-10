@@ -71,6 +71,7 @@ function tileAttachments(dto: MessageDto): ConversationMessageView["attachments"
               recordingId: recording?.id ?? attachment.recordingId ?? undefined,
               recordingVersion: recording?.version,
               canSaveToLibrary: recording?.locationKind === "artifact",
+              thumbnailUrl: recording?.thumbnailUrl ?? null,
             }
           : {}),
       };

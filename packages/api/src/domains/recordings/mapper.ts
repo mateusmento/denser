@@ -11,6 +11,7 @@ export function toRecordingView(
   artifactRow: typeof artifact.$inferSelect,
   recordingRow: RecordingRow,
   url: string,
+  thumbnailUrl: string | null = null,
 ): RecordingView {
   return {
     ...toArtifactSummary(artifactRow),
@@ -20,5 +21,6 @@ export function toRecordingView(
     recordedAt: toIso(recordingRow.recordedAt),
     recordedBy: recordingRow.recordedBy,
     url,
+    thumbnailUrl,
   };
 }

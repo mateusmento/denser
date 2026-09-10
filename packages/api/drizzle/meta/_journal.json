@@ -148,6 +148,13 @@
       "when": 1789500000000,
       "tag": "0020_recording_ref_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1789600000000,
+      "tag": "0021_recording_thumbnail",
+      "breakpoints": true
     }
   ]
 }

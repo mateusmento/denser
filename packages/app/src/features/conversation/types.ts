@@ -41,6 +41,8 @@ export type ConversationAttachmentView = {
   recordingVersion?: number;
   /** Hosted on conversation/document — eligible for Save to Library. */
   canSaveToLibrary?: boolean;
+  /** Auto first-frame JPEG when generation succeeded. */
+  thumbnailUrl?: string | null;
   /** Collapsed social badges (0 until F30/F31). */
   reactionCount?: number;
   commentCount?: number;
@@ -268,6 +270,8 @@ export type ConversationFileRowView = {
   /** recording-ref cell — stub open until E28 player. */
   isRecording?: boolean;
   recordingId?: string;
+  /** Auto first-frame JPEG when generation succeeded. */
+  thumbnailUrl?: string | null;
 };
 
 export type ConversationFilesPaneView = {

@@ -9,6 +9,8 @@ export const recording = pgTable("recording", {
     .$type<ArtifactId>()
     .references(() => artifact.id, { onDelete: "cascade" }),
   storageKey: text("storage_key").notNull(),
+  /** JPEG first-frame thumb object key; null until generate succeeds. */
+  thumbnailStorageKey: text("thumbnail_storage_key"),
   mimeType: text("mime_type").notNull(),
   originalFilename: text("original_filename").notNull(),
   byteSize: integer("byte_size").notNull(),

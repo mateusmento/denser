@@ -527,6 +527,8 @@ export const RecordingView = ArtifactSummary.extend({
   recordedAt: z.string().datetime(),
   recordedBy: UserId,
   url: z.string(),
+  /** First-frame JPEG when auto-thumb generation succeeded. */
+  thumbnailUrl: z.string().nullable(),
 });
 export type RecordingView = z.infer<typeof RecordingView>;
 

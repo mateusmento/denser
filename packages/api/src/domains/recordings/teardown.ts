@@ -46,12 +46,21 @@ export async function eraseRecordingArtifact(artifactId: ArtifactId): Promise<bo
   if (!recordingRow) return false;
 
   const storageKey = recordingRow.storageKey;
+  const thumbnailStorageKey = recordingRow.thumbnailStorageKey;
   await artifactRepository.deleteArtifactById(artifactId);
 
+  const blobStore = getPort("blobStore");
   try {
-    await getPort("blobStore").deleteObject(storageKey);
+    await blobStore.deleteObject(storageKey);
   } catch {
     // Best-effort; orphan sweep can reclaim later.
+  }
+  if (thumbnailStorageKey) {
+    try {
+      await blobStore.deleteObject(thumbnailStorageKey);
+    } catch {
+      // Best-effort.
+    }
   }
   return true;
 }

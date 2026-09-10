@@ -31,6 +31,7 @@ const recordingContent: PublicShareContentView = {
       recordedAt: "2026-09-09T12:00:00.000Z",
       recordedBy: "00000000-0000-4000-8000-000000000010",
       url: "https://example.com/recording.webm",
+      thumbnailUrl: "https://picsum.photos/seed/denser-share-rec/640/360",
     },
   } as PublicShareResolveResponse,
 };

@@ -17,7 +17,7 @@ import type { AttachRowStore } from "./types.js";
 export async function orphanSweep(storageKeys: readonly string[]): Promise<void> {
   if (storageKeys.length === 0) return;
 
-  const [attachmentRows, recordingRows] = await Promise.all([
+  const [attachmentRows, recordingRows, thumbnailRows] = await Promise.all([
     db
       .select({ storageKey: attachment.storageKey })
       .from(attachment)
@@ -26,12 +26,19 @@ export async function orphanSweep(storageKeys: readonly string[]): Promise<void>
       .select({ storageKey: recording.storageKey })
       .from(recording)
       .where(inArray(recording.storageKey, storageKeys)),
+    db
+      .select({ storageKey: recording.thumbnailStorageKey })
+      .from(recording)
+      .where(inArray(recording.thumbnailStorageKey, storageKeys)),
   ]);
 
-  const known = new Set([
-    ...attachmentRows.map((r) => r.storageKey),
-    ...recordingRows.map((r) => r.storageKey),
-  ]);
+  const known = new Set(
+    [
+      ...attachmentRows.map((r) => r.storageKey),
+      ...recordingRows.map((r) => r.storageKey),
+      ...thumbnailRows.map((r) => r.storageKey),
+    ].filter((key): key is string => key != null),
+  );
   const orphans = storageKeys.filter((key) => !known.has(key));
 
   for (const key of orphans) {

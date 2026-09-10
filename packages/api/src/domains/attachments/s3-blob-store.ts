@@ -5,6 +5,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
   type CompletedPart,
@@ -175,6 +176,17 @@ export class S3BlobStore implements BlobStore {
       throw new Error(`Empty object body for ${storageKey}`);
     }
     return new Uint8Array(await response.Body.transformToByteArray());
+  }
+
+  async putObject(storageKey: string, body: Uint8Array, contentType: string): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
   }
 
   async deleteObject(storageKey: string): Promise<void> {

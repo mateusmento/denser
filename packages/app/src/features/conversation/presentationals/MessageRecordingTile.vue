@@ -8,10 +8,12 @@ withDefaults(
     name: string;
     mimeType: string;
     url: string;
+    thumbnailUrl?: string | null;
     reactionCount?: number;
     commentCount?: number;
   }>(),
   {
+    thumbnailUrl: null,
     reactionCount: 0,
     commentCount: 0,
   },
@@ -30,7 +32,12 @@ const emit = defineEmits<{
       :aria-label="`Watch recording ${name}`"
       @click="emit('open')"
     >
-      <ConversationFileTileMedia :name="name" :mime-type="mimeType" :url="url" />
+      <ConversationFileTileMedia
+        :name="name"
+        :mime-type="mimeType"
+        :url="url"
+        :thumbnail-url="thumbnailUrl"
+      />
       <span
         class="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/65 to-transparent px-2 pb-5 pt-1.5 text-[11px] font-medium text-white"
       >
