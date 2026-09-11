@@ -2,9 +2,10 @@ import { toReadonlyRef, type ReadonlyRefOrGetter } from "@/lib/vue";
 import { apiClient } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import type { ArtifactId, ClientId, CommentDto } from "@denser/contracts";
+import { formatMediaTime } from "@/modules/media";
 import { paragraphDoc } from "@/modules/rich-text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import type { RecordingCommentsPanelView } from "../types";
 
 function toItem(comment: CommentDto) {
@@ -13,14 +14,21 @@ function toItem(comment: CommentDto) {
     authorName: comment.author.name,
     displayContent: comment.displayContent,
     createdAt: comment.createdAt,
+    timeOffsetMs: comment.timeOffsetMs,
   };
 }
 
 export function useRecordingCommentsSync(
   recordingId: ReadonlyRefOrGetter<ArtifactId | null | undefined>,
+  options: {
+    /** Current player time in seconds (for stamp-at-playhead). */
+    playheadSeconds?: ReadonlyRefOrGetter<number>;
+  } = {},
 ) {
   const id = toReadonlyRef(recordingId);
+  const playheadSeconds = toReadonlyRef(options.playheadSeconds ?? (() => 0));
   const draft = ref("");
+  const stampAtPlayhead = ref(true);
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -38,14 +46,15 @@ export function useRecordingCommentsSync(
   });
 
   const postMutation = useMutation({
-    mutationFn: async (text: string) => {
+    mutationFn: async (input: { text: string; timeOffsetMs?: number }) => {
       const value = id.value;
       if (!value) throw new Error("missing recording id");
       const { comment } = await apiClient.postComment({
         parentKind: "recording",
         parentId: value,
-        body: paragraphDoc(text.trim()),
+        body: paragraphDoc(input.text.trim()),
         clientId: crypto.randomUUID() as ClientId,
+        ...(input.timeOffsetMs != null ? { timeOffsetMs: input.timeOffsetMs } : {}),
       });
       return comment;
     },
@@ -63,6 +72,8 @@ export function useRecordingCommentsSync(
       canCompose: true,
       canPost: trimmed.length > 0 && !postMutation.isPending.value,
       posting: postMutation.isPending.value,
+      stampAtPlayhead: stampAtPlayhead.value,
+      playheadLabel: formatMediaTime(playheadSeconds.value),
     };
 
     if (!id.value) {
@@ -93,12 +104,16 @@ export function useRecordingCommentsSync(
   function post() {
     const text = draft.value.trim();
     if (!text || postMutation.isPending.value) return;
-    postMutation.mutate(text);
+    const timeOffsetMs = stampAtPlayhead.value
+      ? Math.max(0, Math.round(playheadSeconds.value * 1000))
+      : undefined;
+    postMutation.mutate({ text, ...(timeOffsetMs != null ? { timeOffsetMs } : {}) });
   }
 
   return {
     view,
     draft,
+    stampAtPlayhead: stampAtPlayhead as Ref<boolean>,
     post,
     reload: () => query.refetch(),
   };

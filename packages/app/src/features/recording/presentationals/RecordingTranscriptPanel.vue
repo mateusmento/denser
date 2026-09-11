@@ -1,14 +1,22 @@
 <script setup lang="ts">
-import { Button, Skeleton } from "@denser/design-system";
+import { Button, Skeleton, cn } from "@denser/design-system";
 import type { RecordingTranscriptPanelView } from "../types";
 
-defineProps<{
-  view: RecordingTranscriptPanelView;
-}>();
+const props = withDefaults(
+  defineProps<{
+    view: RecordingTranscriptPanelView;
+    /** Index of the cue matching the current playhead; highlight when ready. */
+    activeSegmentIndex?: number | null;
+  }>(),
+  {
+    activeSegmentIndex: null,
+  },
+);
 
 const emit = defineEmits<{
   request: [];
   retry: [];
+  seek: [seconds: number];
 }>();
 
 function formatCueTime(seconds: number): string {
@@ -16,6 +24,10 @@ function formatCueTime(seconds: number): string {
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
   return `${minutes}:${String(secs).padStart(2, "0")}`;
+}
+
+function onCueClick(start: number) {
+  emit("seek", start);
 }
 </script>
 
@@ -85,7 +97,7 @@ function formatCueTime(seconds: number): string {
 
     <ul
       v-else
-      class="min-h-0 max-h-64 space-y-2 overflow-y-auto"
+      class="min-h-0 max-h-64 space-y-1 overflow-y-auto"
       data-slot="recording-transcript-list"
     >
       <li v-if="view.segments.length === 0" class="text-sm text-muted-foreground">
@@ -94,12 +106,24 @@ function formatCueTime(seconds: number): string {
       <li
         v-for="(segment, index) in view.segments"
         :key="`${segment.start}-${segment.end}-${index}`"
-        class="text-sm"
         data-slot="recording-transcript-segment"
       >
-        <span class="text-muted-foreground tabular-nums">{{ formatCueTime(segment.start) }}</span>
-        <span class="text-muted-foreground"> — </span>
-        <span class="whitespace-pre-wrap">{{ segment.text }}</span>
+        <button
+          type="button"
+          class="w-full rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          :class="
+            cn(
+              props.activeSegmentIndex === index && 'bg-muted font-medium',
+            )
+          "
+          :aria-current="props.activeSegmentIndex === index ? 'true' : undefined"
+          :aria-label="`Seek to ${formatCueTime(segment.start)}`"
+          @click="onCueClick(segment.start)"
+        >
+          <span class="text-muted-foreground tabular-nums">{{ formatCueTime(segment.start) }}</span>
+          <span class="text-muted-foreground"> — </span>
+          <span class="whitespace-pre-wrap">{{ segment.text }}</span>
+        </button>
       </li>
     </ul>
   </div>

@@ -7,7 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@denser/design-system";
-import { computed } from "vue";
+import type { VideoPlayerHandle, VideoPlayerMarker } from "@/modules/media";
+import { computed, ref } from "vue";
 import type { RecordingReactionView, RecordingWatchSurfaceView } from "../types";
 import RecordingReactions from "./RecordingReactions.vue";
 import RecordingViewShell from "./RecordingViewShell.vue";
@@ -18,19 +19,28 @@ const props = withDefaults(
   defineProps<{
     view: RecordingWatchSurfaceView;
     canReact?: boolean;
+    markers?: readonly VideoPlayerMarker[];
   }>(),
-  { canReact: true },
+  { canReact: true, markers: () => [] },
 );
 
 const emit = defineEmits<{
   retry: [];
   react: [emoji: string];
+  timeupdate: [seconds: number];
 }>();
+
+const shellRef = ref<VideoPlayerHandle | null>(null);
 
 const headline = computed(() => props.view.title ?? "Recording");
 const reactions = computed(
   (): readonly RecordingReactionView[] => props.view.reactions ?? [],
 );
+
+defineExpose({
+  seekTo: (seconds: number) => shellRef.value?.seekTo(seconds),
+  getCurrentTime: () => shellRef.value?.getCurrentTime() ?? 0,
+});
 </script>
 
 <template>
@@ -63,8 +73,11 @@ const reactions = computed(
 
       <RecordingViewShell
         v-else-if="view.state === 'ready' && view.url"
+        ref="shellRef"
         :src="view.url"
         :label="headline"
+        :markers="markers"
+        @timeupdate="emit('timeupdate', $event)"
       >
         <template #reactions>
           <RecordingReactions

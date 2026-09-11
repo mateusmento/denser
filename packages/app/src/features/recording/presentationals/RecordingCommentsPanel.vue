@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Button, Skeleton, Textarea } from "@denser/design-system";
+import { formatMediaTime } from "@/modules/media";
 import type { RecordingCommentsPanelView } from "../types";
 
 const draft = defineModel<string>("draft", { required: true });
+const stampAtPlayhead = defineModel<boolean>("stampAtPlayhead", { default: true });
 
 defineProps<{
   view: RecordingCommentsPanelView;
@@ -11,7 +13,12 @@ defineProps<{
 const emit = defineEmits<{
   post: [];
   retry: [];
+  seek: [seconds: number];
 }>();
+
+function formatOffset(ms: number): string {
+  return formatMediaTime(ms / 1000);
+}
 </script>
 
 <template>
@@ -46,7 +53,18 @@ const emit = defineEmits<{
         class="space-y-0.5"
         data-slot="recording-comment-item"
       >
-        <p class="text-xs font-medium text-muted-foreground">{{ comment.authorName }}</p>
+        <div class="flex flex-wrap items-baseline gap-2">
+          <p class="text-xs font-medium text-muted-foreground">{{ comment.authorName }}</p>
+          <button
+            v-if="comment.timeOffsetMs != null"
+            type="button"
+            class="text-xs tabular-nums text-sky-600 underline-offset-2 hover:underline"
+            :aria-label="`Seek to ${formatOffset(comment.timeOffsetMs)}`"
+            @click="emit('seek', comment.timeOffsetMs / 1000)"
+          >
+            {{ formatOffset(comment.timeOffsetMs) }}
+          </button>
+        </div>
         <p class="text-sm whitespace-pre-wrap">{{ comment.displayContent }}</p>
       </li>
     </ul>
@@ -64,6 +82,20 @@ const emit = defineEmits<{
         :disabled="view.posting"
         class="min-h-20 resize-none"
       />
+      <label class="flex items-center gap-2 text-xs text-muted-foreground">
+        <input
+          v-model="stampAtPlayhead"
+          type="checkbox"
+          class="size-3.5 accent-primary"
+          :disabled="view.posting"
+        />
+        <span>
+          Stamp at playhead
+          <template v-if="stampAtPlayhead && view.playheadLabel">
+            ({{ view.playheadLabel }})
+          </template>
+        </span>
+      </label>
       <Button
         type="submit"
         size="sm"

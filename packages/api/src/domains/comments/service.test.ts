@@ -49,6 +49,21 @@ test("postComment creates a comment for recording parent", async () => {
   assert.equal(result.comment.displayContent, "Looks good");
   assert.equal(result.comment.authorId, ALICE);
   assert.equal(result.comment.author.name, "Alice");
+  assert.equal(result.comment.timeOffsetMs, null);
+});
+
+test("postComment stamps timeOffsetMs when provided", async () => {
+  const h = makeHarness();
+  const result = await h.service.postComment(ALICE, {
+    parentKind: "recording",
+    parentId: RECORDING,
+    body: tipTap("At this moment"),
+    clientId: CLIENT_A,
+    timeOffsetMs: 12_500,
+  });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.comment.timeOffsetMs, 12_500);
 });
 
 test("postComment rejects empty body", async () => {

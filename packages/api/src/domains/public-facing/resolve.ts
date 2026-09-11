@@ -80,7 +80,9 @@ export async function resolvePublicShareToken(
 
   if (artifactRow.kind === "recording") {
     const { findRecordingByArtifactId } = await import("../recordings/repository.js");
-    const { toRecordingView } = await import("../recordings/mapper.js");
+    const { toPublicRecordingTranscription, toRecordingView } = await import(
+      "../recordings/mapper.js"
+    );
     const { recordingReactionService } = await import("../reactions/routes.js");
     const { getPort } = await import("../../ports/container.js");
     const recordingRow = await findRecordingByArtifactId(artifactRow.id);
@@ -101,9 +103,13 @@ export async function resolvePublicShareToken(
       ok: true,
       payload: {
         kind: "recording",
-        recording: redactShareToken(
-          toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions),
-        ),
+        recording: redactShareToken({
+          ...toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions),
+          transcription: toPublicRecordingTranscription(
+            recordingRow.transcriptionStatus,
+            recordingRow.transcriptionSegments,
+          ),
+        }),
       },
     };
   }

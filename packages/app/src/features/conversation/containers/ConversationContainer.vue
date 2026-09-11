@@ -29,6 +29,8 @@ import { ApiError } from "@denser/api-client";
 import { useRecordingCommentsSync } from "@/features/recording/composables/useRecordingCommentsSync";
 import { useRecordingSync } from "@/features/recording/composables/useRecordingSync";
 import { useRecordingTranscriptionSync } from "@/features/recording/composables/useRecordingTranscriptionSync";
+import { findActiveTranscriptSegmentIndex } from "@/features/recording/lib/active-transcript-segment";
+import { commentsToVideoPlayerMarkers } from "@/features/recording/lib/comments-to-markers";
 import RecordingCommentsPanel from "@/features/recording/presentationals/RecordingCommentsPanel.vue";
 import RecordingTranscriptPanel from "@/features/recording/presentationals/RecordingTranscriptPanel.vue";
 import RecordingWatchDialog from "@/features/recording/presentationals/RecordingWatchDialog.vue";
@@ -69,20 +71,36 @@ const recordingWatchOpen = computed({
   },
 });
 const recordingWatch = useRecordingSync(watchingRecordingId);
+const recordingDialogRef = ref<{ seekTo: (seconds: number) => void } | null>(null);
+const recordingPlayheadSeconds = ref(0);
+const { user, isAuthenticated } = useAuthSession();
 const canRequestRecordingTranscript = computed(
-  () => recordingWatch.view.value.state === "ready",
+  () => isAuthenticated.value && recordingWatch.view.value.state === "ready",
 );
 const {
   view: recordingCommentsView,
   draft: recordingCommentsDraft,
+  stampAtPlayhead: recordingStampAtPlayhead,
   post: postRecordingComment,
   reload: reloadRecordingComments,
-} = useRecordingCommentsSync(watchingRecordingId);
+} = useRecordingCommentsSync(watchingRecordingId, {
+  playheadSeconds: recordingPlayheadSeconds,
+});
 const {
   view: recordingTranscriptView,
   request: requestRecordingTranscript,
   reload: reloadRecordingTranscript,
 } = useRecordingTranscriptionSync(watchingRecordingId, canRequestRecordingTranscript);
+
+const recordingMarkers = computed(() =>
+  commentsToVideoPlayerMarkers(recordingCommentsView.value.comments),
+);
+const recordingActiveSegmentIndex = computed(() =>
+  findActiveTranscriptSegmentIndex(
+    recordingTranscriptView.value.segments,
+    recordingPlayheadSeconds.value,
+  ),
+);
 
 function openRecording(recordingId: string) {
   watchingRecordingId.value = recordingId as ArtifactId;
@@ -98,6 +116,14 @@ function onRecordingTranscriptRetry() {
     return;
   }
   reloadRecordingTranscript();
+}
+
+function onRecordingSeek(seconds: number) {
+  recordingDialogRef.value?.seekTo(seconds);
+}
+
+function onRecordingTimeupdate(seconds: number) {
+  recordingPlayheadSeconds.value = seconds;
 }
 
 
@@ -135,7 +161,6 @@ const scheduledSync = useScheduledMessagesSync(conversationId);
 const workspaceOutbox = useWorkspaceOutboxSync(
   computed(() => workspaceMembersQuery.data.value?.rootSpaceId ?? null),
 );
-const { user } = useAuthSession();
 
 const conversationDraftRows = computed(() =>
   workspaceOutbox.drafts.value.filter((draft) => draft.conversationId === conversationId.value),
@@ -1131,24 +1156,31 @@ async function onThreadJumpToLatest() {
   />
 
   <RecordingWatchDialog
+    ref="recordingDialogRef"
     v-model:open="recordingWatchOpen"
     :view="recordingWatch.view.value"
+    :markers="recordingMarkers"
     @retry="recordingWatch.reload()"
     @react="onRecordingReact"
+    @timeupdate="onRecordingTimeupdate"
   >
     <template v-if="recordingWatch.view.value.state === 'ready'" #comments>
       <RecordingCommentsPanel
         v-model:draft="recordingCommentsDraft"
+        v-model:stamp-at-playhead="recordingStampAtPlayhead"
         :view="recordingCommentsView"
         @post="postRecordingComment()"
         @retry="reloadRecordingComments()"
+        @seek="onRecordingSeek"
       />
     </template>
     <template v-if="recordingWatch.view.value.state === 'ready'" #transcription>
       <RecordingTranscriptPanel
         :view="recordingTranscriptView"
+        :active-segment-index="recordingActiveSegmentIndex"
         @request="requestRecordingTranscript()"
         @retry="onRecordingTranscriptRetry()"
+        @seek="onRecordingSeek"
       />
     </template>
   </RecordingWatchDialog>

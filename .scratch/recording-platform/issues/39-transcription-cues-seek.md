@@ -4,7 +4,7 @@
 **Chunk:** G1 UI  
 **Layer:** app  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 26 · 37 · 38  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -27,9 +27,10 @@ _N/A_
 
 ## App (frontend)
 
-- [ ] Cue click seeks
-- [ ] Active cue highlight
-- [ ] Storybook
+- [x] Cue click seeks
+- [x] Active cue highlight
+- [x] Storybook
+
 ## PR
 
 - [ ] Branch + PR when started

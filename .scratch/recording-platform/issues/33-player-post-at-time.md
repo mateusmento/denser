@@ -4,7 +4,7 @@
 **Chunk:** F1 time-coded  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 32  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,12 +23,15 @@ Create reaction/comment stamped with player currentTime; marker appears; seek on
 
 ## API (backend)
 
-- [ ] Accept timeOffset on create
+- [x] Accept timeOffset on create (comments: `timeOffsetMs`)
 
 ## App (frontend)
 
-- [ ] React/comment at playhead
-- [ ] Markers update
+- [x] Comment at playhead (stamp toggle + markers on scrubber)
+- [x] Markers update; click marker / timed comment seeks
+
+**Note:** Recording reactions stay artifact-level aggregates (issue 31). Timed reactions need a separate schema — deferred.
+
 ## PR
 
 - [ ] Branch + PR when started

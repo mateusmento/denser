@@ -46,6 +46,7 @@ export function createInMemoryCommentRepository() {
         authorId: input.authorId,
         body: input.body,
         clientId: input.clientId,
+        timeOffsetMs: input.timeOffsetMs ?? null,
         createdAt: new Date(),
         editedAt: null,
         deletedAt: null,

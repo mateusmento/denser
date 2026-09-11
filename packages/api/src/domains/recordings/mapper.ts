@@ -35,6 +35,20 @@ export function toRecordingTranscription(
   };
 }
 
+/**
+ * Anonymous public share: expose cues only when transcription is ready.
+ * Pending / failed / none keep status for chrome but no segments.
+ */
+export function toPublicRecordingTranscription(
+  status: TranscriptionStatus,
+  segments: unknown,
+): RecordingTranscription {
+  if (status !== "ready") {
+    return { status, segments: [] };
+  }
+  return toRecordingTranscription(status, segments);
+}
+
 export function toRecordingView(
   artifactRow: typeof artifact.$inferSelect,
   recordingRow: RecordingRow,

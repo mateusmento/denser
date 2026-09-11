@@ -19,6 +19,10 @@ const props = withDefaults(
   },
 );
 
+const emit = defineEmits<{
+  timeupdate: [seconds: number];
+}>();
+
 const rootRef = ref<HTMLElement | null>(null);
 const videoRef = ref<HTMLVideoElement | null>(null);
 const playing = ref(false);
@@ -50,13 +54,19 @@ watch(
     playing.value = false;
     currentTime.value = 0;
     duration.value = 0;
+    emit("timeupdate", 0);
   },
 );
+
+function publishTime(seconds: number) {
+  currentTime.value = seconds;
+  emit("timeupdate", seconds);
+}
 
 function syncFromVideo() {
   const video = videoRef.value;
   if (!video || seeking.value) return;
-  currentTime.value = video.currentTime;
+  publishTime(video.currentTime);
   if (Number.isFinite(video.duration)) duration.value = video.duration;
 }
 
@@ -76,7 +86,7 @@ function onLoadedMetadata() {
   const video = videoRef.value;
   if (!video) return;
   duration.value = Number.isFinite(video.duration) ? video.duration : 0;
-  currentTime.value = video.currentTime;
+  publishTime(video.currentTime);
 }
 
 function onPlay() {
@@ -96,7 +106,7 @@ function seekTo(seconds: number) {
   if (!video || !Number.isFinite(duration.value)) return;
   const next = Math.min(Math.max(seconds, 0), duration.value || 0);
   video.currentTime = next;
-  currentTime.value = next;
+  publishTime(next);
 }
 
 function onSeekInput(event: Event) {
@@ -105,7 +115,7 @@ function onSeekInput(event: Event) {
   const next = Number(target.value);
   if (!video || !Number.isFinite(next)) return;
   seeking.value = true;
-  currentTime.value = next;
+  publishTime(next);
   video.currentTime = next;
 }
 
@@ -158,6 +168,11 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 useEventListener(rootRef, "keydown", onKeydown);
+
+defineExpose({
+  seekTo,
+  getCurrentTime: () => currentTime.value,
+});
 </script>
 
 <template>

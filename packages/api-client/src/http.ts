@@ -584,6 +584,7 @@ export class ApiClient {
     parentId: ArtifactId;
     body: unknown;
     clientId: ClientId;
+    timeOffsetMs?: number;
   }): Promise<PostCommentResponse> {
     const payload = PostCommentInput.parse(input);
     const res = await this.request("/api/comments", {

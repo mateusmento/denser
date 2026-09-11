@@ -17,6 +17,7 @@ function toRow(row: typeof comment.$inferSelect): CommentRow {
     authorId: row.authorId,
     body: row.body,
     clientId: row.clientId,
+    timeOffsetMs: row.timeOffsetMs ?? null,
     createdAt: row.createdAt,
     editedAt: row.editedAt,
     deletedAt: row.deletedAt,
@@ -59,6 +60,7 @@ async function insertComment(input: {
   authorId: UserId;
   body: unknown;
   clientId: ClientId;
+  timeOffsetMs?: number | null;
 }): Promise<CommentRow> {
   const [row] = await db
     .insert(comment)
@@ -68,6 +70,7 @@ async function insertComment(input: {
       authorId: input.authorId,
       body: input.body,
       clientId: input.clientId,
+      timeOffsetMs: input.timeOffsetMs ?? null,
     })
     .returning();
   if (!row) throw new Error("comment insert returned no row");

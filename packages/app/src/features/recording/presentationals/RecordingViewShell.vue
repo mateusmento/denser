@@ -1,14 +1,40 @@
 <script setup lang="ts">
 import { Skeleton } from "@denser/design-system";
-import { VideoPlayer } from "@/modules/media";
+import { VideoPlayer, type VideoPlayerHandle, type VideoPlayerMarker } from "@/modules/media";
+import { ref } from "vue";
 
-defineProps<{
-  /** Media URL when ready; omit while loading/error chrome is shown by the parent. */
-  src?: string | null;
-  label?: string;
-  /** Show player skeleton instead of the video region. */
-  playerLoading?: boolean;
+withDefaults(
+  defineProps<{
+    /** Media URL when ready; omit while loading/error chrome is shown by the parent. */
+    src?: string | null;
+    label?: string;
+    /** Show player skeleton instead of the video region. */
+    playerLoading?: boolean;
+    markers?: readonly VideoPlayerMarker[];
+  }>(),
+  {
+    markers: () => [],
+  },
+);
+
+const emit = defineEmits<{
+  timeupdate: [seconds: number];
 }>();
+
+const playerRef = ref<VideoPlayerHandle | null>(null);
+
+function seekTo(seconds: number) {
+  playerRef.value?.seekTo(seconds);
+}
+
+function getCurrentTime() {
+  return playerRef.value?.getCurrentTime() ?? 0;
+}
+
+defineExpose({
+  seekTo,
+  getCurrentTime,
+});
 </script>
 
 <template>
@@ -30,7 +56,14 @@ defineProps<{
 
     <div class="min-w-0 shrink-0" data-slot="recording-view-shell-player">
       <Skeleton v-if="playerLoading" class="aspect-video w-full rounded-xl" />
-      <VideoPlayer v-else-if="src" :src="src" :label="label ?? 'Recording'" />
+      <VideoPlayer
+        v-else-if="src"
+        ref="playerRef"
+        :src="src"
+        :label="label ?? 'Recording'"
+        :markers="markers"
+        @timeupdate="emit('timeupdate', $event)"
+      />
       <slot v-else name="player-fallback" />
     </div>
 

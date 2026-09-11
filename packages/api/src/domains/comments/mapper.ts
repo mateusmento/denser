@@ -12,6 +12,7 @@ export function toCommentDto(row: CommentRow, author: CommentAuthorDto): Comment
     body: row.body,
     displayContent: textContent(row.body),
     clientId: row.clientId,
+    timeOffsetMs: row.timeOffsetMs,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,

@@ -19,6 +19,8 @@ export type RecordingCommentItemView = {
   authorName: string;
   displayContent: string;
   createdAt: string;
+  /** Milliseconds from media start when posted at playhead. */
+  timeOffsetMs: number | null;
 };
 
 export type RecordingCommentsPanelView = {
@@ -29,6 +31,10 @@ export type RecordingCommentsPanelView = {
   canCompose: boolean;
   canPost: boolean;
   posting: boolean;
+  /** Stamp the next comment with the current playhead when true. */
+  stampAtPlayhead: boolean;
+  /** Formatted playhead label when stamping (e.g. "1:23"). */
+  playheadLabel?: string;
   errorMessage?: string;
   /** Present when compose is gated behind auth. */
   signInHref?: string;

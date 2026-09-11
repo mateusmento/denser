@@ -14,6 +14,7 @@ export type CommentRow = {
   authorId: UserId;
   body: unknown;
   clientId: ClientId | null;
+  timeOffsetMs: number | null;
   createdAt: Date;
   editedAt: Date | null;
   deletedAt: Date | null;
@@ -36,6 +37,7 @@ export type CommentRepository = {
     authorId: UserId;
     body: unknown;
     clientId: ClientId;
+    timeOffsetMs?: number | null;
   }): Promise<CommentRow>;
   findByClientId(
     parentKind: CommentParentKind,

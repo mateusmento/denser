@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button, Skeleton } from "@denser/design-system";
 import { VideoPlayer } from "@/modules/media";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { PublicShareContentView, PublicShareSurfaceView } from "../types";
 
 const props = defineProps<{
@@ -14,6 +14,12 @@ const props = defineProps<{
 const emit = defineEmits<{
   retry: [];
 }>();
+
+const playerRef = ref<{ seekTo: (seconds: number) => void } | null>(null);
+
+defineExpose({
+  seekTo: (seconds: number) => playerRef.value?.seekTo(seconds),
+});
 
 const headline = computed(() => {
   const payload = props.content?.payload;
@@ -96,7 +102,11 @@ const recordingReactions = computed(() => {
         </div>
 
         <template v-if="content.payload.kind === 'recording'">
-          <VideoPlayer :src="content.payload.recording.url" :label="headline" />
+          <VideoPlayer
+            ref="playerRef"
+            :src="content.payload.recording.url"
+            :label="headline"
+          />
 
           <div class="flex flex-col gap-3" data-slot="public-share-recording-social">
             <div
@@ -112,6 +122,10 @@ const recordingReactions = computed(() => {
               >
                 {{ reaction.emoji }} {{ reaction.count }}
               </span>
+            </div>
+
+            <div v-if="$slots.transcription" data-slot="public-share-transcription">
+              <slot name="transcription" />
             </div>
 
             <div

@@ -35,6 +35,8 @@ const readyView: RecordingTranscriptPanelView = {
   requesting: false,
 };
 
+const readyActiveView = readyView;
+
 const failedView: RecordingTranscriptPanelView = {
   state: "failed",
   segments: [],
@@ -66,7 +68,17 @@ const gatedView: RecordingTranscriptPanelView = {
 
   <Story as-child name="Ready">
     <div class="w-80">
-      <RecordingTranscriptPanel :view="readyView" />
+      <RecordingTranscriptPanel :view="readyView" @seek="() => undefined" />
+    </div>
+  </Story>
+
+  <Story as-child name="ReadyActiveCue">
+    <div class="w-80">
+      <RecordingTranscriptPanel
+        :view="readyActiveView"
+        :active-segment-index="1"
+        @seek="() => undefined"
+      />
     </div>
   </Story>
 

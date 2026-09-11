@@ -117,3 +117,15 @@ _Avoid_: Equating with workspace presence
 **Workspace presence**:
 Who is currently online within a private root space (workspace).
 _Avoid_: Equating with conversation presence; treating presence as membership
+
+**Recording**:
+An artifact whose media blob is first-class capture output (not a plain file attachment). Owns transcription cues when requested.
+_Avoid_: Treating uploaded video files as Recordings; equating with LiveKit meeting egress
+
+**Transcription**:
+On-demand timed speech cues (`start` / `end` / `text`) bound to a Recording — raw ASR output, not polished notes.
+_Avoid_: Meeting notes; summary; live LiveKit captions as the same object
+
+**Recording rewrite**:
+LLM polish over a Recording’s transcription (cleaner prose, meeting notes, summaries). Separate capability from raw transcription.
+_Avoid_: Calling rewrite “transcription”; baking rewrite into the ASR step

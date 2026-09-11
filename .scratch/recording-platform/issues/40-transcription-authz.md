@@ -4,7 +4,7 @@
 **Chunk:** G1 UI  
 **Layer:** full  
 **Domain:** [VIDEO-RECORDING.md](../../../docs/VIDEO-RECORDING.md)  
-**Status:** open  
+**Status:** resolved  
 **Blocked by:** 36  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -23,12 +23,14 @@ Only who can open the Recording may request or view transcript; anonymous public
 
 ## API (backend)
 
-- [ ] Enforce open for enqueue
-- [ ] Public: view ready transcript only if product allows read-only
+- [x] Enforce open for enqueue (session + `requireArtifactAccess`; matrix in `transcription-authz`)
+- [x] Public: view ready transcript only (`toPublicRecordingTranscription`)
 
 ## App (frontend)
 
-- [ ] Hide request when !auth or !canOpen
+- [x] Hide request when !auth or !canOpen
+- [x] Public share: read-only transcript when ready
+
 ## PR
 
 - [ ] Branch + PR when started

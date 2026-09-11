@@ -20,6 +20,8 @@ export const CommentDto = z.object({
   body: z.unknown(),
   displayContent: z.string(),
   clientId: ClientId.nullable(),
+  /** Milliseconds from media start when posted at playhead; null = untimed. */
+  timeOffsetMs: z.number().int().nonnegative().nullable(),
   createdAt: z.string(),
   editedAt: z.string().nullable(),
   deletedAt: z.string().nullable(),
@@ -39,6 +41,7 @@ export const PostCommentInput = z.object({
   parentId: ArtifactId,
   body: z.unknown(),
   clientId: ClientId,
+  timeOffsetMs: z.number().int().nonnegative().optional(),
 });
 export type PostCommentInput = z.infer<typeof PostCommentInput>;
 

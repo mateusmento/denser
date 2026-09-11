@@ -21,12 +21,14 @@ Worker consumes jobs; provider port (real or stub) writes segments; marks ready/
 
 **Must not touch:** UI; auto-enqueue on capture.
 
+**Follow-on (locked, not this ticket):** Replace stub with adapter to Rust media-intelligence (**whisper-rs**). Same service later hosts LLM rewrite — [ADR 0003](../../../docs/adr/0003-recording-media-intelligence-rust.md).
+
 ## API (backend)
 
 - [x] Port TranscriptionProvider
 - [x] Worker updates segments
 - [x] Failure path
-- [x] Stub provider for dev
+- [x] Stub provider for dev (production SoT = whisper-rs)
 
 ## App (frontend)
 

@@ -1,5 +1,5 @@
 import type { ArtifactId, ClientId, CommentId, UserId } from "@denser/contracts";
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { artifact } from "./artifact.js";
 import { user } from "./auth.js";
 
@@ -18,6 +18,8 @@ export const comment = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     body: jsonb("body").$type<unknown>().notNull(),
     clientId: uuid("client_id").$type<ClientId | null>(),
+    /** Milliseconds from media start when posted at playhead; null = untimed. */
+    timeOffsetMs: integer("time_offset_ms"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

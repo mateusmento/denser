@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ArtifactId, ArtifactLocationId, SpaceId, UserId } from "@denser/contracts";
-import { toRecordingTranscription, toRecordingView, toTranscriptionSegments } from "./mapper.js";
+import { toPublicRecordingTranscription, toRecordingTranscription, toRecordingView, toTranscriptionSegments } from "./mapper.js";
 
 const artifactRow = {
   id: "a1" as ArtifactId,
@@ -102,5 +102,25 @@ test("toRecordingView embeds ready transcription segments", () => {
   assert.deepEqual(view.transcription, {
     status: "ready",
     segments: [{ start: 1, end: 2.5, text: "cue" }],
+  });
+});
+
+test("toPublicRecordingTranscription exposes cues only when ready", () => {
+  const cues = [{ start: 0, end: 1, text: "secret pending text" }];
+  assert.deepEqual(toPublicRecordingTranscription("pending", cues), {
+    status: "pending",
+    segments: [],
+  });
+  assert.deepEqual(toPublicRecordingTranscription("failed", cues), {
+    status: "failed",
+    segments: [],
+  });
+  assert.deepEqual(toPublicRecordingTranscription("none", cues), {
+    status: "none",
+    segments: [],
+  });
+  assert.deepEqual(toPublicRecordingTranscription("ready", cues), {
+    status: "ready",
+    segments: cues,
   });
 });

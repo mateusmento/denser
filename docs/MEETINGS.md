@@ -261,6 +261,8 @@ Infra
 | **M2** | Schedule + reminders |
 | **M3** | Recording + richer notes/transcription agents |
 
+Live captions / agents inside a **Meeting** room may use LiveKit’s speech pipeline. That is **not** the Recording on-demand path: finished Recording blobs use the Rust media-intelligence service (**whisper-rs** ASR + later LLM rewrite) — [ADR 0003](./adr/0003-recording-media-intelligence-rust.md), [VIDEO-RECORDING](./VIDEO-RECORDING.md) Q15.
+
 ---
 
 ## Out of scope (initial)
@@ -277,6 +279,7 @@ Infra
 
 | Date | Change |
 | --- | --- |
+| 2026-09-10 | Clarify LiveKit STT = meeting realtime only; Recording ASR/rewrite = Rust whisper-rs service ([ADR 0003](./adr/0003-recording-media-intelligence-rust.md)). |
 | 2026-09-04 | Cross-link SCHEDULING.md / ATTACHMENTS.md for jobs and recordings. |
 | 2026-09-04 | Grill locks: LiveKit self-host, Start/End only, open\|knock, lobby popover, Meet grid + speaker + pin, end policy, opt-in notify. |
 | 2026-09-04 | Full Meetings domain doc (epicstory/epicstory2 lessons + denser room/instance + SFU). |

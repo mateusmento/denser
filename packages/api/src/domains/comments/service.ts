@@ -114,6 +114,7 @@ export function createCommentService(deps: CommentServiceDeps): CommentService {
       authorId: userId,
       body: input.body,
       clientId: input.clientId,
+      timeOffsetMs: input.timeOffsetMs ?? null,
     });
     const [dto] = await mapRows([row]);
     return { ok: true, comment: dto! };
