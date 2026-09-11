@@ -67,6 +67,7 @@ import {
   StartMeetingInput,
   StartMeetingResponse,
   EndMeetingResponse,
+  GetMeetingJoinCredentialsResponse,
   ListMeetingAttendeesResponse,
   ListCommentsQuery,
   ListCommentsResponse,
@@ -633,6 +634,13 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get meeting failed", res.status, body);
     return GetMeetingResponse.parse(body);
+  }
+
+  async getMeetingJoinCredentials(meetingId: MeetingId): Promise<GetMeetingJoinCredentialsResponse> {
+    const res = await this.request(`/api/meetings/${meetingId}/join-credentials`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get meeting join credentials failed", res.status, body);
+    return GetMeetingJoinCredentialsResponse.parse(body);
   }
 
   async endMeeting(meetingId: MeetingId): Promise<EndMeetingResponse> {

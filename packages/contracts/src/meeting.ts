@@ -144,6 +144,19 @@ export const EndMeetingResponse = z.object({
 });
 export type EndMeetingResponse = z.infer<typeof EndMeetingResponse>;
 
+export const MeetingJoinCredentials = z.object({
+  url: z.string(),
+  token: z.string(),
+  roomName: z.string(),
+});
+export type MeetingJoinCredentials = z.infer<typeof MeetingJoinCredentials>;
+
+export const GetMeetingJoinCredentialsResponse = z.object({
+  credentials: MeetingJoinCredentials,
+  meeting: MeetingView,
+});
+export type GetMeetingJoinCredentialsResponse = z.infer<typeof GetMeetingJoinCredentialsResponse>;
+
 export const MeetingAttendeeMedia = z.object({
   cameraOn: z.boolean(),
   micOn: z.boolean(),

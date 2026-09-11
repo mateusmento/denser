@@ -97,7 +97,12 @@ describe("document type properties", () => {
     });
 
     const detail = await client.getSpace(folder.id);
-    expect(detail.documentTypes.map((type) => type.key).sort()).toEqual(["doc", "issue", "spec"]);
+    expect(detail.documentTypes.map((type) => type.key).sort()).toEqual([
+      "doc",
+      "issue",
+      "notes",
+      "spec",
+    ]);
   });
 
   it("auto-assigns a home Doc type for spaceless artifacts", async () => {

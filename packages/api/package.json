@@ -24,6 +24,7 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.1",
+    "livekit-server-sdk": "^2.19.0",
     "pg-boss": "^12.31.0",
     "postgres": "^3.4.9",
     "redis": "^5.8.2",

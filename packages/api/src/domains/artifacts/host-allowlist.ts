@@ -1,7 +1,12 @@
 import type { ArtifactLocationKind } from "@denser/contracts";
 
-/** Host kinds allowed for `locationKind=artifact` (recording-platform 06). */
-export const ARTIFACT_LOCATION_HOST_KINDS = ["conversation", "document"] as const;
+/** Host kinds allowed for `locationKind=artifact` (Notes on recording/meeting_room). */
+export const ARTIFACT_LOCATION_HOST_KINDS = [
+  "conversation",
+  "document",
+  "recording",
+  "meeting_room",
+] as const;
 
 export type ArtifactLocationHostKind = (typeof ARTIFACT_LOCATION_HOST_KINDS)[number];
 

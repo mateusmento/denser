@@ -4,7 +4,7 @@
 **Chunk:** M1 media  
 **Layer:** api  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 03  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,9 +22,9 @@ Mint LiveKit access tokens for admitted participants; allocate/tear down LiveKit
 
 ## API (backend)
 
-- [ ] Port for LiveKit room + token
-- [ ] Credentials only if live + allowed
-- [ ] Tear down on EndMeeting
+- [x] Port for LiveKit room + token
+- [x] Credentials only if live + allowed
+- [x] Tear down on EndMeeting
 
 ## App (frontend)
 

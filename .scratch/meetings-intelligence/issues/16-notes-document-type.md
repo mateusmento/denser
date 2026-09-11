@@ -4,7 +4,7 @@
 **Chunk:** Notes  
 **Layer:** full  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md) · [ARTIFACT-LOCATION-AND-SHARING.md](../../../docs/ARTIFACT-LOCATION-AND-SHARING.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 10  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ Notes DocumentType; allow `locationKind=artifact` hosts **recording** and **meet
 
 ## API (backend)
 
-- [ ] Notes document type seed/definition
-- [ ] Host allowlist: recording + meeting_room
-- [ ] origin → Transcription
+- [x] Notes document type seed/definition
+- [x] Host allowlist: recording + meeting_room
+- [x] origin → Transcription
 
 ## App (frontend)
 
-- [ ] Open Notes Document from Recording when present
+- [x] Open Notes Document from Recording when present _(host allowlist enables filing; generate UI is 19)_

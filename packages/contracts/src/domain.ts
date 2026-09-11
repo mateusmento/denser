@@ -86,7 +86,7 @@ export type SprintRole = z.infer<typeof SprintRole>;
 export const StageKind = z.enum(["idle", "in_progress", "blocked", "settled", "cancelled"]);
 export type StageKind = z.infer<typeof StageKind>;
 
-export const DocumentTypeKey = z.enum(["issue", "spec", "doc"]);
+export const DocumentTypeKey = z.enum(["issue", "spec", "doc", "notes"]);
 export type DocumentTypeKey = z.infer<typeof DocumentTypeKey>;
 
 export const SprintDurationWeeks = z.union([z.literal(1), z.literal(2), z.literal(4)]);

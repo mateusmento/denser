@@ -109,6 +109,18 @@ export const DEFAULT_DOC_PROPERTIES: PropertyDefinition[] = [
   },
 ];
 
+/** Notes Document type — originTranscriptionId cites the Transcription SoT. */
+export const DEFAULT_NOTES_PROPERTIES: PropertyDefinition[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000089" as PropertyDefinitionId,
+    key: "originTranscriptionId",
+    name: "Origin transcription",
+    type: "text",
+    required: true,
+    order: 0,
+  },
+];
+
 export async function listWorkflowsForSpace(spaceId: SpaceId) {
   return db.query.workflow.findMany({
     where: eq(workflow.spaceId, spaceId),
@@ -147,35 +159,58 @@ export async function listHomeDocumentTypesForUser(userId: UserId) {
     .where(and(isNull(documentType.spaceId), eq(documentType.createdBy, userId)));
 }
 
-/** Doc-only types for folder workspaces that are not full planning projects. */
+/** Doc + Notes types for folder workspaces that are not full planning projects. */
 export async function provisionDefaultDocumentTypes(spaceId: SpaceId): Promise<void> {
   const existing = await listDocumentTypesForSpace(spaceId);
   if (existing.length > 0) return;
 
-  await db.insert(documentType).values({
-    spaceId,
-    name: "Doc",
-    key: "doc",
-    builtin: true,
-    workflowId: null,
-    properties: DEFAULT_DOC_PROPERTIES,
-  });
+  await db.insert(documentType).values([
+    {
+      spaceId,
+      name: "Doc",
+      key: "doc",
+      builtin: true,
+      workflowId: null,
+      properties: DEFAULT_DOC_PROPERTIES,
+    },
+    {
+      spaceId,
+      name: "Notes",
+      key: "notes",
+      builtin: true,
+      workflowId: null,
+      properties: DEFAULT_NOTES_PROPERTIES,
+    },
+  ]);
 }
 
-/** Home-scoped Doc type (document_type.space_id IS NULL). */
+/** Home-scoped Doc + Notes types (document_type.space_id IS NULL). */
 export async function provisionHomeDocumentTypes(userId: UserId): Promise<void> {
-  const existing = await findHomeDocumentTypeByKey(userId, "doc");
-  if (existing) return;
+  const existingDoc = await findHomeDocumentTypeByKey(userId, "doc");
+  if (!existingDoc) {
+    await db.insert(documentType).values({
+      spaceId: null,
+      createdBy: userId,
+      name: "Doc",
+      key: "doc",
+      builtin: true,
+      workflowId: null,
+      properties: DEFAULT_DOC_PROPERTIES,
+    });
+  }
 
-  await db.insert(documentType).values({
-    spaceId: null,
-    createdBy: userId,
-    name: "Doc",
-    key: "doc",
-    builtin: true,
-    workflowId: null,
-    properties: DEFAULT_DOC_PROPERTIES,
-  });
+  const existingNotes = await findHomeDocumentTypeByKey(userId, "notes");
+  if (!existingNotes) {
+    await db.insert(documentType).values({
+      spaceId: null,
+      createdBy: userId,
+      name: "Notes",
+      key: "notes",
+      builtin: true,
+      workflowId: null,
+      properties: DEFAULT_NOTES_PROPERTIES,
+    });
+  }
 }
 
 export async function updateDocumentTypeProperties(
@@ -294,6 +329,14 @@ export async function provisionProjectPlanning(spaceId: SpaceId): Promise<void> 
       builtin: true,
       workflowId: null,
       properties: DEFAULT_DOC_PROPERTIES,
+    },
+    {
+      spaceId,
+      name: "Notes",
+      key: "notes",
+      builtin: true,
+      workflowId: null,
+      properties: DEFAULT_NOTES_PROPERTIES,
     },
   ]);
 }

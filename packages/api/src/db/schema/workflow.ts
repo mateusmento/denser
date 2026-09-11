@@ -18,7 +18,7 @@ export const stageKindEnum = pgEnum("stage_kind", [
   "cancelled",
 ]);
 
-export const documentTypeKeyEnum = pgEnum("document_type_key", ["issue", "spec", "doc"]);
+export const documentTypeKeyEnum = pgEnum("document_type_key", ["issue", "spec", "doc", "notes"]);
 
 export const workflow = pgTable(
   "workflow",

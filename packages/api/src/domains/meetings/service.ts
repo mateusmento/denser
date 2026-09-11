@@ -10,6 +10,10 @@ import type {
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
+import { getPort } from "../../ports/container.js";
+import { db } from "../../db/client.js";
+import { user } from "../../db/schema/auth.js";
+import { eq } from "drizzle-orm";
 import {
   toMeetingAttendeeView,
   toMeetingRoomView,
@@ -157,6 +161,8 @@ export async function startMeeting(
   }
 
   const livekitRoomName = `meeting_${meetingRoomArtifactId}_${Date.now()}`;
+  await getPort("liveKitMeetingMedia").ensureRoom(livekitRoomName);
+
   let created;
   try {
     created = await meetingRepository.insertMeetingRow({
@@ -170,6 +176,7 @@ export async function startMeeting(
       generateNotes: input.generateNotes ?? null,
     });
   } catch {
+    await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
     const raced = await meetingRepository.findLiveMeetingForRoom(meetingRoomArtifactId);
     if (raced) {
       return { ok: false as const, reason: "already_live" as const, meeting: toMeetingView(raced) };
@@ -206,7 +213,49 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
     livekitRoomName: null,
   });
   if (!updated) return { ok: false as const, reason: "not_found" as const };
+  if (row.livekitRoomName) {
+    await getPort("liveKitMeetingMedia").deleteRoom(row.livekitRoomName);
+  }
   return { ok: true as const, meeting: toMeetingView(updated) };
+}
+
+export async function getMeetingJoinCredentials(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row || row.status !== "live" || !row.livekitRoomName) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+
+  const attendee = await meetingRepository.findAttendee(meetingId, userId);
+  const allowed =
+    isHost(loaded.room.hostUserIds, userId) ||
+    (attendee != null &&
+      attendee.leftAt == null &&
+      (attendee.admitState === "joined" || attendee.admitState === "admitted"));
+  if (!allowed) {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
+  const [userRow] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+
+  const credentials = await getPort("liveKitMeetingMedia").mintParticipantToken({
+    roomName: row.livekitRoomName,
+    identity: userId,
+    name: userRow?.name ?? "Participant",
+    meetingId: row.id,
+    meetingRoomArtifactId: row.meetingRoomArtifactId,
+  });
+
+  return {
+    ok: true as const,
+    credentials,
+    meeting: toMeetingView(row),
+  };
 }
 
 export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
@@ -250,12 +299,16 @@ export async function leaveMeeting(userId: UserId, meetingId: MeetingId) {
   if (row.status === "live") {
     const active = await meetingRepository.countActiveAttendees(meetingId);
     if (active === 0) {
+      const roomName = row.livekitRoomName;
       const ended = await meetingRepository.updateMeetingStatus(meetingId, {
         status: "ended",
         endedAt: new Date(),
         livekitRoomName: null,
       });
       if (ended) {
+        if (roomName) {
+          await getPort("liveKitMeetingMedia").deleteRoom(roomName);
+        }
         return { ok: true as const, meeting: toMeetingView(ended) };
       }
     }

@@ -11,6 +11,7 @@ import {
   createMeetingRoom,
   endMeeting,
   getMeeting,
+  getMeetingJoinCredentials,
   getMeetingRoom,
   joinMeeting,
   leaveMeeting,
@@ -94,6 +95,16 @@ export const meetingRoutes = new Hono<{ Variables: Variables }>()
     const result = await getMeeting(userId, meetingId);
     if (!result.ok) return c.json({ error: "Meeting not found" }, 404);
     return c.json({ meeting: result.meeting });
+  })
+  .get("/meetings/:meetingId/join-credentials", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const meetingId = c.req.param("meetingId") as MeetingId;
+    const result = await getMeetingJoinCredentials(userId, meetingId);
+    if (!result.ok && result.reason === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    if (!result.ok) return c.json({ error: "Meeting not found" }, 404);
+    return c.json({ credentials: result.credentials, meeting: result.meeting });
   })
   .post("/meetings/:meetingId/end", async (c) => {
     const userId = c.get("user").id as UserId;

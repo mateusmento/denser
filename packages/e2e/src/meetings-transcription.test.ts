@@ -46,6 +46,11 @@ describe("meetings + transcription (testcontainers)", () => {
 
     await expect(client.startMeeting(meetingRoom.id)).rejects.toMatchObject({ status: 409 });
 
+    const creds = await client.getMeetingJoinCredentials(meeting.id);
+    expect(creds.credentials.roomName).toBe(meeting.livekitRoomName);
+    expect(creds.credentials.token).toBeTruthy();
+    expect(creds.credentials.url).toBeTruthy();
+
     const ended = await client.endMeeting(meeting.id);
     expect(ended.meeting.status).toBe("ended");
   });

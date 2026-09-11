@@ -7,6 +7,7 @@ import type {
   TranscriptionProvider,
   TypingStore,
 } from "@denser/contracts";
+import type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
 
 type PortMap = {
   blobStore: BlobStore;
@@ -16,6 +17,7 @@ type PortMap = {
   transcriptionProvider: TranscriptionProvider;
   typingStore: TypingStore;
   presenceStore: PresenceStore;
+  liveKitMeetingMedia: LiveKitMeetingMedia;
 };
 
 const ports: Partial<PortMap> = {};
