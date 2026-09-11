@@ -79,7 +79,9 @@ export async function resolvePublicShareToken(
   }
 
   if (artifactRow.kind === "recording") {
-    const { findRecordingByArtifactId } = await import("../recordings/repository.js");
+    const { findRecordingByArtifactId, findTranscriptionById } = await import(
+      "../recordings/repository.js"
+    );
     const { toPublicRecordingTranscription, toRecordingView } = await import(
       "../recordings/mapper.js"
     );
@@ -89,6 +91,9 @@ export async function resolvePublicShareToken(
     if (!recordingRow) {
       return { ok: false, reason: "not_found" };
     }
+    const transcriptionRow = recordingRow.transcriptionId
+      ? await findTranscriptionById(recordingRow.transcriptionId)
+      : null;
     const url = await getPort("blobStore").getUrl(recordingRow.storageKey);
     const thumbnailUrl = recordingRow.thumbnailStorageKey
       ? await getPort("blobStore").getUrl(recordingRow.thumbnailStorageKey)
@@ -99,16 +104,23 @@ export async function resolvePublicShareToken(
       artifactRow.id,
       anonymousViewer,
     );
+    const embed = transcriptionRow
+      ? toPublicRecordingTranscription(transcriptionRow.status, transcriptionRow.segments)
+      : toPublicRecordingTranscription("none", []);
     return {
       ok: true,
       payload: {
         kind: "recording",
         recording: redactShareToken({
-          ...toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions),
-          transcription: toPublicRecordingTranscription(
-            recordingRow.transcriptionStatus,
-            recordingRow.transcriptionSegments,
+          ...toRecordingView(
+            artifactRow,
+            recordingRow,
+            url,
+            thumbnailUrl,
+            reactions,
+            transcriptionRow,
           ),
+          transcription: embed,
         }),
       },
     };

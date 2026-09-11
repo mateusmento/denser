@@ -48,3 +48,12 @@ export type PollId = z.infer<typeof PollId>;
 
 export const PollOptionId = brandedId("PollOptionId");
 export type PollOptionId = z.infer<typeof PollOptionId>;
+
+export const MeetingId = brandedId("MeetingId");
+export type MeetingId = z.infer<typeof MeetingId>;
+
+export const MeetingAttendeeId = brandedId("MeetingAttendeeId");
+export type MeetingAttendeeId = z.infer<typeof MeetingAttendeeId>;
+
+export const TranscriptionId = brandedId("TranscriptionId");
+export type TranscriptionId = z.infer<typeof TranscriptionId>;

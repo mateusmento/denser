@@ -6,6 +6,7 @@ import {
   SEED_ARTIFACT_CHAN_GENERAL,
   SEED_SPACE_ACME,
   SEED_USER_ALICE,
+  type MeetingId,
   type ScheduledJobId,
 } from "@denser/contracts";
 import { eq } from "drizzle-orm";
@@ -56,7 +57,7 @@ schedulingTest("an unknown handler type falls back to the noop logger", async ()
   const dueAt = new Date("2020-01-01T00:00:00.000Z");
   const meetingJob = createMeetingStartJob(
     { rootSpaceId: SEED_SPACE_ACME, dueAt: dueAt.toISOString(), nextRunAt: dueAt.toISOString() },
-    { meetingId: randomUUID() },
+    { meetingId: randomUUID() as MeetingId },
   );
   const meetingJobId = await createJob(meetingJob);
   const id = await createJob(jobFixture());

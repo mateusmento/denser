@@ -41,6 +41,7 @@ export type RecordingCommentsPanelView = {
 };
 
 export type RecordingTranscriptSegmentView = {
+  cueId: string;
   start: number;
   end: number;
   text: string;

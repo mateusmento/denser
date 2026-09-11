@@ -106,7 +106,7 @@ function onCueClick(start: number) {
         </li>
         <li
           v-for="(segment, index) in view.segments"
-          :key="`${segment.start}-${segment.end}-${index}`"
+          :key="segment.cueId"
           data-slot="recording-transcript-segment"
         >
           <button

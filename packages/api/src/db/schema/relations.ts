@@ -13,6 +13,7 @@ import { recording } from "./recording.js";
 import { scheduledJob, scheduledJobAttachment } from "./scheduled-job.js";
 import { sidebarSectionPreference, spaceSidebarPin } from "./sidebar-pins.js";
 import { space, spaceMembership } from "./space.js";
+import { transcription } from "./transcription.js";
 import { documentType, workflow, workflowStage } from "./workflow.js";
 
 export const userRelations = relations(user, ({ many }) => ({
@@ -87,6 +88,14 @@ export const recordingRelations = relations(recording, ({ one }) => ({
     fields: [recording.recordedBy],
     references: [user.id],
   }),
+  transcription: one(transcription, {
+    fields: [recording.transcriptionId],
+    references: [transcription.id],
+  }),
+}));
+
+export const transcriptionRelations = relations(transcription, ({ many }) => ({
+  recordings: many(recording),
 }));
 
 export const conversationRelations = relations(conversation, ({ one }) => ({

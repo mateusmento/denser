@@ -4,7 +4,7 @@
 **Chunk:** Transcription entity  
 **Layer:** api  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** None (∥ W1)  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,11 +18,11 @@ Transcription domain table + contracts (`cueId`, status, source). Migrate `recor
 
 ## API (backend)
 
-- [ ] transcription table + cueId on segments
-- [ ] Contracts / ports updated
-- [ ] Backfill + drop old Recording columns
-- [ ] GET transcription by id / via Recording
+- [x] transcription table + cueId on segments
+- [x] Contracts / ports updated
+- [x] Backfill + drop old Recording columns
+- [x] GET transcription by id / via Recording
 
 ## App (frontend)
 
-- [ ] Adapt transcript panel to Transcription entity (read path)
+- [x] Adapt transcript panel to Transcription entity (read path)

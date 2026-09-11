@@ -4,7 +4,7 @@
 **Chunk:** Transcription entity  
 **Layer:** api  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 10  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,9 +18,9 @@ Enqueue/request/get transcription APIs use Transcription entity; Recording.trans
 
 ## API (backend)
 
-- [ ] POST/GET use Transcription rows
-- [ ] Idempotent pending behavior preserved
-- [ ] Tests updated
+- [x] POST/GET use Transcription rows
+- [x] Idempotent pending behavior preserved
+- [x] Tests updated
 
 ## App (frontend)
 

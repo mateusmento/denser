@@ -27,9 +27,24 @@ const pendingView: RecordingTranscriptPanelView = {
 const readyView: RecordingTranscriptPanelView = {
   state: "ready",
   segments: [
-    { start: 0, end: 4.2, text: "Welcome to the sprint demo." },
-    { start: 4.2, end: 9.5, text: "We’ll walk through the recording viewer next." },
-    { start: 72, end: 78, text: "That’s the full flow — questions?" },
+    {
+      cueId: "00000000-0000-4000-8000-0000000000d1",
+      start: 0,
+      end: 4.2,
+      text: "Welcome to the sprint demo.",
+    },
+    {
+      cueId: "00000000-0000-4000-8000-0000000000d2",
+      start: 4.2,
+      end: 9.5,
+      text: "We’ll walk through the recording viewer next.",
+    },
+    {
+      cueId: "00000000-0000-4000-8000-0000000000d3",
+      start: 72,
+      end: 78,
+      text: "That’s the full flow — questions?",
+    },
   ],
   canRequest: true,
   requesting: false,

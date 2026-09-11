@@ -4,7 +4,7 @@
 **Chunk:** M0 schema  
 **Layer:** api  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md) · [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** None  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,9 +22,9 @@ Contracts for Meeting room artifact extension + Meeting occurrence (ids, status,
 
 ## API (backend)
 
-- [ ] MeetingRoom / Meeting DTOs
-- [ ] Status enum; join_policy; hosts
-- [ ] Capture toggle fields on room + meeting (wired in 20)
+- [x] MeetingRoom / Meeting DTOs
+- [x] Status enum; join_policy; hosts
+- [x] Capture toggle fields on room + meeting (wired in 20)
 
 ## App (frontend)
 

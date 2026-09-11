@@ -33,8 +33,8 @@ function createDeps(overrides: Partial<TranscriptionJobDeps> = {}): {
     async transcribe() {
       return {
         segments: [
-          { start: 0, end: 1, text: "ok" },
-          { start: 1, end: 2, text: "cue" },
+          { cueId: "00000000-0000-4000-8000-0000000000b1", start: 0, end: 1, text: "ok" },
+          { cueId: "00000000-0000-4000-8000-0000000000b2", start: 1, end: 2, text: "cue" },
         ],
       };
     },
@@ -64,8 +64,8 @@ test("processTranscriptionJob: success marks ready with segments", async () => {
     {
       id: "rec-1",
       segments: [
-        { start: 0, end: 1, text: "ok" },
-        { start: 1, end: 2, text: "cue" },
+        { cueId: "00000000-0000-4000-8000-0000000000b1", start: 0, end: 1, text: "ok" },
+        { cueId: "00000000-0000-4000-8000-0000000000b2", start: 1, end: 2, text: "cue" },
       ],
     },
   ]);

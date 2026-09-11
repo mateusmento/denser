@@ -12,7 +12,7 @@ export {
   recurrenceFromPreset,
   resolveScheduleTiming,
 } from "./scheduling-recurrence.js";
-import { ArtifactId, MessageId, ScheduledJobId, SpaceId, UserId } from "./ids.js";
+import { ArtifactId, MeetingId, MessageId, ScheduledJobId, SpaceId, UserId } from "./ids.js";
 
 export const ScheduledJobIdSchema = ScheduledJobId;
 export type { ScheduledJobId };
@@ -28,12 +28,12 @@ export const ScheduledMessagePayloadSchema = z.object({
 
 const MeetingStartPayloadSchema = z.object({
   type: z.literal("meeting_start"),
-  meetingId: z.string().uuid(),
+  meetingId: MeetingId,
 });
 
 const MeetingReminderPayloadSchema = z.object({
   type: z.literal("meeting_reminder"),
-  meetingId: z.string().uuid(),
+  meetingId: MeetingId,
   notifyMinutesBefore: z.number().int().positive(),
 });
 

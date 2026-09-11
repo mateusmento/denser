@@ -53,6 +53,7 @@ import {
   CreateDocumentRecordingResponse,
   GetRecordingResponse,
   GetRecordingTranscriptionResponse,
+  GetTranscriptionResponse,
   RequestRecordingTranscriptionResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
@@ -95,6 +96,7 @@ import {
   type MessageId,
   type SpaceId,
   type ScheduledJobId,
+  type TranscriptionId,
   type UserId,
 } from "@denser/contracts";
 import { HealthResponse, MeResponse, PatchMeInput, Session, type SignInInput } from "@denser/contracts";
@@ -548,6 +550,13 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get recording transcription failed", res.status, body);
     return GetRecordingTranscriptionResponse.parse(body);
+  }
+
+  async getTranscription(transcriptionId: TranscriptionId): Promise<GetTranscriptionResponse> {
+    const res = await this.request(`/api/transcriptions/${transcriptionId}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get transcription failed", res.status, body);
+    return GetTranscriptionResponse.parse(body);
   }
 
   async requestRecordingTranscription(

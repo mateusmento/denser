@@ -1,4 +1,9 @@
-import type { ArtifactId, CreateRecordingInput, UserId } from "@denser/contracts";
+import type {
+  ArtifactId,
+  CreateRecordingInput,
+  TranscriptionId,
+  UserId,
+} from "@denser/contracts";
 import { deleteAttachmentRow } from "../attachments/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
@@ -6,7 +11,11 @@ import { getPort } from "../../ports/container.js";
 import { recordingReactionService } from "../reactions/routes.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { generateRecordingThumbnail } from "./generate-thumbnail.js";
-import { toRecordingTranscription, toRecordingView } from "./mapper.js";
+import {
+  toRecordingView,
+  toTranscriptionView,
+  transcriptionEmbedFromRow,
+} from "./mapper.js";
 import * as recordingRepository from "./repository.js";
 import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
 
@@ -16,6 +25,9 @@ async function mapRecording(
 ) {
   const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactRow.id);
   if (!recordingRow) return null;
+  const transcriptionRow = recordingRow.transcriptionId
+    ? await recordingRepository.findTranscriptionById(recordingRow.transcriptionId)
+    : null;
   const blobStore = getPort("blobStore");
   const url = await blobStore.getUrl(recordingRow.storageKey);
   const thumbnailUrl = recordingRow.thumbnailStorageKey
@@ -25,7 +37,14 @@ async function mapRecording(
     artifactRow.id,
     viewerId,
   );
-  return toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions);
+  return toRecordingView(
+    artifactRow,
+    recordingRow,
+    url,
+    thumbnailUrl,
+    reactions,
+    transcriptionRow,
+  );
 }
 
 export async function createRecording(userId: UserId, input: CreateRecordingInput) {
@@ -114,12 +133,12 @@ export async function getRecordingTranscription(userId: UserId, artifactId: Arti
   if (!recordingRow) {
     return { ok: false as const, reason: "not_found" as const };
   }
+  const transcriptionRow = recordingRow.transcriptionId
+    ? await recordingRepository.findTranscriptionById(recordingRow.transcriptionId)
+    : null;
   return {
     ok: true as const,
-    transcription: toRecordingTranscription(
-      recordingRow.transcriptionStatus,
-      recordingRow.transcriptionSegments,
-    ),
+    transcription: transcriptionEmbedFromRow(transcriptionRow),
   };
 }
 
@@ -144,10 +163,30 @@ export async function requestRecordingTranscription(userId: UserId, artifactId: 
 
   return {
     ok: true as const,
-    transcription: toRecordingTranscription(
-      marked.row.transcriptionStatus,
-      marked.row.transcriptionSegments,
-    ),
+    transcription: transcriptionEmbedFromRow(marked.transcription),
+  };
+}
+
+export async function getTranscriptionById(userId: UserId, transcriptionId: TranscriptionId) {
+  const row = await recordingRepository.findTranscriptionById(transcriptionId);
+  if (!row) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  // Authorize via any Recording that links this Transcription (Meeting path later).
+  const recordingRow =
+    await recordingRepository.findRecordingByTranscriptionId(transcriptionId);
+  if (!recordingRow) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const artifactRow = await requireArtifactAccess(userId, recordingRow.artifactId);
+  if (!artifactRow || artifactRow.kind !== "recording") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  return {
+    ok: true as const,
+    transcription: toTranscriptionView(row),
   };
 }
 

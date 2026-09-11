@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ArtifactKind } from "@denser/contracts";
 import {
   Button,
   DropdownMenu,
@@ -23,7 +24,7 @@ const props = withDefaults(
   defineProps<{
     variant?: "default" | "sidebar";
     size?: "default" | "sm" | "icon";
-    allowedKinds?: readonly ("document" | "conversation" | "recording")[] | null;
+    allowedKinds?: readonly ArtifactKind[] | null;
   }>(),
   {
     variant: "default",

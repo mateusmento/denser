@@ -1,7 +1,9 @@
 import type {
   AttachmentId,
   ArtifactId,
+  TranscriptionId,
   TranscriptionSegment,
+  TranscriptionSource,
   UserId,
 } from "@denser/contracts";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -9,9 +11,14 @@ import { db } from "../../db/client.js";
 import { attachment, messageAttachment } from "../../db/schema/attachment.js";
 import { messageDraftAttachment } from "../../db/schema/message-draft.js";
 import { recording } from "../../db/schema/recording.js";
+import {
+  transcription,
+  type TranscriptionRow,
+} from "../../db/schema/transcription.js";
 import { scheduledJobAttachment } from "../../db/schema/scheduled-job.js";
 
 export type RecordingRow = typeof recording.$inferSelect;
+export type { TranscriptionRow };
 
 export async function insertRecordingRow(input: {
   artifactId: ArtifactId;
@@ -44,46 +51,128 @@ export async function findRecordingByArtifactId(
   return db.query.recording.findFirst({ where: eq(recording.artifactId, artifactId) });
 }
 
+export async function findTranscriptionById(
+  id: TranscriptionId,
+): Promise<TranscriptionRow | undefined> {
+  return db.query.transcription.findFirst({ where: eq(transcription.id, id) });
+}
+
+export async function findTranscriptionForRecording(
+  artifactId: ArtifactId,
+): Promise<TranscriptionRow | undefined> {
+  const recordingRow = await findRecordingByArtifactId(artifactId);
+  if (!recordingRow?.transcriptionId) return undefined;
+  return findTranscriptionById(recordingRow.transcriptionId);
+}
+
+export async function findRecordingByTranscriptionId(
+  transcriptionId: TranscriptionId,
+): Promise<RecordingRow | undefined> {
+  return db.query.recording.findFirst({
+    where: eq(recording.transcriptionId, transcriptionId),
+  });
+}
+
 /**
- * Atomically move none/failed → pending (clears segments). If already pending/ready,
- * returns the current row without changing it (idempotent).
+ * Atomically move none/failed → pending. Creates a Transcription row when none exists.
+ * Pending/ready are idempotent no-ops.
  */
 export async function markTranscriptionPendingIfIdle(
   artifactId: ArtifactId,
-): Promise<{ row: RecordingRow; becamePending: boolean } | undefined> {
-  const [updated] = await db
-    .update(recording)
-    .set({
-      transcriptionStatus: "pending",
-      transcriptionSegments: [],
-    })
-    .where(
-      and(
-        eq(recording.artifactId, artifactId),
-        inArray(recording.transcriptionStatus, ["none", "failed"]),
-      ),
-    )
-    .returning();
-  if (updated) return { row: updated, becamePending: true };
+): Promise<
+  | { recording: RecordingRow; transcription: TranscriptionRow; becamePending: boolean }
+  | undefined
+> {
+  const recordingRow = await findRecordingByArtifactId(artifactId);
+  if (!recordingRow) return undefined;
 
-  const existing = await findRecordingByArtifactId(artifactId);
-  if (!existing) return undefined;
-  return { row: existing, becamePending: false };
+  if (recordingRow.transcriptionId) {
+    const existing = await findTranscriptionById(recordingRow.transcriptionId);
+    if (!existing) return undefined;
+    if (existing.status === "pending" || existing.status === "ready") {
+      return { recording: recordingRow, transcription: existing, becamePending: false };
+    }
+
+    const [updated] = await db
+      .update(transcription)
+      .set({
+        status: "pending",
+        source: null,
+        segments: [],
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(transcription.id, existing.id),
+          inArray(transcription.status, ["none", "failed"]),
+        ),
+      )
+      .returning();
+    if (!updated) {
+      const latest = await findTranscriptionById(existing.id);
+      if (!latest) return undefined;
+      return { recording: recordingRow, transcription: latest, becamePending: false };
+    }
+    return { recording: recordingRow, transcription: updated, becamePending: true };
+  }
+
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(transcription)
+      .values({ status: "pending", segments: [] })
+      .returning();
+    if (!created) throw new Error("Failed to create transcription row");
+
+    const [linked] = await tx
+      .update(recording)
+      .set({ transcriptionId: created.id })
+      .where(and(eq(recording.artifactId, artifactId), sql`${recording.transcriptionId} is null`))
+      .returning();
+
+    if (!linked) {
+      // Race: another request linked first — drop orphan and return current.
+      await tx.delete(transcription).where(eq(transcription.id, created.id));
+      const current = await tx.query.recording.findFirst({
+        where: eq(recording.artifactId, artifactId),
+      });
+      if (!current?.transcriptionId) return undefined;
+      const linkedTranscription = await tx.query.transcription.findFirst({
+        where: eq(transcription.id, current.transcriptionId),
+      });
+      if (!linkedTranscription) return undefined;
+      return {
+        recording: current,
+        transcription: linkedTranscription,
+        becamePending: linkedTranscription.status === "pending",
+      };
+    }
+
+    return { recording: linked, transcription: created, becamePending: true };
+  });
 }
 
 /** pending → ready with segments. No-op if not pending. */
 export async function markTranscriptionReady(
   artifactId: ArtifactId,
   segments: TranscriptionSegment[],
-): Promise<RecordingRow | undefined> {
+  source: TranscriptionSource = "whisper",
+): Promise<TranscriptionRow | undefined> {
+  const recordingRow = await findRecordingByArtifactId(artifactId);
+  if (!recordingRow?.transcriptionId) return undefined;
+
   const [updated] = await db
-    .update(recording)
+    .update(transcription)
     .set({
-      transcriptionStatus: "ready",
-      transcriptionSegments: segments,
+      status: "ready",
+      source,
+      segments,
+      updatedAt: new Date(),
     })
     .where(
-      and(eq(recording.artifactId, artifactId), eq(recording.transcriptionStatus, "pending")),
+      and(
+        eq(transcription.id, recordingRow.transcriptionId),
+        eq(transcription.status, "pending"),
+      ),
     )
     .returning();
   return updated;
@@ -92,15 +181,23 @@ export async function markTranscriptionReady(
 /** pending → failed (clears segments). No-op if not pending. */
 export async function markTranscriptionFailed(
   artifactId: ArtifactId,
-): Promise<RecordingRow | undefined> {
+): Promise<TranscriptionRow | undefined> {
+  const recordingRow = await findRecordingByArtifactId(artifactId);
+  if (!recordingRow?.transcriptionId) return undefined;
+
   const [updated] = await db
-    .update(recording)
+    .update(transcription)
     .set({
-      transcriptionStatus: "failed",
-      transcriptionSegments: [],
+      status: "failed",
+      source: null,
+      segments: [],
+      updatedAt: new Date(),
     })
     .where(
-      and(eq(recording.artifactId, artifactId), eq(recording.transcriptionStatus, "pending")),
+      and(
+        eq(transcription.id, recordingRow.transcriptionId),
+        eq(transcription.status, "pending"),
+      ),
     )
     .returning();
   return updated;
@@ -125,9 +222,9 @@ export async function countAttachmentJoins(attachmentId: AttachmentId): Promise<
     .select({ count: sql<number>`count(*)::int` })
     .from(messageDraftAttachment)
     .where(eq(messageDraftAttachment.attachmentId, attachmentId));
-  const [scheduled] = await db
+  const [jobs] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(scheduledJobAttachment)
     .where(eq(scheduledJobAttachment.attachmentId, attachmentId));
-  return (messages?.count ?? 0) + (drafts?.count ?? 0) + (scheduled?.count ?? 0);
+  return (messages?.count ?? 0) + (drafts?.count ?? 0) + (jobs?.count ?? 0);
 }

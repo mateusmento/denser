@@ -4,9 +4,11 @@ import {
   type RecordingView,
   type TranscriptionSegment,
   type TranscriptionStatus,
+  type TranscriptionView,
   TranscriptionSegment as TranscriptionSegmentSchema,
 } from "@denser/contracts";
 import type { artifact } from "../../db/schema/artifact.js";
+import type { TranscriptionRow } from "../../db/schema/transcription.js";
 import { toArtifactSummary } from "../artifacts/mapper.js";
 import type { RecordingRow } from "./repository.js";
 
@@ -35,6 +37,24 @@ export function toRecordingTranscription(
   };
 }
 
+export function transcriptionEmbedFromRow(
+  row: TranscriptionRow | null | undefined,
+): RecordingTranscription {
+  if (!row) return { status: "none", segments: [] };
+  return toRecordingTranscription(row.status, row.segments);
+}
+
+export function toTranscriptionView(row: TranscriptionRow): TranscriptionView {
+  return {
+    id: row.id,
+    status: row.status,
+    source: row.source ?? null,
+    segments: toTranscriptionSegments(row.segments),
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
+  };
+}
+
 /**
  * Anonymous public share: expose cues only when transcription is ready.
  * Pending / failed / none keep status for chrome but no segments.
@@ -55,6 +75,7 @@ export function toRecordingView(
   url: string,
   thumbnailUrl: string | null = null,
   reactions: readonly ReactionAggregateDto[] = [],
+  transcriptionRow: TranscriptionRow | null | undefined = undefined,
 ): RecordingView {
   return {
     ...toArtifactSummary(artifactRow),
@@ -65,10 +86,8 @@ export function toRecordingView(
     recordedBy: recordingRow.recordedBy,
     url,
     thumbnailUrl,
-    transcription: toRecordingTranscription(
-      recordingRow.transcriptionStatus,
-      recordingRow.transcriptionSegments,
-    ),
+    transcriptionId: recordingRow.transcriptionId ?? null,
+    transcription: transcriptionEmbedFromRow(transcriptionRow),
     reactions: [...reactions],
   };
 }

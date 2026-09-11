@@ -5,6 +5,7 @@ import {
   AttachmentId,
   DocumentTypeId,
   SpaceId,
+  TranscriptionId,
   UserId,
   WorkflowId,
   WorkflowStageId,
@@ -94,7 +95,7 @@ export type SprintDurationWeeks = z.infer<typeof SprintDurationWeeks>;
 export const AssignableSpaceRole = z.enum(["admin", "member"]);
 export type AssignableSpaceRole = z.infer<typeof AssignableSpaceRole>;
 
-export const ArtifactKind = z.enum(["document", "conversation", "recording"]);
+export const ArtifactKind = z.enum(["document", "conversation", "recording", "meeting_room"]);
 export type ArtifactKind = z.infer<typeof ArtifactKind>;
 
 export const DEFAULT_SPACE_ICON = "folder" as const;
@@ -525,19 +526,41 @@ export type PublishArtifactResponse = z.infer<typeof PublishArtifactResponse>;
 export const TranscriptionStatus = z.enum(["none", "pending", "ready", "failed"]);
 export type TranscriptionStatus = z.infer<typeof TranscriptionStatus>;
 
-/** Timed cue on the media timeline (seconds). */
+/** How cues were produced (captions-as-SoT is flagged / deferred). */
+export const TranscriptionSource = z.enum(["whisper", "livekit_captions"]);
+export type TranscriptionSource = z.infer<typeof TranscriptionSource>;
+
+/** Timed cue on the media timeline (seconds). `cueId` is stable for TipTap timed-cue. */
 export const TranscriptionSegment = z.object({
+  cueId: z.uuid(),
   start: z.number().nonnegative(),
   end: z.number().nonnegative(),
   text: z.string(),
 });
 export type TranscriptionSegment = z.infer<typeof TranscriptionSegment>;
 
+/** Embedded transcription payload (status + cues) on Recording / public share. */
 export const RecordingTranscription = z.object({
   status: TranscriptionStatus,
   segments: z.array(TranscriptionSegment),
 });
 export type RecordingTranscription = z.infer<typeof RecordingTranscription>;
+
+/** First-class Transcription domain entity. */
+export const TranscriptionView = z.object({
+  id: TranscriptionId,
+  status: TranscriptionStatus,
+  source: TranscriptionSource.nullable(),
+  segments: z.array(TranscriptionSegment),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type TranscriptionView = z.infer<typeof TranscriptionView>;
+
+export const GetTranscriptionResponse = z.object({
+  transcription: TranscriptionView,
+});
+export type GetTranscriptionResponse = z.infer<typeof GetTranscriptionResponse>;
 
 export const RecordingView = ArtifactSummary.extend({
   mimeType: z.string(),
@@ -548,6 +571,8 @@ export const RecordingView = ArtifactSummary.extend({
   url: z.string(),
   /** First-frame JPEG when auto-thumb generation succeeded. */
   thumbnailUrl: z.string().nullable(),
+  /** Null when never requested (status none). */
+  transcriptionId: TranscriptionId.nullable(),
   transcription: RecordingTranscription,
   /** Artifact-level reaction aggregates (not time-coded). */
   reactions: z.array(ReactionAggregateDto).default([]),

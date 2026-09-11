@@ -1,4 +1,4 @@
-import type { ArtifactId, UserId } from "@denser/contracts";
+import type { ArtifactId, TranscriptionId, UserId } from "@denser/contracts";
 import {
   CreateConversationRecordingInput,
   CreateDocumentRecordingInput,
@@ -13,6 +13,7 @@ import {
   deleteRecording,
   getRecording,
   getRecordingTranscription,
+  getTranscriptionById,
   requestRecordingTranscription,
 } from "./service.js";
 
@@ -97,6 +98,15 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
     const result = await getRecordingTranscription(userId, artifactId);
     if (!result.ok) {
       return c.json({ error: "Recording not found" }, 404);
+    }
+    return c.json({ transcription: result.transcription });
+  })
+  .get("/transcriptions/:transcriptionId", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const transcriptionId = c.req.param("transcriptionId") as TranscriptionId;
+    const result = await getTranscriptionById(userId, transcriptionId);
+    if (!result.ok) {
+      return c.json({ error: "Transcription not found" }, 404);
     }
     return c.json({ transcription: result.transcription });
   })
