@@ -112,7 +112,7 @@ Capture attach (**messaging 29**) stays plain WebM until **C19** cutover.
 
 **Blocked by:** C14. On-demand only (Q15).
 
-**SoT:** Raw ASR cues via **whisper-rs** in a Rust media-intelligence service ([ADR 0003](../../docs/adr/0003-recording-media-intelligence-rust.md)). Stub provider OK until that service lands. **Rewrite** (notes / summaries / cleaner prose) is the same service, out of this pack.
+**SoT:** Raw ASR cues via **whisper-rs** in a Rust media-intelligence service ([ADR 0003](../../docs/adr/0003-recording-media-intelligence-rust.md)). Job enqueue → **Postgres + pg-boss** ([ADR 0004](../../docs/adr/0004-transcription-jobs-pg-boss.md)); in-process stub OK until that lands. Stub ASR provider OK until the Rust service lands. **Rewrite** (notes / summaries / cleaner prose) is the same service, out of this pack.
 
 ---
 
@@ -124,3 +124,6 @@ Capture attach (**messaging 29**) stays plain WebM until **C19** cutover.
 - Spaces-inside-artifacts
 - Chapters / trim / analytics / CTAs
 - Recording LLM rewrite (notes / summaries / cleaner prose) — same Rust service as ASR
+- pg-boss enqueue + workers (replace in-process fire-and-forget)
+- Rust media-intelligence / whisper-rs provider (replace stub ASR)
+- **Follow-on pack:** [../meetings-intelligence/](../meetings-intelligence/) — Meetings W1 + intelligence W2/W3 (first-class Transcription, Notes)

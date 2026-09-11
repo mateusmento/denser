@@ -21,7 +21,7 @@ Worker consumes jobs; provider port (real or stub) writes segments; marks ready/
 
 **Must not touch:** UI; auto-enqueue on capture.
 
-**Follow-on (locked, not this ticket):** Replace stub with adapter to Rust media-intelligence (**whisper-rs**). Same service later hosts LLM rewrite — [ADR 0003](../../../docs/adr/0003-recording-media-intelligence-rust.md).
+**Follow-on (locked, not this ticket):** Replace stub with adapter to Rust media-intelligence (**whisper-rs**). Durable enqueue via **Postgres + pg-boss** ([ADR 0004](../../../docs/adr/0004-transcription-jobs-pg-boss.md)). Same Rust service later hosts LLM rewrite — [ADR 0003](../../../docs/adr/0003-recording-media-intelligence-rust.md).
 
 ## API (backend)
 

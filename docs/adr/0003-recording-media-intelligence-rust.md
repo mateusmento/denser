@@ -8,11 +8,12 @@ Denser Recordings need on-demand ASR with timed cues (Q15), with a future LLM po
 
 ## Decision
 
-1. **ASR (raw transcription)** — Self-hosted **whisper-rs** producing timed segments (`start` / `end` / `text`) bound to the Recording. On demand only; never auto on capture.
-2. **Rewrite (separate product capability)** — LLM post-process of those cues (and related context) into cleaner prose, meeting notes, and summaries. Same service hosts this; it is not the same domain object as raw transcription.
-3. **One Rust service** — Critical low-level / AI media work concentrates in Rust. The Node API keeps the existing ports (`EnqueueTranscriptionJob`, `TranscriptionProvider` today; rewrite as a later port) and calls the service over an internal boundary.
-4. **Not locked** — AssemblyAI / Deepgram / OpenAI as default providers. Optional adapters may exist later; they are not the product SoT.
-5. **LiveKit** — Self-hosted SFU for meetings. LiveKit Agents/STT may be used for **realtime** room transcription; it does **not** replace the Recording media-intelligence service for stored-blob, on-demand cues + rewrite.
+1. **ASR (raw transcription)** — Self-hosted **whisper-rs** producing timed segments with stable **`cueId`** on a first-class **Transcription** domain entity ([NOTES-TRANSCRIPTION-MEETINGS.md](../NOTES-TRANSCRIPTION-MEETINGS.md)). On demand for Recordings; Meeting path uses pre/during capture toggles.
+2. **Notes (separate product)** — Document + Notes document type; LLM over Transcription (not RAG in v1). Same Rust service may host the LLM later; Notes are not cues.
+3. **One Rust service** — Critical low-level / AI media work concentrates in Rust. Node keeps ports (`EnqueueTranscriptionJob`, `TranscriptionProvider`, later Notes provider) and calls the service over an internal boundary.
+4. **Job queue** — Durable enqueue uses **Postgres + pg-boss** — [ADR 0004](./0004-transcription-jobs-pg-boss.md).
+5. **Not locked** — AssemblyAI / Deepgram / OpenAI as default providers; LiveKit captions as Transcription SoT.
+6. **LiveKit** — Self-hosted SFU for meetings. Live captions may power **live UX**; finished cues for Notes prefer whisper-rs when audio/Recording exists.
 
 ## Considered options
 
@@ -26,5 +27,6 @@ Denser Recordings need on-demand ASR with timed cues (Q15), with a future LLM po
 ## Consequences
 
 - Implement a real `TranscriptionProvider` adapter that invokes the Rust service (replace the in-process stub when ready).
+- Wire `EnqueueTranscriptionJob` to pg-boss ([ADR 0004](./0004-transcription-jobs-pg-boss.md)) before relying on production ASR.
 - Add a distinct rewrite/notes API later without changing cue storage.
 - Meeting live captions (LiveKit) and Recording transcripts (whisper-rs) can coexist with different UX and storage.

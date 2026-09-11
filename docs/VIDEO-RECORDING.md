@@ -259,8 +259,8 @@ Two different things share the word “attachment”:
 
 | Capability | Intent |
 | --- | --- |
-| Transcription | Bound to the Recording. **Q15:** **on demand** — do not auto-run after capture; generate when the user asks (saves cost/compute). **Raw ASR** with timed cues; implementation lock → [ADR 0003](./adr/0003-recording-media-intelligence-rust.md) (**whisper-rs** in a Rust media-intelligence service) |
-| Recording rewrite | Separate, later capability in the **same Rust service**: LLM polish → cleaner prose, meeting notes, summaries (not the same as cues) |
+| Recording rewrite | Superseded by **Notes** Document — [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md) |
+| Transcription | First-class domain entity linked from Recording (and Meeting). **Q15** on demand for Recording path. Implementation → ADR 0003 / 0004 |
 | Reactions | On the Recording and/or at player time |
 | Comments | Messaging machinery hosted on the Recording. **Q8 → A:** anyone who can **open** it may comment/react |
 | Time links in comments | Seek the player |
@@ -314,7 +314,7 @@ Reuse messaging/reactions with `parentKind` + `parentId` (e.g. `recording`). Do 
 | Q12 | Blob lifecycle | **Recording owns blob**; reference attachments do **not** refcount that blob; space-filed Recording survives without chat joins |
 | Q13 | Hard-delete Recording | **Creator** always; + **canManage** when space-filed in a private space |
 | Q14 | DMs | Same Recording birth/reference rules as regular conversations |
-| Q15 | Transcription | **On demand** — not automatic after capture; generate when requested. **ASR** = timed cues via **whisper-rs** (Rust service). **Rewrite** (notes/summaries/prose) = separate LLM step in the same service — [ADR 0003](./adr/0003-recording-media-intelligence-rust.md) |
+| Q15 | Transcription | **On demand** — not automatic after capture; generate when requested. **ASR** = timed cues via **whisper-rs** (Rust service). **Jobs** = Postgres + pg-boss ([ADR 0004](./adr/0004-transcription-jobs-pg-boss.md)). **Rewrite** (notes/summaries/prose) = separate LLM step in the same Rust service — [ADR 0003](./adr/0003-recording-media-intelligence-rust.md) |
 | Q16 | Time-coded social | Same train as viewer comments |
 
 ### Still open / proposed (Recording)
@@ -349,6 +349,8 @@ Platform topics (location rollout, public-facing, Library UI rename, Video artif
 
 | Date | Change |
 | --- | --- |
+| 2026-09-11 | Notes/Transcription/Meetings program + first-class Transcription; see [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md) |
+| 2026-09-11 | Lock transcription job queue: Postgres + pg-boss ([ADR 0004](./adr/0004-transcription-jobs-pg-boss.md)); enqueue in same transactional boundary as pending status |
 | 2026-09-10 | Lock Recording media intelligence: Rust service, whisper-rs ASR cues, LLM rewrite later in same service; LiveKit STT stays meeting-only ([ADR 0003](./adr/0003-recording-media-intelligence-rust.md)) |
 | 2026-09-09 | Q15 amend: transcription on demand, not automatic after capture |
 | 2026-09-09 | Library vs GC / blob ownership refined (Q12) |

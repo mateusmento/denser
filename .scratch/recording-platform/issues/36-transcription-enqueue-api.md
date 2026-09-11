@@ -21,6 +21,8 @@ API to request transcription and poll/get status. On demand only (Q15).
 
 **Must not touch:** Provider integration body (37) beyond port stub.
 
+**Follow-on:** Production enqueue = **pg-boss** on Postgres ([ADR 0004](../../../docs/adr/0004-transcription-jobs-pg-boss.md)); current in-process adapter is temporary.
+
 ## API (backend)
 
 - [x] POST request transcript

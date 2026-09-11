@@ -119,13 +119,21 @@ Who is currently online within a private root space (workspace).
 _Avoid_: Equating with conversation presence; treating presence as membership
 
 **Recording**:
-An artifact whose media blob is first-class capture output (not a plain file attachment). Owns transcription cues when requested.
-_Avoid_: Treating uploaded video files as Recordings; equating with LiveKit meeting egress
+An artifact whose media blob is first-class capture output (not a plain file attachment). May link a Transcription; hosts Notes when there is no Meeting.
+_Avoid_: Treating uploaded video files as Recordings; equating with LiveKit live captions
 
 **Transcription**:
-On-demand timed speech cues (`start` / `end` / `text`) bound to a Recording — raw ASR output, not polished notes.
-_Avoid_: Meeting notes; summary; live LiveKit captions as the same object
+First-class domain entity (not an artifact): timed cues with stable `cueId`, status, and source. Shared by Meeting and/or Recording. Raw ASR (or caption persist) — not polished Notes.
+_Avoid_: Meeting notes; summary; treating LiveKit live captions as the same product as Notes
 
-**Recording rewrite**:
-LLM polish over a Recording’s transcription (cleaner prose, meeting notes, summaries). Separate capability from raw transcription.
-_Avoid_: Calling rewrite “transcription”; baking rewrite into the ASR step
+**Notes**:
+A Document (Notes document type) produced by LLM over a Transcription. Hosted on a Meeting room (Meeting path) or Recording (Recording-only). Cites cues via TipTap `timed-cue`.
+_Avoid_: Calling Notes “transcription”; baking Notes into the ASR step; workspace RAG as v1 requirement
+
+**Meeting room**:
+Artifact `kind = meeting_room` — durable place for Meetings; hosts Notes Documents for meeting-scoped notes.
+_Avoid_: Equating with a Meeting occurrence; equating with Conversation
+
+**Meeting**:
+One scheduled/live/ended occurrence in a Meeting room (not an artifact). Hub linking Recording?, Transcription?, Notes?.
+_Avoid_: Treating Meeting as an artifact; always-on voice channel

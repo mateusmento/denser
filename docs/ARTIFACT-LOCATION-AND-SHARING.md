@@ -71,7 +71,7 @@ These topics came up while designing **Recording** artifacts. They apply broadly
 
 Prefer columns at rest (not a single `"space:uuid"` string) for indexing and FK/check constraints. URI form optional at API edges.
 
-**Host allowlist (grill L3 → A):** `locationKind = artifact` may only point at **conversation** or **document**. Other kinds opt in later explicitly.
+**Host allowlist (grill L3 → A, amend 2026-09-11):** `locationKind = artifact` may point at **conversation**, **document**, **recording**, or **meeting_room**. Recording/meeting_room hosts are for **Notes** Documents ([NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md)). Other kinds still opt in explicitly.
 
 **Depth / cycles (grill L4 → C refined):** No hard max depth. Integrity only: reject **self-host** (`locationId` must not equal the artifact’s own id) and **cycles** in the `locationKind = artifact` chain. Birth paths (composer → conversation, insert → document, + New → space) never create cycles in practice; the check is a write-time invariant for move/refile APIs and future hosts, not a product depth policy.
 

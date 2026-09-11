@@ -26,7 +26,8 @@ Meetings are **not** Conversations. A **Meeting room** is a durable place (artif
 | Media | **LiveKit self-hosted** (Apache 2.0); media plane on **AWS-class** UDP hosts; denser app portable to **CF + AWS** | PeerJS mesh; LiveKit Cloud as v1 default; SFU on Workers |
 | Signaling vs media | Socket.IO lifecycle/attendees; LiveKit for A/V | RTP on message sockets |
 | In-call layout | **Speaker** (active large) + **Meet-like grid** (2–3 columns; 4+ grid fill) + **pin**; remember last per user | Tiny equal postage stamps only |
-| Recording | Attach to **Meeting** (M3) | Download-only stub |
+| Recording | Attach to **Meeting** (M3); may share Transcription | Download-only stub |
+| Transcription / Notes | First-class Transcription domain + Notes Document — [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md) | Cues only on Recording row; Notes as rewrite field |
 | Presence | Meeting attendees ≠ workspace online ≠ conversation viewers | Blended online |
 
 ---
@@ -49,11 +50,15 @@ Meetings are **not** Conversations. A **Meeting room** is a durable place (artif
 Space (ACL)
   └── Meeting room artifact
         ├── settings: join_policy, hosts[], cameraOnJoin, micOnJoin
+        ├── settings: record_session, transcribe, generate_notes (defaults)
+        ├── Notes Documents* (hosted on room; linked to Meeting + Transcription)
         └── Meeting* (scheduled | live | ended | cancelled)
               ├── MeetingAttendee*
               ├── optional calendar_event_id
               ├── optional conversation_message_id (soft, opt-in notify)
-              ├── optional recording_ref
+              ├── → Recording? (artifact)
+              ├── → Transcription? (domain)
+              ├── → Notes? (Document on room)
               └── LiveKit room (infra, keyed to live Meeting)
 ```
 
@@ -132,7 +137,8 @@ Do **not** put persistent cam/mic controls in the app shell sidebar (workflow no
 | Layout speaker + Meet grid + pin | M1 | |
 | Opt-in conversation started card | M1 | Soft link |
 | Schedule + reminders | M2 | Auto Start at fire time |
-| Recording on Meeting | M3 | Via blob port |
+| Recording on Meeting | M3 / W3 | Via blob + Meeting → Recording link |
+| Transcribe / Notes from Meeting | M3 / W3 | Pre/during toggles; pg-boss; see Notes doc |
 | Live banners in shell | M1 | |
 
 ---
@@ -259,9 +265,11 @@ Infra
 | **M0** | Room CRUD + settings; Start/End; lobby panel chrome without media |
 | **M1** | LiveKit; open + knock; layouts; notify card; heartbeats; live banners |
 | **M2** | Schedule + reminders |
-| **M3** | Recording + richer notes/transcription agents |
+| **M3** | Recording attach + transcription/notes (W3) — [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md) |
 
-Live captions / agents inside a **Meeting** room may use LiveKit’s speech pipeline. That is **not** the Recording on-demand path: finished Recording blobs use the Rust media-intelligence service (**whisper-rs** ASR + later LLM rewrite) — [ADR 0003](./adr/0003-recording-media-intelligence-rust.md), [VIDEO-RECORDING](./VIDEO-RECORDING.md) Q15.
+Intelligence core (first-class Transcription, pg-boss, whisper-rs, Recording Notes) is **W2** and can run parallel to M0/M1 — see [.scratch/meetings-intelligence/](../.scratch/meetings-intelligence/).
+
+Live captions inside a **Meeting** may use LiveKit for **live UX**. Transcription SoT for Notes prefers **whisper-rs** when audio/Recording exists — [ADR 0003](./adr/0003-recording-media-intelligence-rust.md), [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md).
 
 ---
 
@@ -279,6 +287,7 @@ Live captions / agents inside a **Meeting** room may use LiveKit’s speech pipe
 
 | Date | Change |
 | --- | --- |
+| 2026-09-11 | Meeting hub → Recording/Transcription/Notes; capture toggles; link Notes/Transcription program — [NOTES-TRANSCRIPTION-MEETINGS.md](./NOTES-TRANSCRIPTION-MEETINGS.md). |
 | 2026-09-10 | Clarify LiveKit STT = meeting realtime only; Recording ASR/rewrite = Rust whisper-rs service ([ADR 0003](./adr/0003-recording-media-intelligence-rust.md)). |
 | 2026-09-04 | Cross-link SCHEDULING.md / ATTACHMENTS.md for jobs and recordings. |
 | 2026-09-04 | Grill locks: LiveKit self-host, Start/End only, open\|knock, lobby popover, Meet grid + speaker + pin, end policy, opt-in notify. |
