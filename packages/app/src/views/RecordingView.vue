@@ -8,5 +8,7 @@ defineProps<{
 </script>
 
 <template>
-  <RecordingContainer />
+  <div class="flex h-full min-h-0 flex-1 flex-col">
+    <RecordingContainer />
+  </div>
 </template>

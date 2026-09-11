@@ -39,7 +39,7 @@ defineExpose({
 
 <template>
   <div
-    class="flex min-h-0 flex-col gap-4"
+    class="@container flex min-h-0 flex-col gap-4"
     data-slot="recording-view-shell"
   >
     <div v-if="$slots.header" class="shrink-0 space-y-2">
@@ -67,12 +67,16 @@ defineExpose({
       <slot v-else name="player-fallback" />
     </div>
 
+    <!--
+      Container queries (not viewport): a narrow dialog inside a wide viewport must stack.
+      Two columns only when the shell itself is wide enough.
+    -->
     <div
-      class="grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]"
+      class="grid min-h-0 grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] @3xl:gap-4"
       data-slot="recording-view-shell-side"
     >
       <section
-        class="min-h-0 space-y-2"
+        class="min-w-0 space-y-2 border-t border-border pt-4 @3xl:border-t-0 @3xl:pt-0"
         data-slot="recording-view-shell-comments"
         aria-label="Comments"
       >
@@ -81,7 +85,7 @@ defineExpose({
         </slot>
       </section>
       <aside
-        class="min-h-0 space-y-2"
+        class="min-w-0 space-y-2 border-t border-border pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-4"
         data-slot="recording-view-shell-transcription"
         aria-label="Transcription"
       >

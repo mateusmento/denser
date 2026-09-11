@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Skeleton, cn } from "@denser/design-system";
+import { Button, ScrollArea, Skeleton, cn } from "@denser/design-system";
 import type { RecordingTranscriptPanelView } from "../types";
 
 const props = withDefaults(
@@ -95,36 +95,38 @@ function onCueClick(start: number) {
       </Button>
     </div>
 
-    <ul
+    <ScrollArea
       v-else
-      class="min-h-0 max-h-64 space-y-1 overflow-y-auto"
+      class="h-48 min-h-0"
       data-slot="recording-transcript-list"
     >
-      <li v-if="view.segments.length === 0" class="text-sm text-muted-foreground">
-        Transcript is ready, but there are no cues yet.
-      </li>
-      <li
-        v-for="(segment, index) in view.segments"
-        :key="`${segment.start}-${segment.end}-${index}`"
-        data-slot="recording-transcript-segment"
-      >
-        <button
-          type="button"
-          class="w-full rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-          :class="
-            cn(
-              props.activeSegmentIndex === index && 'bg-muted font-medium',
-            )
-          "
-          :aria-current="props.activeSegmentIndex === index ? 'true' : undefined"
-          :aria-label="`Seek to ${formatCueTime(segment.start)}`"
-          @click="onCueClick(segment.start)"
+      <ul class="space-y-1 pe-3">
+        <li v-if="view.segments.length === 0" class="text-sm text-muted-foreground">
+          Transcript is ready, but there are no cues yet.
+        </li>
+        <li
+          v-for="(segment, index) in view.segments"
+          :key="`${segment.start}-${segment.end}-${index}`"
+          data-slot="recording-transcript-segment"
         >
-          <span class="text-muted-foreground tabular-nums">{{ formatCueTime(segment.start) }}</span>
-          <span class="text-muted-foreground"> — </span>
-          <span class="whitespace-pre-wrap">{{ segment.text }}</span>
-        </button>
-      </li>
-    </ul>
+          <button
+            type="button"
+            class="w-full rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            :class="
+              cn(
+                props.activeSegmentIndex === index && 'bg-muted font-medium',
+              )
+            "
+            :aria-current="props.activeSegmentIndex === index ? 'true' : undefined"
+            :aria-label="`Seek to ${formatCueTime(segment.start)}`"
+            @click="onCueClick(segment.start)"
+          >
+            <span class="text-muted-foreground tabular-nums">{{ formatCueTime(segment.start) }}</span>
+            <span class="text-muted-foreground"> — </span>
+            <span class="whitespace-pre-wrap">{{ segment.text }}</span>
+          </button>
+        </li>
+      </ul>
+    </ScrollArea>
   </div>
 </template>

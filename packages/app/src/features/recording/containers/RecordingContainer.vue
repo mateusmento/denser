@@ -70,6 +70,7 @@ function onTimeupdate(seconds: number) {
 <template>
   <RecordingSurface
     ref="surfaceRef"
+    class="h-full min-h-0 flex-1"
     :view="view"
     :markers="markers"
     @retry="reload"

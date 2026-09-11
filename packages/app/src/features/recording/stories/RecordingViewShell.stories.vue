@@ -54,6 +54,29 @@ const FIXTURE_URL =
     </div>
   </Story>
 
+  <Story as-child name="NarrowStacked">
+    <div class="w-[22rem]">
+      <RecordingViewShell :src="FIXTURE_URL" label="Sprint demo">
+        <template #header>
+          <h1 class="text-xl font-semibold tracking-tight">Sprint demo</h1>
+        </template>
+        <template #reactions>
+          <RecordingReactions
+            :reactions="[{ emoji: '👍', count: 1, mine: true }]"
+          />
+        </template>
+        <template #comments>
+          <h2 class="text-sm font-medium">Comments</h2>
+          <p class="text-sm text-muted-foreground">Looks good — ship it.</p>
+        </template>
+        <template #transcription>
+          <h2 class="text-sm font-medium">Transcript</h2>
+          <p class="text-sm text-muted-foreground">No transcript yet.</p>
+        </template>
+      </RecordingViewShell>
+    </div>
+  </Story>
+
   <Story as-child name="Loading">
     <div class="w-[min(100vw-2rem,56rem)]">
       <RecordingViewShell player-loading>

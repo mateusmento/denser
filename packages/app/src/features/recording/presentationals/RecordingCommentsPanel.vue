@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Skeleton, Textarea } from "@denser/design-system";
+import { Button, ScrollArea, Skeleton, Textarea } from "@denser/design-system";
 import { formatMediaTime } from "@/modules/media";
 import type { RecordingCommentsPanelView } from "../types";
 
@@ -39,35 +39,37 @@ function formatOffset(ms: number): string {
       </Button>
     </div>
 
-    <ul
+    <ScrollArea
       v-else
-      class="min-h-0 max-h-64 space-y-3 overflow-y-auto"
+      class="h-48 min-h-0"
       data-slot="recording-comments-list"
     >
-      <li v-if="view.comments.length === 0" class="text-sm text-muted-foreground">
-        No comments yet.
-      </li>
-      <li
-        v-for="comment in view.comments"
-        :key="comment.id"
-        class="space-y-0.5"
-        data-slot="recording-comment-item"
-      >
-        <div class="flex flex-wrap items-baseline gap-2">
-          <p class="text-xs font-medium text-muted-foreground">{{ comment.authorName }}</p>
-          <button
-            v-if="comment.timeOffsetMs != null"
-            type="button"
-            class="text-xs tabular-nums text-sky-600 underline-offset-2 hover:underline"
-            :aria-label="`Seek to ${formatOffset(comment.timeOffsetMs)}`"
-            @click="emit('seek', comment.timeOffsetMs / 1000)"
-          >
-            {{ formatOffset(comment.timeOffsetMs) }}
-          </button>
-        </div>
-        <p class="text-sm whitespace-pre-wrap">{{ comment.displayContent }}</p>
-      </li>
-    </ul>
+      <ul class="space-y-3 pe-3">
+        <li v-if="view.comments.length === 0" class="text-sm text-muted-foreground">
+          No comments yet.
+        </li>
+        <li
+          v-for="comment in view.comments"
+          :key="comment.id"
+          class="space-y-0.5"
+          data-slot="recording-comment-item"
+        >
+          <div class="flex flex-wrap items-baseline gap-2">
+            <p class="text-xs font-medium text-muted-foreground">{{ comment.authorName }}</p>
+            <button
+              v-if="comment.timeOffsetMs != null"
+              type="button"
+              class="text-xs tabular-nums text-sky-600 underline-offset-2 hover:underline"
+              :aria-label="`Seek to ${formatOffset(comment.timeOffsetMs)}`"
+              @click="emit('seek', comment.timeOffsetMs / 1000)"
+            >
+              {{ formatOffset(comment.timeOffsetMs) }}
+            </button>
+          </div>
+          <p class="text-sm whitespace-pre-wrap">{{ comment.displayContent }}</p>
+        </li>
+      </ul>
+    </ScrollArea>
 
     <form
       v-if="view.canCompose"
@@ -82,28 +84,30 @@ function formatOffset(ms: number): string {
         :disabled="view.posting"
         class="min-h-20 resize-none"
       />
-      <label class="flex items-center gap-2 text-xs text-muted-foreground">
-        <input
-          v-model="stampAtPlayhead"
-          type="checkbox"
-          class="size-3.5 accent-primary"
-          :disabled="view.posting"
-        />
-        <span>
-          Stamp at playhead
-          <template v-if="stampAtPlayhead && view.playheadLabel">
-            ({{ view.playheadLabel }})
-          </template>
-        </span>
-      </label>
-      <Button
-        type="submit"
-        size="sm"
-        class="w-fit"
-        :disabled="!view.canPost || view.posting"
-      >
-        {{ view.posting ? "Posting…" : "Comment" }}
-      </Button>
+      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <label class="flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            v-model="stampAtPlayhead"
+            type="checkbox"
+            class="size-3.5 shrink-0 accent-primary"
+            :disabled="view.posting"
+          />
+          <span>
+            Stamp at playhead
+            <template v-if="stampAtPlayhead && view.playheadLabel">
+              ({{ view.playheadLabel }})
+            </template>
+          </span>
+        </label>
+        <Button
+          type="submit"
+          size="sm"
+          class="w-fit shrink-0"
+          :disabled="!view.canPost || view.posting"
+        >
+          {{ view.posting ? "Posting…" : "Comment" }}
+        </Button>
+      </div>
     </form>
 
     <div
