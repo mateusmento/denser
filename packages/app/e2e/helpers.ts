@@ -39,6 +39,9 @@ export const STORIES = {
   recordingWatchReady: "features-recording-recordingwatchdialog--ready",
   recordingWatchError: "features-recording-recordingwatchdialog--error",
 
+  meetingLobbyIdleHost: "features-meeting-meetinglobbypanel--idle-host",
+  meetingLobbyLiveOpen: "features-meeting-meetinglobbypanel--live-open",
+
   videoPlayerDefault: "modules-media-videoplayer--default",
   spaceTileRecording: "modules-spaces-spaceartifacttile--recording",
   spaceTilePublicFacing: "modules-spaces-spaceartifacttile--public-facing",
@@ -70,6 +73,7 @@ export const SELECTORS = {
   recordingSurface: "[data-slot='recording-surface']",
   recordingShell: "[data-slot='recording-view-shell']",
   recordingWatchDialog: "[data-slot='recording-watch-dialog']",
+  meetingLobbyPanel: "[data-slot='meeting-lobby-panel']",
   videoPlayer: "[data-slot='video-player']",
   spaceArtifactTile: "[data-slot='space-artifact-tile']",
   spaceSharing: "[data-slot='space-sharing']",

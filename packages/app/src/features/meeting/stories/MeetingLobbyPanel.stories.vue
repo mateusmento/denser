@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { defineMeta } from "sb-addon-vue-csf";
+import type { MeetingLobbyPanelView } from "../types";
+import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
+
+const { Story } = defineMeta({
+  title: "features/meeting/MeetingLobbyPanel",
+  component: MeetingLobbyPanel,
+  tags: ["autodocs"],
+  parameters: { layout: "padded" },
+});
+
+const base: Omit<MeetingLobbyPanelView, "phase"> = {
+  roomTitle: "Engineering standup",
+  joinPolicy: "open",
+  cameraOn: true,
+  micOn: false,
+  attendees: [],
+  acting: false,
+};
+
+const idleHost: MeetingLobbyPanelView = { ...base, phase: "idle_host" };
+const idleGuest: MeetingLobbyPanelView = { ...base, phase: "idle_guest" };
+const liveOpen: MeetingLobbyPanelView = {
+  ...base,
+  phase: "live_open",
+  attendees: [
+    { id: "1", name: "Alice", admitted: true },
+    { id: "2", name: "Bob", admitted: true },
+  ],
+};
+const liveKnock: MeetingLobbyPanelView = {
+  ...base,
+  phase: "live_knock",
+  joinPolicy: "knock",
+};
+const waitingAdmit: MeetingLobbyPanelView = {
+  ...base,
+  phase: "waiting_admit",
+  joinPolicy: "knock",
+  attendees: [{ id: "3", name: "You", admitted: false }],
+};
+</script>
+
+<template>
+  <Story as-child name="IdleHost">
+    <MeetingLobbyPanel :view="idleHost" />
+  </Story>
+  <Story as-child name="IdleGuest">
+    <MeetingLobbyPanel :view="idleGuest" />
+  </Story>
+  <Story as-child name="LiveOpen">
+    <MeetingLobbyPanel :view="liveOpen" />
+  </Story>
+  <Story as-child name="LiveKnock">
+    <MeetingLobbyPanel :view="liveKnock" />
+  </Story>
+  <Story as-child name="WaitingAdmit">
+    <MeetingLobbyPanel :view="waitingAdmit" />
+  </Story>
+  <Story as-child name="Loading">
+    <MeetingLobbyPanel :view="{ ...base, phase: 'loading' }" />
+  </Story>
+</template>

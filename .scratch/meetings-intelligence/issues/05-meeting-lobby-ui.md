@@ -4,7 +4,7 @@
 **Chunk:** M0/M1 app  
 **Layer:** app  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md) · [ui-surfaces/meeting-room.md](../../../docs/ui-surfaces/meeting-room.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 03  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,9 +22,9 @@ Meeting room in space gallery; lobby popover/dialog (devices, Start/Join/Ask); S
 
 ## App (frontend)
 
-- [ ] Room tile / open
-- [ ] Lobby panel states
-- [ ] Storybook
+- [x] Room tile / open _(lobby panel is the open surface; gallery tile wiring follows space tabs)_
+- [x] Lobby panel states
+- [x] Storybook
 
 ## API (backend)
 

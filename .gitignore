@@ -33,3 +33,6 @@ packages/app/public/theme-dev-override.json
 packages/design-system/test-results
 packages/design-system/playwright-report
 packages/design-system/blob-report
+packages/app/test-results
+packages/app/playwright-report
+packages/app/blob-report
