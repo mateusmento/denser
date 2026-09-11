@@ -4,7 +4,7 @@
 **Chunk:** M0/M1 app  
 **Layer:** app  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 03 · 05  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,9 +18,9 @@ List Meetings for a room with placeholder columns for recording / transcription 
 
 ## App (frontend)
 
-- [ ] List Meetings (status, times)
-- [ ] Empty states for intelligence columns
-- [ ] Storybook
+- [x] List Meetings (status, times)
+- [x] Empty states for intelligence columns
+- [x] Storybook
 
 ## API (backend)
 

@@ -102,5 +102,33 @@ describe("meetings + transcription (testcontainers)", () => {
     const byId = await client.getTranscription(refreshed.recording.transcriptionId!);
     expect(byId.transcription.id).toBe(refreshed.recording.transcriptionId);
     expect(byId.transcription.segments.length).toBe(transcription.segments.length);
+
+    const generated = await client.generateNotes({
+      transcriptionId: refreshed.recording.transcriptionId!,
+      hostArtifactId: recording.id,
+    });
+    expect(generated.status).toBe("pending");
+    expect(generated.notesArtifactId).toBeTruthy();
+
+    await waitForReady(async () => {
+      const { document } = await client.getDocument(generated.notesArtifactId);
+      const status = document.properties?.notesGenerateStatus;
+      return typeof status === "string" ? status : "pending";
+    });
+
+    const { document: notes } = await client.getDocument(generated.notesArtifactId);
+    expect(notes.properties?.notesGenerateStatus).toBe("ready");
+    expect(notes.properties?.originTranscriptionId).toBe(
+      refreshed.recording.transcriptionId,
+    );
+    expect(notes.locationKind).toBe("artifact");
+    expect(notes.locationId).toBe(recording.id);
+    expect(JSON.stringify(notes.body)).toMatch(/Key points/);
+
+    const regenerated = await client.generateNotes({
+      transcriptionId: refreshed.recording.transcriptionId!,
+      hostArtifactId: recording.id,
+    });
+    expect(regenerated.notesArtifactId).toBe(generated.notesArtifactId);
   });
 });

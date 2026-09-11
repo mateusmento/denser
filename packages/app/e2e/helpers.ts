@@ -41,6 +41,7 @@ export const STORIES = {
 
   meetingLobbyIdleHost: "features-meeting-meetinglobbypanel--idle-host",
   meetingLobbyLiveOpen: "features-meeting-meetinglobbypanel--live-open",
+  meetingHistoryReady: "features-meeting-meetinghistorypanel--ready",
 
   videoPlayerDefault: "modules-media-videoplayer--default",
   spaceTileRecording: "modules-spaces-spaceartifacttile--recording",
@@ -74,6 +75,7 @@ export const SELECTORS = {
   recordingShell: "[data-slot='recording-view-shell']",
   recordingWatchDialog: "[data-slot='recording-watch-dialog']",
   meetingLobbyPanel: "[data-slot='meeting-lobby-panel']",
+  meetingHistoryPanel: "[data-slot='meeting-history-panel']",
   videoPlayer: "[data-slot='video-player']",
   spaceArtifactTile: "[data-slot='space-artifact-tile']",
   spaceSharing: "[data-slot='space-sharing']",

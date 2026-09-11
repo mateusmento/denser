@@ -4,7 +4,7 @@
 **Chunk:** Jobs  
 **Layer:** api  
 **Domain:** [ADR 0004](../../../docs/adr/0004-transcription-jobs-pg-boss.md) · [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 12  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,9 +18,9 @@
 
 ## API (backend)
 
-- [ ] EnqueueNotesJob port
-- [ ] Queue + worker
-- [ ] Status surface for Notes generate (pending on Document or job row)
+- [x] EnqueueNotesJob port
+- [x] Queue + worker
+- [x] Status surface for Notes generate (pending on Document or job row)
 
 ## App (frontend)
 

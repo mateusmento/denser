@@ -11,6 +11,7 @@ import { pollRoutes } from "../domains/polls/routes.js";
 import { reactionRoutes } from "../domains/reactions/routes.js";
 import { recordingRoutes } from "../domains/recordings/routes.js";
 import { meetingRoutes } from "../domains/meetings/routes.js";
+import { notesRoutes } from "../domains/notes/routes.js";
 import { commentRoutes } from "../domains/comments/routes.js";
 import { scheduledMessageRoutes } from "../domains/scheduled-messages/routes.js";
 import { spaceRoutes, spaceSprintRoutes } from "../domains/spaces/routes.js";
@@ -30,6 +31,7 @@ export const apiRoutes = new Hono<{ Variables: Variables }>()
   .route("/", conversationRoutes)
   .route("/", recordingRoutes)
   .route("/", meetingRoutes)
+  .route("/", notesRoutes)
   .route("/", commentRoutes)
   .route("/", artifactRoutes)
   .route("/", messageRoutes)

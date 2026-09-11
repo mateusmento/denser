@@ -640,6 +640,42 @@ export type TranscriptionProvider = {
   }): Promise<{ segments: TranscriptionSegment[] }>;
 };
 
+/** Notes generate lifecycle mirrored for UX (Document fields / job). */
+export const NotesGenerateStatus = z.enum(["idle", "pending", "ready", "failed"]);
+export type NotesGenerateStatus = z.infer<typeof NotesGenerateStatus>;
+
+/**
+ * Queue seam for Notes generation over a ready Transcription.
+ */
+export type EnqueueNotesJob = (input: {
+  transcriptionId: TranscriptionId;
+  /** Existing Notes Document to regenerate; omit to create. */
+  notesArtifactId?: ArtifactId;
+  /** Host for new Notes (Recording-only path). */
+  hostArtifactId: ArtifactId;
+}) => Promise<void>;
+
+export type NotesProvider = {
+  generate(input: {
+    transcriptionId: TranscriptionId;
+    segments: TranscriptionSegment[];
+  }): Promise<{ title: string; body: TipTapDoc }>;
+};
+
+export const GenerateNotesInput = z.object({
+  transcriptionId: TranscriptionId,
+  /** Recording (or later meeting room) that hosts the Notes Document. */
+  hostArtifactId: ArtifactId,
+  notesArtifactId: ArtifactId.optional(),
+});
+export type GenerateNotesInput = z.infer<typeof GenerateNotesInput>;
+
+export const GenerateNotesResponse = z.object({
+  notesArtifactId: ArtifactId,
+  status: NotesGenerateStatus,
+});
+export type GenerateNotesResponse = z.infer<typeof GenerateNotesResponse>;
+
 /** Anonymous resolve of a public share token (read-only). */
 export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
   z.object({

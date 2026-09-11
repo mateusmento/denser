@@ -5,9 +5,11 @@ import { blobStore } from "./blob-store.js";
 import { attachmentReferences } from "../domains/attachments/service.js";
 import { claimDueJobs } from "./claim-due-jobs.js";
 import { enqueueTranscriptionJob } from "./enqueue-transcription-job.js";
+import { enqueueNotesJob } from "./enqueue-notes-job.js";
 import { createLiveKitMeetingMediaFromEnv } from "./livekit-meeting-media-env.js";
 import type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
 import { stubTranscriptionProvider } from "./stub-transcription-provider.js";
+import { stubNotesProvider } from "./stub-notes-provider.js";
 
 let registered = false;
 
@@ -19,7 +21,9 @@ export async function registerDefaultPorts(): Promise<void> {
   registerPort("attachmentReferences", attachmentReferences);
   registerPort("claimDueJobs", claimDueJobs);
   registerPort("enqueueTranscriptionJob", enqueueTranscriptionJob);
+  registerPort("enqueueNotesJob", enqueueNotesJob);
   registerPort("transcriptionProvider", stubTranscriptionProvider);
+  registerPort("notesProvider", stubNotesProvider);
   registerPort("liveKitMeetingMedia", createLiveKitMeetingMediaFromEnv());
 
   const ephemeral = await createEphemeralStoresFromEnvAsync();
@@ -32,7 +36,9 @@ export type {
   BlobStore,
   AttachmentReferences,
   ClaimDueJobs,
+  EnqueueNotesJob,
   EnqueueTranscriptionJob,
+  NotesProvider,
   TranscriptionProvider,
   TypingStore,
   PresenceStore,

@@ -4,7 +4,7 @@
 **Chunk:** Notes  
 **Layer:** api  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 13 · 16  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ POST generate Notes for a Transcription (Recording-only path first). Requires re
 
 ## API (backend)
 
-- [ ] GenerateNotes command
-- [ ] Authz: can open host Recording
-- [ ] Stub LLM provider OK
-- [ ] Wire EnqueueNotesJob
+- [x] GenerateNotes command
+- [x] Authz: can open host Recording
+- [x] Stub LLM provider OK
+- [x] Wire EnqueueNotesJob
 
 ## App (frontend)
 

@@ -2,7 +2,9 @@ import type {
   AttachmentReferences,
   BlobStore,
   ClaimDueJobs,
+  EnqueueNotesJob,
   EnqueueTranscriptionJob,
+  NotesProvider,
   PresenceStore,
   TranscriptionProvider,
   TypingStore,
@@ -14,7 +16,9 @@ type PortMap = {
   attachmentReferences: AttachmentReferences;
   claimDueJobs: ClaimDueJobs;
   enqueueTranscriptionJob: EnqueueTranscriptionJob;
+  enqueueNotesJob: EnqueueNotesJob;
   transcriptionProvider: TranscriptionProvider;
+  notesProvider: NotesProvider;
   typingStore: TypingStore;
   presenceStore: PresenceStore;
   liveKitMeetingMedia: LiveKitMeetingMedia;
