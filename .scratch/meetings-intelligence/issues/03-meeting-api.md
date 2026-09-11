@@ -4,7 +4,7 @@
 **Chunk:** M0/M1 api  
 **Layer:** api  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 02  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,10 +22,10 @@ CRUD Meeting room; Schedule/Start/End/Join/Leave/Admit; ListMeetings; ACL via sp
 
 ## API (backend)
 
-- [ ] Create/Update/Get Meeting room
-- [ ] Start / End / Join / Leave / Admit / Reject
-- [ ] ListMeetings / GetMeeting
-- [ ] Empty auto-end grace hook (can stub timer)
+- [x] Create/Update/Get Meeting room
+- [x] Start / End / Join / Leave / Admit / Reject
+- [x] ListMeetings / GetMeeting
+- [x] Empty auto-end grace hook (can stub timer)
 
 ## App (frontend)
 

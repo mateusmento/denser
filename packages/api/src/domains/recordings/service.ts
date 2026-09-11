@@ -8,6 +8,7 @@ import { deleteAttachmentRow } from "../attachments/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
 import { getPort } from "../../ports/container.js";
+import { enqueueTranscriptionJobInTx } from "../../ports/enqueue-transcription-job.js";
 import { recordingReactionService } from "../reactions/routes.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { generateRecordingThumbnail } from "./generate-thumbnail.js";
@@ -144,7 +145,7 @@ export async function getRecordingTranscription(userId: UserId, artifactId: Arti
 
 /**
  * On-demand transcription request (Q15). Sets pending + enqueues when idle;
- * idempotent when already pending (or ready).
+ * idempotent when already pending (or ready). Enqueue joins the pending transaction (ADR 0004).
  */
 export async function requestRecordingTranscription(userId: UserId, artifactId: ArtifactId) {
   const artifactRow = await requireArtifactAccess(userId, artifactId);
@@ -152,13 +153,11 @@ export async function requestRecordingTranscription(userId: UserId, artifactId: 
     return { ok: false as const, reason: "not_found" as const };
   }
 
-  const marked = await recordingRepository.markTranscriptionPendingIfIdle(artifactId);
+  const marked = await recordingRepository.markTranscriptionPendingIfIdle(artifactId, {
+    onBecamePending: (tx, id) => enqueueTranscriptionJobInTx(id, tx),
+  });
   if (!marked) {
     return { ok: false as const, reason: "not_found" as const };
-  }
-
-  if (marked.becamePending) {
-    await getPort("enqueueTranscriptionJob")({ recordingArtifactId: artifactId });
   }
 
   return {

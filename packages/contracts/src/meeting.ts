@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { ArtifactSummary } from "./domain.js";
+import { ArtifactLocationId, ArtifactLocationKind } from "./artifact-location.js";
 import {
   ArtifactId,
   MeetingAttendeeId,
   MeetingId,
+  SpaceId,
   TranscriptionId,
   UserId,
 } from "./ids.js";
@@ -40,6 +42,10 @@ export type MeetingRoomView = z.infer<typeof MeetingRoomView>;
 
 export const CreateMeetingRoomInput = z.object({
   title: z.string().trim().max(200).optional(),
+  /** @deprecated Prefer locationKind / locationId. */
+  spaceId: SpaceId.optional(),
+  locationKind: ArtifactLocationKind.optional(),
+  locationId: ArtifactLocationId.optional(),
   joinPolicy: MeetingJoinPolicy.optional(),
   hostUserIds: z.array(UserId).optional(),
   cameraOnJoin: z.boolean().optional(),

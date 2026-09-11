@@ -73,12 +73,21 @@ export async function findRecordingByTranscriptionId(
   });
 }
 
+type DbExecutor = typeof db;
+type Tx = Parameters<Parameters<DbExecutor["transaction"]>[0]>[0];
+
+export type MarkTranscriptionPendingOptions = {
+  /** Called inside the same transaction that marks pending (ADR 0004). */
+  onBecamePending?: (tx: Tx, artifactId: ArtifactId) => Promise<void>;
+};
+
 /**
  * Atomically move none/failed → pending. Creates a Transcription row when none exists.
  * Pending/ready are idempotent no-ops.
  */
 export async function markTranscriptionPendingIfIdle(
   artifactId: ArtifactId,
+  options: MarkTranscriptionPendingOptions = {},
 ): Promise<
   | { recording: RecordingRow; transcription: TranscriptionRow; becamePending: boolean }
   | undefined
@@ -93,27 +102,34 @@ export async function markTranscriptionPendingIfIdle(
       return { recording: recordingRow, transcription: existing, becamePending: false };
     }
 
-    const [updated] = await db
-      .update(transcription)
-      .set({
-        status: "pending",
-        source: null,
-        segments: [],
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(transcription.id, existing.id),
-          inArray(transcription.status, ["none", "failed"]),
-        ),
-      )
-      .returning();
-    if (!updated) {
-      const latest = await findTranscriptionById(existing.id);
-      if (!latest) return undefined;
-      return { recording: recordingRow, transcription: latest, becamePending: false };
-    }
-    return { recording: recordingRow, transcription: updated, becamePending: true };
+    return db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(transcription)
+        .set({
+          status: "pending",
+          source: null,
+          segments: [],
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(transcription.id, existing.id),
+            inArray(transcription.status, ["none", "failed"]),
+          ),
+        )
+        .returning();
+      if (!updated) {
+        const latest = await tx.query.transcription.findFirst({
+          where: eq(transcription.id, existing.id),
+        });
+        if (!latest) return undefined;
+        return { recording: recordingRow, transcription: latest, becamePending: false };
+      }
+      if (options.onBecamePending) {
+        await options.onBecamePending(tx, artifactId);
+      }
+      return { recording: recordingRow, transcription: updated, becamePending: true };
+    });
   }
 
   return db.transaction(async (tx) => {
@@ -140,13 +156,17 @@ export async function markTranscriptionPendingIfIdle(
         where: eq(transcription.id, current.transcriptionId),
       });
       if (!linkedTranscription) return undefined;
+      // Do not enqueue on race — the winner of the race owns enqueue.
       return {
         recording: current,
         transcription: linkedTranscription,
-        becamePending: linkedTranscription.status === "pending",
+        becamePending: false,
       };
     }
 
+    if (options.onBecamePending) {
+      await options.onBecamePending(tx, artifactId);
+    }
     return { recording: linked, transcription: created, becamePending: true };
   });
 }

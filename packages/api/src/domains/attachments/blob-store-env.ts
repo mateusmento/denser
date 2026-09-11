@@ -21,17 +21,18 @@ export type R2BlobStoreConfig = {
 };
 
 /**
- * `BlobStore` adapter selection. `BLOB_STORE_ADAPTER=s3|r2` picks the
- * implementation; both are injected as a single `BlobStore` behind the port
- * container (`registerPort("blobStore", ...)` — see `.scratch/messaging/interfaces.md`).
+ * `BlobStore` adapter selection. `BLOB_STORE_ADAPTER=s3|r2|memory` picks the
+ * implementation; injected as a single `BlobStore` behind the port container.
  */
-export type BlobStoreAdapterName = "s3" | "r2";
+export type BlobStoreAdapterName = "s3" | "r2" | "memory";
 
 export function resolveBlobStoreAdapter(
   env: NodeJS.ProcessEnv = process.env,
 ): BlobStoreAdapterName {
   const raw = env.BLOB_STORE_ADAPTER?.trim().toLowerCase();
-  return raw === "r2" ? "r2" : "s3";
+  if (raw === "r2") return "r2";
+  if (raw === "memory") return "memory";
+  return "s3";
 }
 
 export function inferS3PublicBaseUrl(bucket: string, region: string): string {
@@ -115,9 +116,9 @@ export function parseR2BlobStoreEnv(
 }
 
 export function isBlobStoreConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return resolveBlobStoreAdapter(env) === "r2"
-    ? parseR2BlobStoreEnv(env) != null
-    : parseS3BlobStoreEnv(env) != null;
+  const adapter = resolveBlobStoreAdapter(env);
+  if (adapter === "memory") return true;
+  return adapter === "r2" ? parseR2BlobStoreEnv(env) != null : parseS3BlobStoreEnv(env) != null;
 }
 
 function readEnv(env: NodeJS.ProcessEnv, ...keys: string[]): string | undefined {

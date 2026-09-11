@@ -9,6 +9,7 @@ import {
   type R2BlobStoreConfig,
   type S3BlobStoreConfig,
 } from "./blob-store-env.js";
+import { createMemoryBlobStore } from "./memory-blob-store.js";
 import { createR2BlobStore } from "./r2-blob-store.js";
 import { S3BlobStore } from "./s3-blob-store.js";
 import type { AttachRowStore } from "./types.js";
@@ -53,6 +54,8 @@ export function createBlobStore(
   env: NodeJS.ProcessEnv = process.env,
 ): BlobStore {
   switch (adapter) {
+    case "memory":
+      return createMemoryBlobStore(rowStore);
     case "r2": {
       const config = parseR2BlobStoreEnv(env);
       if (!config) {

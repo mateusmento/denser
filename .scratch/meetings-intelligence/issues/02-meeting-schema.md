@@ -4,7 +4,7 @@
 **Chunk:** M0 schema  
 **Layer:** api  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 01  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,9 +22,9 @@ DB tables for meeting_room extension, meeting, meeting_attendee. Artifact kind `
 
 ## API (backend)
 
-- [ ] meeting_room / meeting / meeting_attendee tables
-- [ ] ≤1 live Meeting per room invariant (DB or service)
-- [ ] Links nullable: recording_artifact_id, transcription_id, notes_artifact_id (FK later OK)
+- [x] meeting_room / meeting / meeting_attendee tables
+- [x] ≤1 live Meeting per room invariant (DB or service)
+- [x] Links nullable: recording_artifact_id, transcription_id, notes_artifact_id (FK later OK)
 
 ## App (frontend)
 

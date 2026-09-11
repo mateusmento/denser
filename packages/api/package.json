@@ -19,15 +19,16 @@
     "@denser/contracts": "workspace:*",
     "@hono/node-server": "^2.1.0",
     "@hono/zod-validator": "^0.9.0",
+    "@socket.io/redis-adapter": "^8.3.0",
     "better-auth": "^1.6.26",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.1",
+    "pg-boss": "^12.31.0",
     "postgres": "^3.4.9",
     "redis": "^5.8.2",
     "socket.io": "^4.8.3",
-    "zod": "^4.4.3",
-    "@socket.io/redis-adapter": "^8.3.0"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",

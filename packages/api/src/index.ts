@@ -7,6 +7,7 @@ import { registerDefaultPorts } from "./ports/index.js";
 import { attachRealtime } from "./realtime/attach.js";
 import { bootstrapScheduledMessages } from "./domains/scheduled-messages/bootstrap.js";
 import { startSchedulingDispatcher } from "./domains/scheduling/service.js";
+import { startPgBoss } from "./jobs/pg-boss.js";
 
 config({
   path: resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../.env"),
@@ -22,6 +23,8 @@ if (!authSecret) {
 
 await registerDefaultPorts();
 bootstrapScheduledMessages();
+
+await startPgBoss();
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);

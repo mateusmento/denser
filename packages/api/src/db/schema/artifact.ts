@@ -4,7 +4,12 @@ import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid, boolean 
 import { user } from "./auth.js";
 import { space } from "./space.js";
 
-export const artifactKindEnum = pgEnum("artifact_kind", ["document", "conversation", "recording"]);
+export const artifactKindEnum = pgEnum("artifact_kind", [
+  "document",
+  "conversation",
+  "recording",
+  "meeting_room",
+]);
 
 export const artifactLocationKindEnum = pgEnum("artifact_location_kind", ["space", "artifact"]);
 

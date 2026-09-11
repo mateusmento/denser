@@ -1,39 +1,49 @@
+import { fromDrizzle } from "pg-boss";
+import { sql } from "drizzle-orm";
 import type { ArtifactId, EnqueueTranscriptionJob } from "@denser/contracts";
-import { getPort } from "./container.js";
-import { processTranscriptionJob } from "../domains/recordings/transcription-worker.js";
-import * as recordingRepository from "../domains/recordings/repository.js";
+import { db } from "../db/client.js";
+import { getPgBoss, isPgBossStarted } from "../jobs/pg-boss.js";
+import { TRANSCRIPTION_QUEUE } from "../jobs/queues.js";
+import { runTranscriptionJob } from "../jobs/run-transcription-job.js";
 
-async function loadJobRecording(artifactId: ArtifactId) {
-  const recordingRow = await recordingRepository.findRecordingByArtifactId(artifactId);
-  if (!recordingRow) return undefined;
-  const transcriptionRow = recordingRow.transcriptionId
-    ? await recordingRepository.findTranscriptionById(recordingRow.transcriptionId)
-    : undefined;
-  return {
-    storageKey: recordingRow.storageKey,
-    mimeType: recordingRow.mimeType,
-    transcriptionStatus: transcriptionRow?.status ?? "none",
-  };
-}
+export { runTranscriptionJob };
 
-/** Production wiring: repository + registered TranscriptionProvider. */
-export async function runTranscriptionJob(recordingArtifactId: ArtifactId): Promise<void> {
-  await processTranscriptionJob(recordingArtifactId, {
-    findRecording: loadJobRecording,
-    markReady: recordingRepository.markTranscriptionReady,
-    markFailed: recordingRepository.markTranscriptionFailed,
-    provider: getPort("transcriptionProvider"),
-  });
-}
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * Schedule transcription in-process. Resolves immediately so the request
- * path can return `pending`; the worker updates ready/failed asynchronously.
- */
+/** Enqueue via pg-boss; falls back to in-process run when boss is not started (unit tests). */
 export const enqueueTranscriptionJob: EnqueueTranscriptionJob = async ({
   recordingArtifactId,
 }) => {
-  runTranscriptionJob(recordingArtifactId).catch((error: unknown) => {
-    console.error("[transcription] job crashed", recordingArtifactId, error);
+  if (!isPgBossStarted()) {
+    runTranscriptionJob(recordingArtifactId).catch((error: unknown) => {
+      console.error("[transcription] in-process job crashed", recordingArtifactId, error);
+    });
+    return;
+  }
+
+  await getPgBoss().send(TRANSCRIPTION_QUEUE, {
+    recordingArtifactId,
   });
 };
+
+/** Insert job in the same DB transaction as the pending mark (ADR 0004). */
+export async function enqueueTranscriptionJobInTx(
+  recordingArtifactId: ArtifactId,
+  tx: Tx,
+): Promise<void> {
+  if (!isPgBossStarted()) {
+    // Defer until after the outer transaction commits.
+    queueMicrotask(() => {
+      runTranscriptionJob(recordingArtifactId).catch((error: unknown) => {
+        console.error("[transcription] in-process job crashed", recordingArtifactId, error);
+      });
+    });
+    return;
+  }
+
+  await getPgBoss().send(
+    TRANSCRIPTION_QUEUE,
+    { recordingArtifactId },
+    { db: fromDrizzle(tx, sql) },
+  );
+}

@@ -87,6 +87,11 @@ test("isBlobStoreConfigured respects the selected adapter", () => {
 test("resolveBlobStoreAdapter defaults to s3", () => {
   assert.equal(resolveBlobStoreAdapter({}), "s3");
   assert.equal(resolveBlobStoreAdapter({ BLOB_STORE_ADAPTER: "r2" }), "r2");
+  assert.equal(resolveBlobStoreAdapter({ BLOB_STORE_ADAPTER: "memory" }), "memory");
+});
+
+test("isBlobStoreConfigured treats memory as always configured", () => {
+  assert.equal(isBlobStoreConfigured({ BLOB_STORE_ADAPTER: "memory" }), true);
 });
 
 test("inferR2Endpoint builds the Cloudflare endpoint", () => {

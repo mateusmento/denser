@@ -1,0 +1,328 @@
+import type {
+  ArtifactId,
+  CreateMeetingRoomInput,
+  MeetingAttendeeId,
+  MeetingId,
+  PatchMeetingRoomInput,
+  StartMeetingInput,
+  UserId,
+} from "@denser/contracts";
+import * as artifactRepository from "../artifacts/repository.js";
+import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
+import { requireArtifactAccess } from "../tenancy/access.js";
+import {
+  toMeetingAttendeeView,
+  toMeetingRoomView,
+  toMeetingView,
+} from "./mapper.js";
+import * as meetingRepository from "./repository.js";
+
+function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
+  return roomHostIds.includes(userId);
+}
+
+async function loadRoom(userId: UserId, artifactId: ArtifactId) {
+  const artifactRow = await requireArtifactAccess(userId, artifactId);
+  if (!artifactRow || artifactRow.kind !== "meeting_room") {
+    return null;
+  }
+  const room = await meetingRepository.findMeetingRoomByArtifactId(artifactId);
+  if (!room) return null;
+  return { artifactRow, room };
+}
+
+export async function createMeetingRoom(userId: UserId, input: CreateMeetingRoomInput) {
+  const filingResult = await resolveArtifactFiling(userId, {
+    spaceId: input.spaceId,
+    locationKind: input.locationKind,
+    locationId: input.locationId,
+  });
+  if (!filingResult.ok) {
+    return {
+      ok: false as const,
+      reason:
+        filingResult.reason === "invalid_location"
+          ? ("invalid_location" as const)
+          : ("not_found" as const),
+    };
+  }
+
+  const title = input.title?.trim() || "Meeting room";
+  const artifactRow = await artifactRepository.insertMeetingRoomArtifact({
+    title,
+    spaceId: filingResult.filing.spaceId,
+    rootSpaceId: filingResult.filing.rootSpaceId,
+    createdBy: userId,
+    locationKind: filingResult.filing.locationKind,
+    locationId: filingResult.filing.locationId,
+  });
+
+  const hostUserIds = input.hostUserIds?.length ? input.hostUserIds : [userId];
+  const room = await meetingRepository.insertMeetingRoomRow({
+    artifactId: artifactRow.id,
+    hostUserIds,
+    ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
+    ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
+    ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
+    ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
+    ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
+    ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+  });
+
+  return {
+    ok: true as const,
+    meetingRoom: toMeetingRoomView(artifactRow, room),
+  };
+}
+
+export async function getMeetingRoom(userId: UserId, artifactId: ArtifactId) {
+  const loaded = await loadRoom(userId, artifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  return {
+    ok: true as const,
+    meetingRoom: toMeetingRoomView(loaded.artifactRow, loaded.room),
+  };
+}
+
+export async function patchMeetingRoom(
+  userId: UserId,
+  artifactId: ArtifactId,
+  input: PatchMeetingRoomInput,
+) {
+  const loaded = await loadRoom(userId, artifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  if (!isHost(loaded.room.hostUserIds, userId) && loaded.artifactRow.createdBy !== userId) {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
+  const updatedArtifact = await artifactRepository.updateArtifactWithVersion({
+    artifactId,
+    expectedVersion: input.version,
+    title: input.title?.trim() || loaded.artifactRow.title,
+  });
+  if (!updatedArtifact) {
+    return {
+      ok: false as const,
+      reason: "conflict" as const,
+      meetingRoom: toMeetingRoomView(loaded.artifactRow, loaded.room),
+    };
+  }
+
+  const room =
+    (await meetingRepository.updateMeetingRoomRow(artifactId, {
+      ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
+      ...(input.hostUserIds !== undefined ? { hostUserIds: input.hostUserIds } : {}),
+      ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
+      ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
+      ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
+      ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
+      ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+    })) ?? loaded.room;
+
+  return {
+    ok: true as const,
+    meetingRoom: toMeetingRoomView(updatedArtifact, room),
+  };
+}
+
+export async function listMeetings(userId: UserId, meetingRoomArtifactId: ArtifactId) {
+  const loaded = await loadRoom(userId, meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  const rows = await meetingRepository.listMeetingsForRoom(meetingRoomArtifactId);
+  return { ok: true as const, meetings: rows.map(toMeetingView) };
+}
+
+export async function getMeeting(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row) return { ok: false as const, reason: "not_found" as const };
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  return { ok: true as const, meeting: toMeetingView(row) };
+}
+
+export async function startMeeting(
+  userId: UserId,
+  meetingRoomArtifactId: ArtifactId,
+  input: StartMeetingInput = {},
+) {
+  const loaded = await loadRoom(userId, meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  if (!isHost(loaded.room.hostUserIds, userId)) {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
+  const existingLive = await meetingRepository.findLiveMeetingForRoom(meetingRoomArtifactId);
+  if (existingLive) {
+    return { ok: false as const, reason: "already_live" as const, meeting: toMeetingView(existingLive) };
+  }
+
+  const livekitRoomName = `meeting_${meetingRoomArtifactId}_${Date.now()}`;
+  let created;
+  try {
+    created = await meetingRepository.insertMeetingRow({
+      meetingRoomArtifactId,
+      status: "live",
+      startedBy: userId,
+      startedAt: new Date(),
+      livekitRoomName,
+      recordSession: input.recordSession ?? null,
+      transcribe: input.transcribe ?? null,
+      generateNotes: input.generateNotes ?? null,
+    });
+  } catch {
+    const raced = await meetingRepository.findLiveMeetingForRoom(meetingRoomArtifactId);
+    if (raced) {
+      return { ok: false as const, reason: "already_live" as const, meeting: toMeetingView(raced) };
+    }
+    throw new Error("Failed to start meeting");
+  }
+
+  await meetingRepository.upsertAttendee({
+    meetingId: created.id,
+    userId,
+    admitState: "joined",
+    joinedAt: new Date(),
+    isCameraOn: loaded.room.cameraOnJoin,
+    isMicrophoneOn: loaded.room.micOnJoin,
+  });
+
+  return { ok: true as const, meeting: toMeetingView(created) };
+}
+
+export async function endMeeting(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row || row.status !== "live") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  if (!isHost(loaded.room.hostUserIds, userId)) {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
+  const updated = await meetingRepository.updateMeetingStatus(meetingId, {
+    status: "ended",
+    endedAt: new Date(),
+    livekitRoomName: null,
+  });
+  if (!updated) return { ok: false as const, reason: "not_found" as const };
+  return { ok: true as const, meeting: toMeetingView(updated) };
+}
+
+export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row || row.status !== "live") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+
+  const admitState =
+    loaded.room.joinPolicy === "knock" && !isHost(loaded.room.hostUserIds, userId)
+      ? ("waiting" as const)
+      : ("joined" as const);
+
+  const attendee = await meetingRepository.upsertAttendee({
+    meetingId,
+    userId,
+    admitState,
+    joinedAt: admitState === "joined" ? new Date() : null,
+    isCameraOn: loaded.room.cameraOnJoin,
+    isMicrophoneOn: loaded.room.micOnJoin,
+  });
+
+  return {
+    ok: true as const,
+    meeting: toMeetingView(row),
+    attendee: toMeetingAttendeeView(attendee),
+  };
+}
+
+export async function leaveMeeting(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row) return { ok: false as const, reason: "not_found" as const };
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+
+  await meetingRepository.markAttendeeLeft(meetingId, userId);
+
+  // Empty auto-end grace: stub — end immediately when no active attendees remain.
+  if (row.status === "live") {
+    const active = await meetingRepository.countActiveAttendees(meetingId);
+    if (active === 0) {
+      const ended = await meetingRepository.updateMeetingStatus(meetingId, {
+        status: "ended",
+        endedAt: new Date(),
+        livekitRoomName: null,
+      });
+      if (ended) {
+        return { ok: true as const, meeting: toMeetingView(ended) };
+      }
+    }
+  }
+
+  const latest = await meetingRepository.findMeetingById(meetingId);
+  return {
+    ok: true as const,
+    meeting: toMeetingView(latest ?? row),
+  };
+}
+
+export async function admitAttendee(
+  userId: UserId,
+  meetingId: MeetingId,
+  attendeeId: MeetingAttendeeId,
+) {
+  return setAdmit(userId, meetingId, attendeeId, "admitted");
+}
+
+export async function rejectAttendee(
+  userId: UserId,
+  meetingId: MeetingId,
+  attendeeId: MeetingAttendeeId,
+) {
+  return setAdmit(userId, meetingId, attendeeId, "rejected");
+}
+
+async function setAdmit(
+  userId: UserId,
+  meetingId: MeetingId,
+  attendeeId: MeetingAttendeeId,
+  admitState: "admitted" | "rejected",
+) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row || row.status !== "live") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  if (!isHost(loaded.room.hostUserIds, userId)) {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
+  const attendee = await meetingRepository.findAttendeeById(attendeeId);
+  if (!attendee || attendee.meetingId !== meetingId) {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  const updated = await meetingRepository.setAttendeeAdmitState(
+    attendeeId,
+    admitState,
+    admitState === "admitted" ? new Date() : null,
+  );
+  if (!updated) return { ok: false as const, reason: "not_found" as const };
+
+  return {
+    ok: true as const,
+    attendee: toMeetingAttendeeView(updated),
+  };
+}
+
+export async function listMeetingAttendees(userId: UserId, meetingId: MeetingId) {
+  const row = await meetingRepository.findMeetingById(meetingId);
+  if (!row) return { ok: false as const, reason: "not_found" as const };
+  const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
+  if (!loaded) return { ok: false as const, reason: "not_found" as const };
+  const attendees = await meetingRepository.listAttendees(meetingId);
+  return { ok: true as const, attendees: attendees.map(toMeetingAttendeeView) };
+}

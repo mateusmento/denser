@@ -73,6 +73,7 @@ export async function startHarness(): Promise<E2eHarness> {
     API_PORT: String(port),
     SEED_PASSWORD,
     SEED_MODE: "minimal",
+    BLOB_STORE_ADAPTER: "memory",
   };
 
   await runApiScript("migrate", env);

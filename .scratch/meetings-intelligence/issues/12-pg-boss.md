@@ -4,7 +4,7 @@
 **Chunk:** Jobs  
 **Layer:** api  
 **Domain:** [ADR 0004](../../../docs/adr/0004-transcription-jobs-pg-boss.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 11  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ Start/stop pg-boss with API; replace in-process fire-and-forget; enqueue in same
 
 ## API (backend)
 
-- [ ] pg-boss dependency + schema
-- [ ] EnqueueTranscriptionJob → boss.send
-- [ ] Worker concurrency / retry policy
-- [ ] Transaction-friendly pending + enqueue
+- [x] pg-boss dependency + schema
+- [x] EnqueueTranscriptionJob → boss.send
+- [x] Worker concurrency / retry policy
+- [x] Transaction-friendly pending + enqueue
 
 ## App (frontend)
 

@@ -57,6 +57,17 @@ import {
   RequestRecordingTranscriptionResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
+  CreateMeetingRoomInput,
+  CreateMeetingRoomResponse,
+  GetMeetingRoomResponse,
+  PatchMeetingRoomInput,
+  PatchMeetingRoomResponse,
+  ListMeetingsResponse,
+  GetMeetingResponse,
+  StartMeetingInput,
+  StartMeetingResponse,
+  EndMeetingResponse,
+  ListMeetingAttendeesResponse,
   ListCommentsQuery,
   ListCommentsResponse,
   PostCommentInput,
@@ -93,6 +104,8 @@ import {
   type AttachmentId,
   type ClientId,
   type DocumentTypeId,
+  type MeetingAttendeeId,
+  type MeetingId,
   type MessageId,
   type SpaceId,
   type ScheduledJobId,
@@ -557,6 +570,115 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get transcription failed", res.status, body);
     return GetTranscriptionResponse.parse(body);
+  }
+
+  async createMeetingRoom(input: CreateMeetingRoomInput = {}): Promise<CreateMeetingRoomResponse> {
+    const payload = CreateMeetingRoomInput.parse(input);
+    const res = await this.request("/api/meeting-rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("create meeting room failed", res.status, body);
+    return CreateMeetingRoomResponse.parse(body);
+  }
+
+  async getMeetingRoom(artifactId: ArtifactId): Promise<GetMeetingRoomResponse> {
+    const res = await this.request(`/api/meeting-rooms/${artifactId}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get meeting room failed", res.status, body);
+    return GetMeetingRoomResponse.parse(body);
+  }
+
+  async patchMeetingRoom(
+    artifactId: ArtifactId,
+    input: PatchMeetingRoomInput,
+  ): Promise<PatchMeetingRoomResponse> {
+    const payload = PatchMeetingRoomInput.parse(input);
+    const res = await this.request(`/api/meeting-rooms/${artifactId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("patch meeting room failed", res.status, body);
+    return PatchMeetingRoomResponse.parse(body);
+  }
+
+  async listMeetings(meetingRoomArtifactId: ArtifactId): Promise<ListMeetingsResponse> {
+    const res = await this.request(`/api/meeting-rooms/${meetingRoomArtifactId}/meetings`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("list meetings failed", res.status, body);
+    return ListMeetingsResponse.parse(body);
+  }
+
+  async startMeeting(
+    meetingRoomArtifactId: ArtifactId,
+    input: StartMeetingInput = {},
+  ): Promise<StartMeetingResponse> {
+    const payload = StartMeetingInput.parse(input);
+    const res = await this.request(`/api/meeting-rooms/${meetingRoomArtifactId}/meetings/start`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("start meeting failed", res.status, body);
+    return StartMeetingResponse.parse(body);
+  }
+
+  async getMeeting(meetingId: MeetingId): Promise<GetMeetingResponse> {
+    const res = await this.request(`/api/meetings/${meetingId}`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get meeting failed", res.status, body);
+    return GetMeetingResponse.parse(body);
+  }
+
+  async endMeeting(meetingId: MeetingId): Promise<EndMeetingResponse> {
+    const res = await this.request(`/api/meetings/${meetingId}/end`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("end meeting failed", res.status, body);
+    return EndMeetingResponse.parse(body);
+  }
+
+  async joinMeeting(meetingId: MeetingId): Promise<{
+    meeting: StartMeetingResponse["meeting"];
+    attendee: ListMeetingAttendeesResponse["attendees"][number];
+  }> {
+    const res = await this.request(`/api/meetings/${meetingId}/join`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("join meeting failed", res.status, body);
+    return body as {
+      meeting: StartMeetingResponse["meeting"];
+      attendee: ListMeetingAttendeesResponse["attendees"][number];
+    };
+  }
+
+  async leaveMeeting(meetingId: MeetingId): Promise<EndMeetingResponse> {
+    const res = await this.request(`/api/meetings/${meetingId}/leave`, { method: "POST" });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("leave meeting failed", res.status, body);
+    return EndMeetingResponse.parse(body);
+  }
+
+  async listMeetingAttendees(meetingId: MeetingId): Promise<ListMeetingAttendeesResponse> {
+    const res = await this.request(`/api/meetings/${meetingId}/attendees`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("list meeting attendees failed", res.status, body);
+    return ListMeetingAttendeesResponse.parse(body);
+  }
+
+  async admitMeetingAttendee(
+    meetingId: MeetingId,
+    attendeeId: MeetingAttendeeId,
+  ): Promise<{ attendee: ListMeetingAttendeesResponse["attendees"][number] }> {
+    const res = await this.request(`/api/meetings/${meetingId}/attendees/${attendeeId}/admit`, {
+      method: "POST",
+    });
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("admit attendee failed", res.status, body);
+    return body as { attendee: ListMeetingAttendeesResponse["attendees"][number] };
   }
 
   async requestRecordingTranscription(

@@ -9,6 +9,7 @@ import { document } from "./document.js";
 import { message, readState } from "./message.js";
 import { messageReaction } from "./message-reaction.js";
 import { messageDraft, messageDraftAttachment } from "./message-draft.js";
+import { meeting, meetingAttendee, meetingRoom } from "./meeting.js";
 import { recording } from "./recording.js";
 import { scheduledJob, scheduledJobAttachment } from "./scheduled-job.js";
 import { sidebarSectionPreference, spaceSidebarPin } from "./sidebar-pins.js";
@@ -75,6 +76,10 @@ export const artifactRelations = relations(artifact, ({ one, many }) => ({
     fields: [artifact.id],
     references: [recording.artifactId],
   }),
+  meetingRoom: one(meetingRoom, {
+    fields: [artifact.id],
+    references: [meetingRoom.artifactId],
+  }),
   conversationPeers: many(conversationPeer),
   dmSidebarPreferences: many(dmSidebarPreference),
 }));
@@ -96,6 +101,56 @@ export const recordingRelations = relations(recording, ({ one }) => ({
 
 export const transcriptionRelations = relations(transcription, ({ many }) => ({
   recordings: many(recording),
+  meetings: many(meeting),
+}));
+
+export const meetingRoomRelations = relations(meetingRoom, ({ one, many }) => ({
+  artifact: one(artifact, {
+    fields: [meetingRoom.artifactId],
+    references: [artifact.id],
+  }),
+  meetings: many(meeting),
+}));
+
+export const meetingRelations = relations(meeting, ({ one, many }) => ({
+  meetingRoom: one(meetingRoom, {
+    fields: [meeting.meetingRoomArtifactId],
+    references: [meetingRoom.artifactId],
+  }),
+  roomArtifact: one(artifact, {
+    fields: [meeting.meetingRoomArtifactId],
+    references: [artifact.id],
+  }),
+  startedByUser: one(user, {
+    fields: [meeting.startedBy],
+    references: [user.id],
+  }),
+  recordingArtifact: one(artifact, {
+    fields: [meeting.recordingArtifactId],
+    references: [artifact.id],
+    relationName: "meeting_recording",
+  }),
+  notesArtifact: one(artifact, {
+    fields: [meeting.notesArtifactId],
+    references: [artifact.id],
+    relationName: "meeting_notes",
+  }),
+  transcription: one(transcription, {
+    fields: [meeting.transcriptionId],
+    references: [transcription.id],
+  }),
+  attendees: many(meetingAttendee),
+}));
+
+export const meetingAttendeeRelations = relations(meetingAttendee, ({ one }) => ({
+  meeting: one(meeting, {
+    fields: [meetingAttendee.meetingId],
+    references: [meeting.id],
+  }),
+  user: one(user, {
+    fields: [meetingAttendee.userId],
+    references: [user.id],
+  }),
 }));
 
 export const conversationRelations = relations(conversation, ({ one }) => ({
