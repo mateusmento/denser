@@ -4,7 +4,7 @@
 **Chunk:** Notes  
 **Layer:** app  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 16  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ TipTap/node `timed-cue` storing `cueId` (+ optional start/end). Click seeks link
 
 ## App (frontend)
 
-- [ ] timed-cue extension
-- [ ] Seek bridge when player available
-- [ ] Missing-cue degraded UI
-- [ ] Storybook
+- [x] timed-cue extension
+- [x] Seek bridge when player available
+- [x] Missing-cue degraded UI
+- [x] Storybook
 
 ## API (backend)
 

@@ -57,6 +57,7 @@ import {
   RequestRecordingTranscriptionResponse,
   GenerateNotesInput,
   GenerateNotesResponse,
+  GetRecordingNotesResponse,
   CreateRecordingRefAttachmentInput,
   CreateRecordingRefAttachmentResponse,
   CreateMeetingRoomInput,
@@ -711,6 +712,13 @@ export class ApiClient {
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("generate notes failed", res.status, body);
     return GenerateNotesResponse.parse(body);
+  }
+
+  async getRecordingNotes(artifactId: ArtifactId): Promise<GetRecordingNotesResponse> {
+    const res = await this.request(`/api/recordings/${artifactId}/notes`);
+    const body = await this.parseJson(res);
+    if (!res.ok) throw new ApiError("get recording notes failed", res.status, body);
+    return GetRecordingNotesResponse.parse(body);
   }
 
   async listComments(input: {

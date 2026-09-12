@@ -4,7 +4,7 @@
 **Chunk:** Notes  
 **Layer:** app  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 17 · 18 · recording-platform transcript UI  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,9 +18,9 @@ On Recording view: Generate / Regenerate Notes (gated on ready Transcription); o
 
 ## App (frontend)
 
-- [ ] Generate Notes CTA
-- [ ] Link to Notes Document
-- [ ] Pending / failed UX
+- [x] Generate Notes CTA
+- [x] Link to Notes Document
+- [x] Pending / failed UX
 
 ## API (backend)
 

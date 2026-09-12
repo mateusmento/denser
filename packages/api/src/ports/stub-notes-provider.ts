@@ -1,13 +1,45 @@
 import type { NotesProvider, TipTapDoc, TranscriptionSegment } from "@denser/contracts";
 
+function formatCueLabel(start: number): string {
+  const total = Math.floor(Math.max(0, start));
+  const minutes = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${minutes}:${String(secs).padStart(2, "0")}`;
+}
+
 function proseFromSegments(segments: readonly TranscriptionSegment[]): string {
   return segments.map((segment) => segment.text.trim()).filter(Boolean).join(" ");
 }
 
-function stubBody(prose: string): TipTapDoc {
+function firstCueCite(segments: readonly TranscriptionSegment[]): TipTapDoc["content"] {
+  const first = segments[0];
+  if (!first) {
+    return [{ type: "text", text: "No transcript cues were available." }];
+  }
+  return [
+    { type: "text", text: "Opening cue " },
+    {
+      type: "timedCue",
+      attrs: {
+        cueId: first.cueId,
+        start: first.start,
+        end: first.end,
+        label: formatCueLabel(first.start),
+      },
+    },
+    { type: "text", text: `: ${first.text.trim() || "—"}` },
+  ];
+}
+
+function stubBody(segments: readonly TranscriptionSegment[]): TipTapDoc {
+  const prose = proseFromSegments(segments);
   return {
     type: "doc",
     content: [
+      {
+        type: "paragraph",
+        content: firstCueCite(segments),
+      },
       {
         type: "paragraph",
         content: [{ type: "text", text: prose || "No transcript cues were available." }],
@@ -65,10 +97,9 @@ function stubBody(prose: string): TipTapDoc {
 /** Dev stub: synthesizes Notes body from cue text without calling an LLM. */
 export const stubNotesProvider: NotesProvider = {
   async generate({ segments }) {
-    const prose = proseFromSegments(segments);
     return {
       title: "Meeting notes",
-      body: stubBody(prose),
+      body: stubBody(segments),
     };
   },
 };

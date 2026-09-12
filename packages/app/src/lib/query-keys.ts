@@ -33,4 +33,5 @@ export const queryKeys = {
     ["recording", artifactId, "comments"] as const,
   recordingTranscription: (artifactId: string) =>
     ["recording", artifactId, "transcription"] as const,
+  recordingNotes: (artifactId: string) => ["recording", artifactId, "notes"] as const,
 };

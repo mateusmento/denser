@@ -96,6 +96,26 @@
   @apply rounded-sm bg-accent px-0.5 font-medium text-accent-foreground;
 }
 
+.rt-timed-cue {
+  @apply inline;
+}
+
+.rt-timed-cue-btn {
+  @apply inline-flex items-center rounded-sm border border-border bg-muted px-1.5 text-xs tabular-nums text-muted-foreground align-baseline;
+}
+
+.rt-timed-cue-btn--seekable {
+  @apply cursor-pointer border-primary/40 bg-primary/10 text-primary;
+}
+
+.rt-timed-cue-btn--seekable:hover {
+  @apply bg-primary/20;
+}
+
+.rt-timed-cue-btn--missing {
+  @apply border-dashed opacity-75;
+}
+
 .rt-bold {
   @apply font-semibold;
 }

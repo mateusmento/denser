@@ -87,6 +87,9 @@ defineExpose({
         <template v-if="$slots.comments" #comments>
           <slot name="comments" />
         </template>
+        <template v-if="$slots.notes" #notes>
+          <slot name="notes" />
+        </template>
         <template v-if="$slots.transcription" #transcription>
           <slot name="transcription" />
         </template>

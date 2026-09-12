@@ -19,6 +19,7 @@ test("stub notes provider returns default template sections", async () => {
   assert.equal(result.title, "Meeting notes");
   const texts = JSON.stringify(result.body);
   assert.match(texts, /Hello team/);
+  assert.match(texts, /timedCue/);
   assert.match(texts, /Key points/);
   assert.match(texts, /Takeaways/);
   assert.match(texts, /Decisions/);

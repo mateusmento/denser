@@ -124,6 +124,11 @@ describe("meetings + transcription (testcontainers)", () => {
     expect(notes.locationKind).toBe("artifact");
     expect(notes.locationId).toBe(recording.id);
     expect(JSON.stringify(notes.body)).toMatch(/Key points/);
+    expect(JSON.stringify(notes.body)).toMatch(/timedCue/);
+
+    const listed = await client.getRecordingNotes(recording.id);
+    expect(listed.notes?.notesArtifactId).toBe(generated.notesArtifactId);
+    expect(listed.notes?.status).toBe("ready");
 
     const regenerated = await client.generateNotes({
       transcriptionId: refreshed.recording.transcriptionId!,

@@ -8,6 +8,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { createConversationRecording } from "./conversation-recording.js";
 import { createDocumentRecording } from "./document-recording.js";
+import { getRecordingNotes } from "../notes/service.js";
 import {
   createRecording,
   deleteRecording,
@@ -118,6 +119,15 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
       return c.json({ error: "Recording not found" }, 404);
     }
     return c.json({ transcription: result.transcription });
+  })
+  .get("/recordings/:artifactId/notes", async (c) => {
+    const userId = c.get("user").id as UserId;
+    const artifactId = c.req.param("artifactId") as ArtifactId;
+    const result = await getRecordingNotes(userId, artifactId);
+    if (!result.ok) {
+      return c.json({ error: "Recording not found" }, 404);
+    }
+    return c.json({ notes: result.notes });
   })
   .delete("/recordings/:artifactId", async (c) => {
     const userId = c.get("user").id as UserId;

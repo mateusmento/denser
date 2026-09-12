@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import type { ArtifactId } from "@denser/contracts";
 import type { VideoPlayerHandle } from "@/modules/media";
+import { TIMED_CUE_SEEK_KEY } from "@/modules/rich-text/lib/timed-cue-seek";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, provide, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useRecordingCommentsSync } from "../composables/useRecordingCommentsSync";
+import { useRecordingNotesSync } from "../composables/useRecordingNotesSync";
 import { useRecordingSync } from "../composables/useRecordingSync";
 import { useRecordingTranscriptionSync } from "../composables/useRecordingTranscriptionSync";
 import { findActiveTranscriptSegmentIndex } from "../lib/active-transcript-segment";
 import { commentsToVideoPlayerMarkers } from "../lib/comments-to-markers";
 import RecordingCommentsPanel from "../presentationals/RecordingCommentsPanel.vue";
+import RecordingNotesPanel from "../presentationals/RecordingNotesPanel.vue";
 import RecordingSurface from "../presentationals/RecordingSurface.vue";
 import RecordingTranscriptPanel from "../presentationals/RecordingTranscriptPanel.vue";
 
 const route = useRoute();
+const router = useRouter();
 const { isAuthenticated } = useAuthSession();
 const recordingId = computed(() => {
   const value = route.params.recordingId;
@@ -23,7 +27,7 @@ const recordingId = computed(() => {
 const surfaceRef = ref<VideoPlayerHandle | null>(null);
 const playheadSeconds = ref(0);
 
-const { view, reload, toggleReaction } = useRecordingSync(recordingId);
+const { view, recording, reload, toggleReaction } = useRecordingSync(recordingId);
 const canRequestTranscript = computed(
   () => isAuthenticated.value && view.value.state === "ready",
 );
@@ -40,11 +44,28 @@ const {
   reload: reloadTranscript,
 } = useRecordingTranscriptionSync(recordingId, canRequestTranscript);
 
+const transcriptionId = computed(() => recording.value?.transcriptionId ?? null);
+const transcriptReady = computed(() => transcriptView.value.state === "ready");
+const {
+  view: notesView,
+  generate: generateNotes,
+  regenerate: regenerateNotes,
+  reload: reloadNotes,
+} = useRecordingNotesSync(recordingId, {
+  transcriptionId,
+  transcriptReady,
+  canGenerate: canRequestTranscript,
+});
+
 const markers = computed(() => commentsToVideoPlayerMarkers(commentsView.value.comments));
 
 const activeSegmentIndex = computed(() =>
   findActiveTranscriptSegmentIndex(transcriptView.value.segments, playheadSeconds.value),
 );
+
+provide(TIMED_CUE_SEEK_KEY, (seconds: number) => {
+  surfaceRef.value?.seekTo(seconds);
+});
 
 function onReact(emoji: string) {
   toggleReaction(emoji).catch(() => undefined);
@@ -64,6 +85,12 @@ function onSeek(seconds: number) {
 
 function onTimeupdate(seconds: number) {
   playheadSeconds.value = seconds;
+}
+
+function openNotes() {
+  const notesId = notesView.value.notesArtifactId;
+  if (!notesId) return;
+  router.push({ name: "document", params: { documentId: notesId } });
 }
 </script>
 
@@ -85,6 +112,15 @@ function onTimeupdate(seconds: number) {
         @post="postComment()"
         @retry="reloadComments()"
         @seek="onSeek"
+      />
+    </template>
+    <template v-if="view.state === 'ready'" #notes>
+      <RecordingNotesPanel
+        :view="notesView"
+        @generate="generateNotes()"
+        @regenerate="regenerateNotes()"
+        @open="openNotes()"
+        @retry="reloadNotes()"
       />
     </template>
     <template v-if="view.state === 'ready'" #transcription>

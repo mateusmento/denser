@@ -1,6 +1,7 @@
 import type {
   ArtifactId,
   GenerateNotesInput,
+  NotesGenerateStatus,
   TranscriptionId,
   UserId,
 } from "@denser/contracts";
@@ -10,12 +11,21 @@ import { artifact } from "../../db/schema/artifact.js";
 import { document } from "../../db/schema/document.js";
 import { createDocument } from "../documents/service.js";
 import * as documentRepository from "../documents/repository.js";
+import * as artifactRepository from "../artifacts/repository.js";
 import * as recordingRepository from "../recordings/repository.js";
 import { findDocumentTypeByKey } from "../workflows/repository.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { getPort } from "../../ports/container.js";
 
 const NOTES_STATUS_FIELD = "notesGenerateStatus";
+
+function statusFromFields(fields: Record<string, unknown> | null | undefined): NotesGenerateStatus {
+  const value = fields?.[NOTES_STATUS_FIELD];
+  if (value === "pending" || value === "ready" || value === "failed" || value === "idle") {
+    return value;
+  }
+  return "idle";
+}
 
 export async function findNotesDocumentForTranscription(
   hostArtifactId: ArtifactId,
@@ -48,6 +58,41 @@ async function markNotesPending(notesArtifactId: ArtifactId): Promise<void> {
       [NOTES_STATUS_FIELD]: "pending",
     },
   });
+}
+
+/** Read Notes summary for a Recording when a Notes Document already exists. */
+export async function getRecordingNotes(userId: UserId, recordingArtifactId: ArtifactId) {
+  const host = await requireArtifactAccess(userId, recordingArtifactId);
+  if (!host || host.kind !== "recording") {
+    return { ok: false as const, reason: "not_found" as const };
+  }
+
+  const recordingRow = await recordingRepository.findRecordingByArtifactId(host.id);
+  if (!recordingRow?.transcriptionId) {
+    return { ok: true as const, notes: null };
+  }
+
+  const existing = await findNotesDocumentForTranscription(host.id, recordingRow.transcriptionId);
+  if (!existing) {
+    return { ok: true as const, notes: null };
+  }
+
+  const [artifactRow, documentRow] = await Promise.all([
+    artifactRepository.findArtifactById(existing.artifactId),
+    documentRepository.findDocumentBody(existing.artifactId),
+  ]);
+  if (!artifactRow || !documentRow) {
+    return { ok: true as const, notes: null };
+  }
+
+  return {
+    ok: true as const,
+    notes: {
+      notesArtifactId: artifactRow.id,
+      status: statusFromFields(documentRow.fields),
+      title: artifactRow.title,
+    },
+  };
 }
 
 /**

@@ -35,6 +35,19 @@ const mentionLabel = computed(() => {
   return "Unknown";
 });
 const taskChecked = computed(() => Boolean(props.node.attrs?.checked));
+
+function timedCueLabel(node: JSONContent): string {
+  const label = node.attrs?.label;
+  if (typeof label === "string" && label.trim()) return label.trim();
+  const start = node.attrs?.start;
+  if (typeof start === "number" && Number.isFinite(start)) {
+    const total = Math.floor(start);
+    const minutes = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${minutes}:${String(secs).padStart(2, "0")}`;
+  }
+  return "cue";
+}
 </script>
 
 <template>
@@ -141,6 +154,17 @@ const taskChecked = computed(() => Boolean(props.node.attrs?.checked));
     :class="node.attrs?.label ? undefined : 'text-muted-foreground'"
     >{{ mentionLabel }}</span
   >
+  <span
+    v-else-if="type === 'timedCue'"
+    class="rt-timed-cue"
+    data-slot="rich-text-timed-cue"
+  >
+    <span
+      class="rt-timed-cue-btn"
+      :class="{ 'rt-timed-cue-btn--missing': !node.attrs?.cueId }"
+      >{{ timedCueLabel(node) }}</span
+    >
+  </span>
   <br v-else-if="type === 'hardBreak'" />
   <template v-else>
     <RichTextSubtree v-for="(child, index) in children" :key="index" :node="child" />

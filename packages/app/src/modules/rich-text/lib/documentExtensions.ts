@@ -8,6 +8,7 @@ import TaskList from "@tiptap/extension-task-list";
 import StarterKit from "@tiptap/starter-kit";
 import { lowlight } from "./highlight";
 import { RecordingEmbed } from "./recordingEmbed";
+import { TimedCue } from "./timedCue";
 
 /**
  * Schema + HTML render/parse extensions only (no editor chrome / Vue node views).
@@ -72,6 +73,7 @@ export function createRichTextDocumentExtensions(): Extensions {
       HTMLAttributes: { class: "rt-image" },
     }),
     RecordingEmbed,
+    TimedCue,
     Mention.configure({
       HTMLAttributes: { class: "rt-mention" },
     }),

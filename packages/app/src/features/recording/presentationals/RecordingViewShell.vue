@@ -85,13 +85,21 @@ defineExpose({
         </slot>
       </section>
       <aside
-        class="min-w-0 space-y-2 border-t border-border pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-4"
-        data-slot="recording-view-shell-transcription"
-        aria-label="Transcription"
+        class="min-w-0 space-y-4 border-t border-border pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-4"
+        data-slot="recording-view-shell-side-panel"
       >
-        <slot name="transcription">
-          <p class="text-xs text-muted-foreground">Transcription coming soon</p>
-        </slot>
+        <div
+          v-if="$slots.notes"
+          data-slot="recording-view-shell-notes"
+          aria-label="Notes"
+        >
+          <slot name="notes" />
+        </div>
+        <div data-slot="recording-view-shell-transcription" aria-label="Transcription">
+          <slot name="transcription">
+            <p class="text-xs text-muted-foreground">Transcription coming soon</p>
+          </slot>
+        </div>
       </aside>
     </div>
   </div>

@@ -8,10 +8,12 @@ import Suggestion from "@tiptap/suggestion";
 import { VueNodeViewRenderer } from "@tiptap/vue-3";
 import RichTextCodeBlock from "../presentationals/RichTextCodeBlock.vue";
 import RichTextRecordingEmbed from "../presentationals/RichTextRecordingEmbed.vue";
+import RichTextTimedCue from "../presentationals/RichTextTimedCue.vue";
 import type { MentionCandidate, SlashCommandItem } from "../types";
 import { createRichTextDocumentExtensions } from "./documentExtensions";
 import { lowlight } from "./highlight";
 import { RecordingEmbed } from "./recordingEmbed";
+import { TimedCue } from "./timedCue";
 import { filterSlashItems, runSlashCommand, STANDARD_SLASH_ITEMS } from "./slashItems";
 import { createSuggestionRender } from "./suggestionRender";
 import { suggestionFloating } from "./suggestionFloating";
@@ -139,6 +141,13 @@ export function createRichTextExtensions(ports: RichTextPorts) {
       return RecordingEmbed.extend({
         addNodeView() {
           return VueNodeViewRenderer(RichTextRecordingEmbed);
+        },
+      });
+    }
+    if (extension.name === "timedCue") {
+      return TimedCue.extend({
+        addNodeView() {
+          return VueNodeViewRenderer(RichTextTimedCue);
         },
       });
     }

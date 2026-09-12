@@ -676,6 +676,19 @@ export const GenerateNotesResponse = z.object({
 });
 export type GenerateNotesResponse = z.infer<typeof GenerateNotesResponse>;
 
+/** Summary of Notes hosted on a Recording (or null when none yet). */
+export const RecordingNotesSummary = z.object({
+  notesArtifactId: ArtifactId,
+  status: NotesGenerateStatus,
+  title: z.string(),
+});
+export type RecordingNotesSummary = z.infer<typeof RecordingNotesSummary>;
+
+export const GetRecordingNotesResponse = z.object({
+  notes: RecordingNotesSummary.nullable(),
+});
+export type GetRecordingNotesResponse = z.infer<typeof GetRecordingNotesResponse>;
+
 /** Anonymous resolve of a public share token (read-only). */
 export const PublicShareResolveResponse = z.discriminatedUnion("kind", [
   z.object({
