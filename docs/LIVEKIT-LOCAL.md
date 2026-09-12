@@ -1,53 +1,68 @@
-# Local LiveKit (Meetings A/V)
+# Local LiveKit + media-intelligence (Meetings)
 
 **Status:** Dev runbook  
-**Domain:** [MEETINGS.md](./MEETINGS.md) · ticket [.scratch/meetings-intelligence/issues/30-livekit-local-compose.md](../.scratch/meetings-intelligence/issues/30-livekit-local-compose.md)
+**Domain:** [MEETINGS.md](./MEETINGS.md) · tickets 30 / 31 / [33](../.scratch/meetings-intelligence/issues/33-media-intelligence-compose.md)
 
-Denser mints LiveKit rooms/tokens when **all three** env vars are set. Otherwise the API uses a **stub** (lobby/API work; browser connect fails).
-
-## Start the SFU
+## Start (Compose)
 
 ```bash
-pnpm livekit:up
-# equivalent: docker compose --profile media up -d livekit
+# 1) Put LIVEKIT_* + MEDIA_INTELLIGENCE_URL in gitignored `.env` (never commit secrets)
+cp -n .env.example .env
+docker run --rm livekit/livekit-server:v1.9.1 generate-keys
+# paste API Key / API Secret into .env as LIVEKIT_API_KEY / LIVEKIT_API_SECRET
+
+pnpm media:up
 ```
 
-Dev mode (`--dev`) uses:
+| Service | Port | Purpose |
+| --- | --- | --- |
+| `livekit` | `7880` (signal), `7881` TCP, `7882` UDP | Meeting A/V SFU |
+| `media-intelligence` | `8091` | Transcription ASR (stub image by default) |
 
-| Key | Value |
-| --- | --- |
-| API key | `devkey` |
-| API secret | `secret` |
-| Signal | `ws://localhost:7880` |
+Stop: `pnpm media:down`
 
-## Point the API at it
+Compose injects keys via `LIVEKIT_KEYS` from your `.env`. Do **not** put real key/secret pairs in `.env.example`, `deploy/livekit.yaml`, or other tracked files (GitHub secret scanning).
 
-In `.env` (see [`.env.example`](../.env.example)):
+### API
+
+Restart the API after `.env` has:
 
 ```bash
 LIVEKIT_URL=ws://localhost:7880
-LIVEKIT_API_KEY=devkey
-LIVEKIT_API_SECRET=secret
+LIVEKIT_API_KEY=<from generate-keys>
+LIVEKIT_API_SECRET=<from generate-keys>
+MEDIA_INTELLIGENCE_URL=http://127.0.0.1:8091
 ```
 
-Restart `pnpm dev` / `pnpm dev:api` so the process picks up the vars.
-
-## Smoke checklist
-
-1. Open a space → **New → Meeting room** → open the room.
-2. Host: Start meeting (camera/mic as desired).
-3. Second browser / user: open same room → Join.
-4. Confirm remote tile / audio (allow browser permissions).
-5. Host End → both leave cleanly.
-
-## Stop
+### Checks
 
 ```bash
-pnpm livekit:down
+curl -s localhost:8091/health
+# LiveKit: open ws://localhost:7880 from a Meeting join after Start
 ```
+
+## Smoke checklist (Meetings A/V)
+
+1. Open a space → **New → Meeting room** → open the room.
+2. Host: Start meeting.
+3. Second browser / user: Join.
+4. Confirm remote tile / audio.
+5. Host End.
+
+## Whisper in Docker (optional)
+
+Image builds **stub** ASR by default. For whisper-rs:
+
+```bash
+docker compose --profile media build \
+  --build-arg FEATURES=whisper \
+  media-intelligence
+# mount a ggml model and set WHISPER_MODEL_PATH in .env
+```
+
+See [packages/media-intelligence/README.md](../packages/media-intelligence/README.md).
 
 ## Out of scope here
 
-- Production TURN / Redis multi-node — LiveKit deployment guides  
-- Egress recording — [issue 32](../.scratch/meetings-intelligence/issues/32-livekit-egress-real.md)  
-- Whisper ASR — [issue 31](../.scratch/meetings-intelligence/issues/31-whisper-rs-real-asr.md); optional `MEDIA_INTELLIGENCE_URL`
+- Production TURN / Redis multi-node  
+- Egress recording — [issue 32](../.scratch/meetings-intelligence/issues/32-livekit-egress-real.md)

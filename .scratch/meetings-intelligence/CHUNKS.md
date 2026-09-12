@@ -62,6 +62,7 @@ Stubs from W1–W3 stay valid for CI. This wave makes **dogfood A/V + ASR + capt
 | **25** | app | Gallery tile + **+ New → Meeting room** (Library birth) |
 | **30** | ops ∥ docs | Local LiveKit compose + env runbook |
 | **31** | rust | Real whisper-rs when model path set (stub default) |
+| **33** | ops | media-intelligence Docker image + Compose; generated LiveKit keys |
 | **32** | api ∥ ops | Real LiveKit egress → Recording attach |
 
 **Done when:** Dev can `compose up` LiveKit, join real A/V; optional whisper model produces real cues; `record_session` attaches a Recording.

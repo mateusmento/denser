@@ -17,6 +17,8 @@
     "db:down": "docker compose down",
     "livekit:up": "docker compose --profile media up -d livekit",
     "livekit:down": "docker compose stop livekit",
+    "media:up": "docker compose --profile media up -d --build livekit media-intelligence",
+    "media:down": "docker compose stop livekit media-intelligence",
     "db:generate": "pnpm --filter @denser/api db:generate",
     "db:migrate": "pnpm --filter @denser/api db:migrate",
     "seed": "pnpm --filter @denser/api seed",

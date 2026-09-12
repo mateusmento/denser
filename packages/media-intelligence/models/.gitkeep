@@ -1,0 +1,3 @@
+# Place ggml Whisper models here (gitignored). Example:
+#   curl -fL -o ggml-tiny.en.bin \
+#     https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin

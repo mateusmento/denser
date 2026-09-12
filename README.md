@@ -27,13 +27,11 @@ pnpm dev           # api :3457 + app :5173
 
 Seeded users (`SEED_PASSWORD`, default `password`): `alice`, `bob`, `carol`, `david`, `emma`, `frank`.
 
-### Meetings A/V (optional)
-
-Self-hosted LiveKit is **not** started by `pnpm db:up`. For real Meeting media:
+### Meetings A/V + ASR (optional)
 
 ```bash
-pnpm livekit:up
-# then set LIVEKIT_* in .env (see .env.example) and restart the API
+pnpm media:up          # LiveKit :7880 + media-intelligence :8091
+# copy LIVEKIT_* and MEDIA_INTELLIGENCE_URL from .env.example into .env, restart API
 ```
 
 Full steps: [`docs/LIVEKIT-LOCAL.md`](docs/LIVEKIT-LOCAL.md).

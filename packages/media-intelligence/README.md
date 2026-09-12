@@ -11,7 +11,17 @@ Ticket: [.scratch/meetings-intelligence/issues/31-whisper-rs-real-asr.md](../../
 | `GET` | `/health` | Liveness (+ whether whisper feature / model env is set) |
 | `POST` | `/v1/transcribe` | `{ storageKey, mimeType?, recordingArtifactId?, audioUrl? }` → `{ segments: [{ cueId, start, end, text }] }` |
 
-## Local run (stub ASR — default)
+## Docker Compose (recommended local)
+
+```bash
+# from repo root — starts LiveKit + this service (stub ASR)
+pnpm media:up
+curl -s localhost:8091/health
+```
+
+Point the API at it via `MEDIA_INTELLIGENCE_URL=http://127.0.0.1:8091` (see [`.env.example`](../../.env.example) and [docs/LIVEKIT-LOCAL.md](../../docs/LIVEKIT-LOCAL.md)).
+
+## Local run without Docker (stub ASR)
 
 ```bash
 # Requires Rust toolchain (rustup).

@@ -16,17 +16,39 @@ services:
       timeout: 5s
       retries: 10
 
-  # Meeting A/V SFU — opt-in: `pnpm livekit:up` or `docker compose --profile media up -d`
-  # Dev keys: API key `devkey`, secret `secret` (LiveKit --dev defaults).
+  # Meeting A/V SFU + ASR — opt-in: `pnpm media:up`
+  # Requires LIVEKIT_API_KEY + LIVEKIT_API_SECRET in `.env` (see .env.example). Never commit real secrets.
   livekit:
     profiles: ["media"]
     image: livekit/livekit-server:v1.9.1
     restart: unless-stopped
-    command: ["--dev", "--bind", "0.0.0.0"]
+    command: ["--config", "/etc/livekit.yaml", "--bind", "0.0.0.0"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    volumes:
+      - ./deploy/livekit.yaml:/etc/livekit.yaml:ro
     ports:
       - "7880:7880"
       - "7881:7881"
       - "7882:7882/udp"
+
+  media-intelligence:
+    profiles: ["media"]
+    build:
+      context: ./packages/media-intelligence
+      dockerfile: Dockerfile
+    image: denser-media-intelligence:local
+    restart: unless-stopped
+    environment:
+      PORT: "8091"
+      # Optional real ASR: mount a ggml model and set WHISPER_MODEL_PATH + rebuild with FEATURES=whisper
+      WHISPER_MODEL_PATH: ${WHISPER_MODEL_PATH:-/models/ggml-base.en.bin}
+      WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-en}
+      MEDIA_AUDIO_ROOT: ${MEDIA_AUDIO_ROOT:-}
+    ports:
+      - "8091:8091"
+    volumes:
+      - ./packages/media-intelligence/models:/models:ro
 
 volumes:
   denser_pgdata:

@@ -13,12 +13,13 @@
 
 ## Just finished
 
-**[31 — Real whisper-rs ASR](./issues/31-whisper-rs-real-asr.md)** — `done`
+**[33 — media-intelligence Docker + Compose](./issues/33-media-intelligence-compose.md)** — `done`
 
 ## Earlier this wave
 
-- **25** Meeting room tile + create menu — done  
-- **30** Local LiveKit compose + runbook — done  
+- **25** tile + create menu — done  
+- **30** LiveKit local — done  
+- **31** whisper-rs feature — done  
 
 ## Defer
 
@@ -26,6 +27,7 @@
 - Notes LLM in Rust (keep stub)
 - LiveKit captions as Transcription SoT
 - Production TURN / Redis cluster
+- Whisper model baked into Docker image
 
 ## Session rule
 

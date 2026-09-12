@@ -1,0 +1,3 @@
+# ggml weights — download locally; do not commit binaries
+*.bin
+*.bin.*

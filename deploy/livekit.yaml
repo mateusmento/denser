@@ -1,0 +1,12 @@
+# LiveKit SFU — local Compose (media profile).
+# Keys come from LIVEKIT_KEYS in Compose (.env) — do not commit real key/secret pairs here.
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+rtc:
+  tcp_port: 7881
+  # Single UDP port for local Compose (avoids publishing 50000–50200 on the host).
+  udp_port: 7882
+  use_external_ip: false
+logging:
+  level: info

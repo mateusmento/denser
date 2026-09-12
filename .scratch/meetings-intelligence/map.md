@@ -10,7 +10,7 @@
 | Meetings W1 | **01** → **02** → **03** (done) |
 | Intelligence W2 | **10**… (done) |
 | Meeting capture W3 | **20**–**24** (done) |
-| Ops depth W4 | **25** (done) → **30** → **31** ∥ **32** (after **30**) |
+| Ops depth W4 | **25** (done) → **30** → **31** → **33** → **32** |
 
 ## Status legend
 
