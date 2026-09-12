@@ -1,7 +1,9 @@
 import type {
   MeetingAttendeeView,
+  MeetingPipelineStatus,
   MeetingRoomView,
   MeetingView,
+  TranscriptionStatus,
 } from "@denser/contracts";
 import type { artifact } from "../../db/schema/artifact.js";
 import { toArtifactSummary } from "../artifacts/mapper.js";
@@ -27,7 +29,13 @@ export function toMeetingRoomView(
   };
 }
 
-export function toMeetingView(row: MeetingRow): MeetingView {
+export function toMeetingView(
+  row: MeetingRow,
+  pipeline?: {
+    transcriptionStatus?: TranscriptionStatus;
+    notesStatus?: MeetingPipelineStatus;
+  },
+): MeetingView {
   return {
     id: row.id,
     meetingRoomArtifactId: row.meetingRoomArtifactId,
@@ -42,6 +50,8 @@ export function toMeetingView(row: MeetingRow): MeetingView {
     recordingArtifactId: row.recordingArtifactId ?? null,
     transcriptionId: row.transcriptionId ?? null,
     notesArtifactId: row.notesArtifactId ?? null,
+    transcriptionStatus: pipeline?.transcriptionStatus ?? "none",
+    notesStatus: pipeline?.notesStatus ?? "none",
     livekitRoomName: row.livekitRoomName ?? null,
     recordSession: row.recordSession,
     transcribe: row.transcribe,

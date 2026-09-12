@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ArtifactSummary } from "./domain.js";
+import { ArtifactSummary, TranscriptionStatus } from "./domain.js";
 import { ArtifactLocationId, ArtifactLocationKind } from "./artifact-location.js";
 import {
   ArtifactId,
@@ -9,6 +9,10 @@ import {
   TranscriptionId,
   UserId,
 } from "./ids.js";
+
+/** Progress of Meeting-linked Transcription / Notes for history UI. */
+export const MeetingPipelineStatus = z.enum(["none", "pending", "ready", "failed"]);
+export type MeetingPipelineStatus = z.infer<typeof MeetingPipelineStatus>;
 
 /** Room join gate — open enters call; knock waits for host Admit. */
 export const MeetingJoinPolicy = z.enum(["open", "knock"]);
@@ -107,6 +111,10 @@ export const MeetingView = z.object({
   recordingArtifactId: ArtifactId.nullable(),
   transcriptionId: TranscriptionId.nullable(),
   notesArtifactId: ArtifactId.nullable(),
+  /** Resolved Transcription row status (`none` when no transcription linked). */
+  transcriptionStatus: TranscriptionStatus,
+  /** Notes pipeline for this Meeting (`none` when generate-notes is off / not started). */
+  notesStatus: MeetingPipelineStatus,
   livekitRoomName: z.string().nullable(),
   /** Per-Meeting capture overrides; null fields mean inherit room defaults. */
   recordSession: z.boolean().nullable(),

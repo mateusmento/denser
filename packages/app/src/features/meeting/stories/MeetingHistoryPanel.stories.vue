@@ -23,6 +23,7 @@ const ready: MeetingHistoryPanelView = {
       transcriptionId: "tr-1",
       notesArtifactId: "notes-1",
       transcriptionStatus: "ready",
+      notesStatus: "ready",
     },
     {
       id: "m2",
@@ -32,7 +33,8 @@ const ready: MeetingHistoryPanelView = {
       recordingArtifactId: null,
       transcriptionId: null,
       notesArtifactId: null,
-      transcriptionStatus: null,
+      transcriptionStatus: "none",
+      notesStatus: "none",
     },
   ],
 };

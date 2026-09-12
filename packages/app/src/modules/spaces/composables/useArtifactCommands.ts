@@ -9,8 +9,9 @@ import {
 import { patchWithVersionRetry } from "@/lib/patch-with-version-retry";
 import { publicShareAbsoluteUrl } from "@/lib/public-share-url";
 import { queryKeys } from "@/lib/query-keys";
+import { ApiError } from "@denser/api-client";
 import type { ArtifactId, ArtifactKind, ArtifactSummary, SpaceId } from "@denser/contracts";
-import { locationFromLegacySpaceId } from "@denser/contracts";
+import { ArtifactConflictResponse } from "@denser/contracts";
 import { toast } from "@denser/design-system";
 import { useActiveTabHost } from "@/features/shell/composables/useActiveTabHost";
 import { useSpaceTabsStore } from "@/features/shell/composables/useSpaceTabsStore";
@@ -211,34 +212,31 @@ export function useArtifactCommands() {
   ) {
     const target = resolveArtifactRef(artifact);
     if (target.spaceId === toSpaceId) return;
-    if (target.kind !== "document" && target.kind !== "conversation") return;
 
     const version =
       target.version > 0 ? target.version : await resolveArtifactVersion(target.id, target.kind);
-    const failureMessage =
-      target.kind === "conversation" ? "Couldn’t move conversation" : "Couldn’t move document";
 
     const updated = await patchWithVersionRetry({
       version,
       patch: async (nextVersion) => {
-        if (target.kind === "conversation") {
-          const { conversation } = await apiClient.patchConversation(target.id, {
-            ...locationFromLegacySpaceId(toSpaceId),
-            version: nextVersion,
-          });
-          applyArtifactPatch(conversation);
-          return conversation;
-        }
-
-        const { document } = await apiClient.patchDocument(target.id, {
-          ...locationFromLegacySpaceId(toSpaceId),
+        const { artifact: next } = await apiClient.refileArtifact(target.id, {
+          spaceId: toSpaceId,
           version: nextVersion,
         });
-        applyArtifactPatch(document);
-        return document;
+        applyArtifactPatch(next);
+        return next;
       },
-      onConflict: artifactPatchConflictVersion,
-      onFailure: () => toast(failureMessage),
+      onConflict: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          const parsed = ArtifactConflictResponse.safeParse(error.body);
+          if (parsed.success) {
+            applyArtifactPatch(parsed.data.artifact);
+            return parsed.data.artifact.version;
+          }
+        }
+        return artifactPatchConflictVersion(error);
+      },
+      onFailure: () => toast("Couldn’t move item"),
     });
 
     if (updated) {

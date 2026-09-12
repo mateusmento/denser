@@ -21,11 +21,6 @@ import type {
   SpaceGallerySpace,
   SpaceGallerySpaceAction,
 } from "@/modules/spaces/types";
-import type { ArtifactKind } from "@denser/contracts";
-
-function isGalleryMovableArtifact(kind: ArtifactKind): boolean {
-  return kind === "document" || kind === "conversation";
-}
 
 function isPublishableGalleryArtifact(artifact: SpaceGalleryArtifact): boolean {
   return artifact.locationKind === "space" || artifact.locationKind == null;
@@ -225,7 +220,6 @@ function blockedMoveIds(itemId: string): readonly string[] {
             :key="artifact.id"
             :item-id="artifact.id"
             :index="index"
-            :disabled="!isGalleryMovableArtifact(artifact.kind)"
             @click="onArtifactClick(artifact.id, $event)"
           >
             <SpaceArtifactTile
@@ -238,7 +232,7 @@ function blockedMoveIds(itemId: string): readonly string[] {
               :public-facing="Boolean(artifact.publicFacing)"
               @action="(action) => emit('artifactAction', action, artifact)"
             >
-              <template v-if="isGalleryMovableArtifact(artifact.kind)" #move-to>
+              <template #move-to>
                 <SpaceMoveMenu
                   :spaces="moveSpaces ?? []"
                   :current-destination="artifact.spaceId"

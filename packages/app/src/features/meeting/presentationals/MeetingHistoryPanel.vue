@@ -28,9 +28,11 @@ function intelligenceLabel(row: MeetingHistoryRowView): string {
   if (row.transcriptionStatus === "ready") parts.push("Transcript ready");
   else if (row.transcriptionStatus === "pending") parts.push("Transcribing…");
   else if (row.transcriptionStatus === "failed") parts.push("Transcript failed");
-  else if (row.transcriptionId) parts.push("Transcript");
   else parts.push("No transcript");
-  parts.push(row.notesArtifactId ? "Notes" : "No notes");
+  if (row.notesStatus === "ready" || row.notesArtifactId) parts.push("Notes");
+  else if (row.notesStatus === "pending") parts.push("Notes pending…");
+  else if (row.notesStatus === "failed") parts.push("Notes failed");
+  else parts.push("No notes");
   return parts.join(" · ");
 }
 </script>

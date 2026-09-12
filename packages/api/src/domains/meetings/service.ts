@@ -21,6 +21,7 @@ import {
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
+import { enrichMeetingView, enrichMeetingViews } from "./enrich-meeting-view.js";
 import { runPostMeetingJobs, resolveMeetingCaptureToggles } from "./post-meeting-jobs.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
@@ -157,7 +158,7 @@ export async function listMeetings(userId: UserId, meetingRoomArtifactId: Artifa
   const loaded = await loadRoom(userId, meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
   const rows = await meetingRepository.listMeetingsForRoom(meetingRoomArtifactId);
-  return { ok: true as const, meetings: rows.map(toMeetingView) };
+  return { ok: true as const, meetings: await enrichMeetingViews(rows, loaded.room) };
 }
 
 export async function getMeeting(userId: UserId, meetingId: MeetingId) {
@@ -165,7 +166,7 @@ export async function getMeeting(userId: UserId, meetingId: MeetingId) {
   if (!row) return { ok: false as const, reason: "not_found" as const };
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  return { ok: true as const, meeting: toMeetingView(row) };
+  return { ok: true as const, meeting: await enrichMeetingView(row, loaded.room) };
 }
 
 export async function startMeeting(
@@ -288,7 +289,7 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   if (livekitRoomName) {
     await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
   }
-  return { ok: true as const, meeting: toMeetingView(meeting) };
+  return { ok: true as const, meeting: await enrichMeetingView(meeting, loaded.room) };
 }
 
 export async function getMeetingJoinCredentials(userId: UserId, meetingId: MeetingId) {

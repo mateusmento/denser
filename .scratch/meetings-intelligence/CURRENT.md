@@ -5,15 +5,16 @@
 
 ## Active question
 
-_(W4 ops depth closed for now — pick a dogfood bug or Notes LLM next)_
+_(W4 polish 34–35 done — pick dogfood or next product slice)_
 
 ## Active task
 
-_None — **32** done_
+_None_
 
 ## Just finished
 
-**[32 — Real LiveKit egress → Recording attach](./issues/32-livekit-egress-real.md)** — `done`
+- **[34 — Meeting history intelligence feedback](./issues/34-meeting-history-feedback.md)** — `done`
+- **[35 — Move any library artifact](./issues/35-move-any-library-artifact.md)** — `done`
 
 ## Wave 4 done set
 
@@ -22,14 +23,19 @@ _None — **32** done_
 - **31** whisper-rs feature  
 - **33** media-intelligence Compose  
 - **32** LiveKit egress → Recording  
+- **34** history Transcribing… / Notes pending + poll  
+- **35** Move any library kind (refile + gallery menu)
 
-## Defer
+## Defer / next candidates
 
-- LiveKit Cloud as default
+- **Dogfood** End Meeting with `LIVEKIT_EGRESS=1` + S3 + (optional) whisper image → verify history pipeline
 - Notes LLM in Rust (keep stub)
 - LiveKit captions as Transcription SoT
-- Production TURN / Redis cluster (beyond local Compose Redis)
+- Production TURN / Redis cluster
 - Whisper model baked into Docker image
+- LiveKit Cloud as default
+- Force-mute / remaining in-call chrome (MEETINGS.md)
+- Document header **Move** still “coming soon” (gallery move is done)
 
 ## Session rule
 

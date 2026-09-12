@@ -41,6 +41,15 @@ const meetingsQuery = useQuery({
     const { meetings } = await apiClient.listMeetings(props.meetingRoomId);
     return meetings;
   },
+  refetchInterval: (query) => {
+    const meetings = query.state.data;
+    if (!meetings?.length) return false;
+    const pending = meetings.some(
+      (meeting) =>
+        meeting.transcriptionStatus === "pending" || meeting.notesStatus === "pending",
+    );
+    return pending ? 2_000 : false;
+  },
 });
 
 const liveMeeting = computed(
@@ -140,7 +149,8 @@ const historyView = computed((): MeetingHistoryPanelView => {
     recordingArtifactId: meeting.recordingArtifactId,
     transcriptionId: meeting.transcriptionId,
     notesArtifactId: meeting.notesArtifactId,
-    transcriptionStatus: meeting.transcriptionId ? "ready" : null,
+    transcriptionStatus: meeting.transcriptionStatus,
+    notesStatus: meeting.notesStatus,
   }));
   return {
     state: "ready",

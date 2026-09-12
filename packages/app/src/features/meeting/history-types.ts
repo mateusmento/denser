@@ -6,7 +6,8 @@ export type MeetingHistoryRowView = {
   recordingArtifactId: string | null;
   transcriptionId: string | null;
   notesArtifactId: string | null;
-  transcriptionStatus: "none" | "pending" | "ready" | "failed" | null;
+  transcriptionStatus: "none" | "pending" | "ready" | "failed";
+  notesStatus: "none" | "pending" | "ready" | "failed";
 };
 
 export type MeetingHistoryPanelView = {
