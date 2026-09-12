@@ -10,18 +10,21 @@ publish = false
 axum = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "fs", "process", "io-util"] }
 tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+tempfile = { version = "3", optional = true }
+hound = { version = "3.5", optional = true }
 
 # Optional real ASR. Enable with: cargo run --features whisper
-# whisper-rs = { version = "0.13", optional = true }
+whisper-rs = { version = "0.13.2", optional = true }
 
 [features]
 default = []
-# whisper = ["dep:whisper-rs"]
+whisper = ["dep:whisper-rs", "dep:reqwest", "dep:tempfile", "dep:hound"]
 
 [[bin]]
 name = "denser-media-intelligence"

@@ -1,8 +1,15 @@
 //! denser media-intelligence — internal ASR (+ future Notes LLM) service.
 //!
-//! Default binary serves a stub `/v1/transcribe` that returns timed cues with
-//! stable `cueId`s so Node can integrate without a Whisper model. Enable the
-//! `whisper` feature and set `WHISPER_MODEL_PATH` for whisper-rs (see README).
+//! Default binary serves stub `/v1/transcribe` cues. Enable `--features whisper`
+//! and set `WHISPER_MODEL_PATH` for whisper-rs (see README).
+
+mod asr_stub;
+
+#[cfg(feature = "whisper")]
+mod audio;
+
+#[cfg(feature = "whisper")]
+mod asr_whisper;
 
 use axum::{
     extract::Json,
@@ -16,59 +23,74 @@ use tower_http::trace::TraceLayer;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
-struct TranscribeRequest {
-    /// Opaque blob storage key or URL the service can fetch.
-    #[serde(rename = "storageKey")]
-    storage_key: String,
-    #[serde(rename = "mimeType")]
-    mime_type: Option<String>,
-    #[serde(rename = "recordingArtifactId")]
-    recording_artifact_id: Option<String>,
+#[serde(rename_all = "camelCase")]
+pub struct TranscribeRequest {
+    /// Opaque blob storage key (or absolute / `file://` path for local dogfood).
+    pub storage_key: String,
+    pub mime_type: Option<String>,
+    pub recording_artifact_id: Option<String>,
+    /// Optional HTTP(S) URL Node resolved via BlobStore.getUrl.
+    pub audio_url: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
-struct CueSegment {
-    #[serde(rename = "cueId")]
-    cue_id: Uuid,
-    start: f64,
-    end: f64,
-    text: String,
+#[serde(rename_all = "camelCase")]
+pub struct CueSegment {
+    pub cue_id: Uuid,
+    pub start: f64,
+    pub end: f64,
+    pub text: String,
 }
 
 #[derive(Debug, Serialize)]
-struct TranscribeResponse {
-    segments: Vec<CueSegment>,
+pub struct TranscribeResponse {
+    pub segments: Vec<CueSegment>,
 }
 
 async fn health() -> impl IntoResponse {
-    Json(serde_json::json!({ "ok": true, "service": "denser-media-intelligence" }))
+    let whisper = cfg!(feature = "whisper");
+    let model = std::env::var("WHISPER_MODEL_PATH")
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    Json(serde_json::json!({
+        "ok": true,
+        "service": "denser-media-intelligence",
+        "whisperFeature": whisper,
+        "whisperModelConfigured": model.is_some(),
+    }))
 }
 
-/// Stub ASR: deterministic cues so CI / local Node adapters work without models.
 async fn transcribe(Json(body): Json<TranscribeRequest>) -> impl IntoResponse {
     tracing::info!(
         storage_key = %body.storage_key,
         mime = body.mime_type.as_deref().unwrap_or("-"),
         recording = body.recording_artifact_id.as_deref().unwrap_or("-"),
-        "transcribe (stub)"
+        has_audio_url = body.audio_url.as_ref().is_some_and(|u| !u.is_empty()),
+        "transcribe"
     );
 
-    let segments = vec![
-        CueSegment {
-            cue_id: Uuid::new_v4(),
-            start: 0.0,
-            end: 1.6,
-            text: "Hello from denser media-intelligence stub.".into(),
-        },
-        CueSegment {
-            cue_id: Uuid::new_v4(),
-            start: 1.6,
-            end: 3.4,
-            text: "Replace this path with whisper-rs when WHISPER_MODEL_PATH is set.".into(),
-        },
-    ];
+    #[cfg(feature = "whisper")]
+    {
+        if let Ok(model_path) = std::env::var("WHISPER_MODEL_PATH") {
+            let trimmed = model_path.trim();
+            if !trimmed.is_empty() {
+                return match asr_whisper::transcribe_with_whisper(trimmed, &body).await {
+                    Ok(payload) => (StatusCode::OK, Json(payload)).into_response(),
+                    Err(err) => {
+                        tracing::error!(error = %err, "whisper ASR failed");
+                        (
+                            StatusCode::BAD_GATEWAY,
+                            Json(serde_json::json!({ "error": err.to_string() })),
+                        )
+                            .into_response()
+                    }
+                };
+            }
+        }
+        tracing::warn!("whisper feature enabled but WHISPER_MODEL_PATH unset; using stub");
+    }
 
-    (StatusCode::OK, Json(TranscribeResponse { segments }))
+    (StatusCode::OK, Json(asr_stub::stub_transcribe(&body.storage_key))).into_response()
 }
 
 #[tokio::main]
@@ -93,6 +115,10 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port))
         .await
         .expect("bind");
-    tracing::info!(port, "media-intelligence listening");
+    tracing::info!(
+        port,
+        whisper = cfg!(feature = "whisper"),
+        "media-intelligence listening"
+    );
     axum::serve(listener, app).await.expect("serve");
 }

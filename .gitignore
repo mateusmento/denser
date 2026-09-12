@@ -29,6 +29,9 @@ packages/app/public/theme-dev-override.json
 # TS incremental
 *.tsbuildinfo
 
+# Rust
+**/target/
+
 # Playwright
 packages/design-system/test-results
 packages/design-system/playwright-report

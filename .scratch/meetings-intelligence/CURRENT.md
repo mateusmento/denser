@@ -5,20 +5,20 @@
 
 ## Active question
 
-> With a ggml Whisper model on disk, can Recording transcription produce real timed cues via media-intelligence (not hardcoded stub text)?
+> When `record_session` is on, does End Meeting attach a real Recording via LiveKit egress (not the stub)?
 
 ## Active task
 
-**[31 — Real whisper-rs ASR](./issues/31-whisper-rs-real-asr.md)** — `open`
+**[32 — Real LiveKit egress → Recording attach](./issues/32-livekit-egress-real.md)** — `open`
 
 ## Just finished
 
-**[30 — Local LiveKit SFU](./issues/30-livekit-local-compose.md)** — `done` (compose + env + [LIVEKIT-LOCAL.md](../../docs/LIVEKIT-LOCAL.md); manual two-browser A/V smoke remaining)
+**[31 — Real whisper-rs ASR](./issues/31-whisper-rs-real-asr.md)** — `done`
 
-## Next after 31
+## Earlier this wave
 
-1. Dogfood **30** smoke if not done
-2. **[32 — Real LiveKit egress](./issues/32-livekit-egress-real.md)** (needs 30)
+- **25** Meeting room tile + create menu — done  
+- **30** Local LiveKit compose + runbook — done  
 
 ## Defer
 

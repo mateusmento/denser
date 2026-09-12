@@ -1,6 +1,6 @@
 import { createBlobStoreFromEnv, isBlobStoreConfigured } from "../domains/attachments/blob-store.js";
 import { createEphemeralStoresFromEnvAsync } from "../domains/ephemeral/ephemeral-store-env.js";
-import { registerPort } from "./container.js";
+import { registerPort, getPort } from "./container.js";
 import { blobStore } from "./blob-store.js";
 import { attachmentReferences } from "../domains/attachments/service.js";
 import { claimDueJobs } from "./claim-due-jobs.js";
@@ -17,7 +17,17 @@ let registered = false;
 
 function createTranscriptionProviderFromEnv() {
   const baseUrl = process.env.MEDIA_INTELLIGENCE_URL?.trim();
-  if (baseUrl) return createHttpTranscriptionProvider(baseUrl);
+  if (baseUrl) {
+    return createHttpTranscriptionProvider(baseUrl, {
+      resolveAudioUrl: async (storageKey) => {
+        try {
+          return await getPort("blobStore").getUrl(storageKey);
+        } catch {
+          return null;
+        }
+      },
+    });
+  }
   return stubTranscriptionProvider;
 }
 

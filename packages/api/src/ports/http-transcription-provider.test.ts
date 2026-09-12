@@ -33,3 +33,21 @@ test("http transcription provider maps segments and throws on non-OK", async () 
     /503/,
   );
 });
+
+test("http transcription provider forwards resolved audioUrl", async () => {
+  let body = "";
+  const provider = createHttpTranscriptionProvider("http://mi.test", {
+    resolveAudioUrl: async (key) => `https://blobs.test/${key}`,
+    fetchImpl: async (_input, init) => {
+      body = String(init?.body ?? "");
+      return new Response(JSON.stringify({ segments: [] }), { status: 200 });
+    },
+  });
+
+  await provider.transcribe({
+    recordingArtifactId: "00000000-0000-4000-8000-000000000001" as never,
+    storageKey: "uploads/a.webm",
+    mimeType: "audio/webm",
+  });
+  assert.match(body, /"audioUrl":"https:\/\/blobs\.test\/uploads\/a\.webm"/);
+});
