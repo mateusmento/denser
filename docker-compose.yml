@@ -22,8 +22,9 @@ services:
     profiles: ["media"]
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Internal only — do not bind host :6379 (often already used).
+    expose:
+      - "6379"
 
   livekit:
     profiles: ["media"]
