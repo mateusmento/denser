@@ -20,6 +20,7 @@ import {
   toMeetingView,
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
+import { applyCaptureToggleImplications } from "./capture-toggles.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
   return roomHostIds.includes(userId);
@@ -62,15 +63,21 @@ export async function createMeetingRoom(userId: UserId, input: CreateMeetingRoom
   });
 
   const hostUserIds = input.hostUserIds?.length ? input.hostUserIds : [userId];
+  const capture = applyCaptureToggleImplications(
+    { recordSession: false, transcribe: false, generateNotes: false },
+    {
+      ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
+      ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
+      ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+    },
+  );
   const room = await meetingRepository.insertMeetingRoomRow({
     artifactId: artifactRow.id,
     hostUserIds,
     ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
     ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
     ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
-    ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
-    ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
-    ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+    ...capture,
   });
 
   return {
@@ -112,15 +119,31 @@ export async function patchMeetingRoom(
     };
   }
 
+  const capturePatch =
+    input.recordSession !== undefined ||
+    input.transcribe !== undefined ||
+    input.generateNotes !== undefined
+      ? applyCaptureToggleImplications(
+          {
+            recordSession: loaded.room.recordSession,
+            transcribe: loaded.room.transcribe,
+            generateNotes: loaded.room.generateNotes,
+          },
+          {
+            ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
+            ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
+            ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+          },
+        )
+      : null;
+
   const room =
     (await meetingRepository.updateMeetingRoomRow(artifactId, {
       ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
       ...(input.hostUserIds !== undefined ? { hostUserIds: input.hostUserIds } : {}),
       ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
       ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
-      ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
-      ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
-      ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+      ...(capturePatch ?? {}),
     })) ?? loaded.room;
 
   return {
@@ -163,6 +186,25 @@ export async function startMeeting(
   const livekitRoomName = `meeting_${meetingRoomArtifactId}_${Date.now()}`;
   await getPort("liveKitMeetingMedia").ensureRoom(livekitRoomName);
 
+  const hasCaptureOverride =
+    input.recordSession !== undefined ||
+    input.transcribe !== undefined ||
+    input.generateNotes !== undefined;
+  const captureOverride = hasCaptureOverride
+    ? applyCaptureToggleImplications(
+        {
+          recordSession: loaded.room.recordSession,
+          transcribe: loaded.room.transcribe,
+          generateNotes: loaded.room.generateNotes,
+        },
+        {
+          ...(input.recordSession !== undefined ? { recordSession: input.recordSession } : {}),
+          ...(input.transcribe !== undefined ? { transcribe: input.transcribe } : {}),
+          ...(input.generateNotes !== undefined ? { generateNotes: input.generateNotes } : {}),
+        },
+      )
+    : null;
+
   let created;
   try {
     created = await meetingRepository.insertMeetingRow({
@@ -171,9 +213,9 @@ export async function startMeeting(
       startedBy: userId,
       startedAt: new Date(),
       livekitRoomName,
-      recordSession: input.recordSession ?? null,
-      transcribe: input.transcribe ?? null,
-      generateNotes: input.generateNotes ?? null,
+      recordSession: captureOverride?.recordSession ?? null,
+      transcribe: captureOverride?.transcribe ?? null,
+      generateNotes: captureOverride?.generateNotes ?? null,
     });
   } catch {
     await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);

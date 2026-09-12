@@ -42,6 +42,7 @@ export const STORIES = {
   meetingLobbyIdleHost: "features-meeting-meetinglobbypanel--idle-host",
   meetingLobbyLiveOpen: "features-meeting-meetinglobbypanel--live-open",
   meetingHistoryReady: "features-meeting-meetinghistorypanel--ready",
+  meetingInCallSpeaker: "features-meeting-meetingincallpanel--speaker",
   recordingNotesReady: "features-recording-recordingnotespanel--ready",
   timedCuePreview: "modules-rich-text-timedcue--preview-cite",
 
@@ -78,6 +79,7 @@ export const SELECTORS = {
   recordingWatchDialog: "[data-slot='recording-watch-dialog']",
   meetingLobbyPanel: "[data-slot='meeting-lobby-panel']",
   meetingHistoryPanel: "[data-slot='meeting-history-panel']",
+  meetingInCallPanel: "[data-slot='meeting-in-call-panel']",
   recordingNotesPanel: "[data-slot='recording-notes-panel']",
   timedCuePreview: "[data-slot='timed-cue-preview']",
   videoPlayer: "[data-slot='video-player']",

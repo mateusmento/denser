@@ -1,0 +1,30 @@
+export type MeetingInCallLayoutMode = "speaker" | "grid";
+
+export type MeetingInCallTileView = {
+  id: string;
+  name: string;
+  isLocal: boolean;
+  cameraOn: boolean;
+  micOn: boolean;
+  screenSharing: boolean;
+  speaking: boolean;
+  pinned: boolean;
+  /** Optional object URL / MediaStream for Storybook or LiveKit attach. */
+  videoStream?: MediaStream | null;
+};
+
+export type MeetingInCallPhase = "connecting" | "connected" | "reconnecting" | "error";
+
+export type MeetingInCallPanelView = {
+  phase: MeetingInCallPhase;
+  roomTitle: string;
+  layoutMode: MeetingInCallLayoutMode;
+  tiles: readonly MeetingInCallTileView[];
+  cameraOn: boolean;
+  micOn: boolean;
+  screenSharing: boolean;
+  /** Host may end the Meeting for everyone. */
+  canEnd: boolean;
+  acting: boolean;
+  errorMessage?: string;
+};

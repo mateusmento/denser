@@ -4,7 +4,7 @@
 **Chunk:** Settings  
 **Layer:** full  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 03 · 07  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ Persist and edit `record_session` / `transcribe` / `generate_notes` on Meeting r
 
 ## API (backend)
 
-- [ ] Fields on room + meeting
-- [ ] Validation: notes ⇒ transcribe
+- [x] Fields on room + meeting
+- [x] Validation: notes ⇒ transcribe
 
 ## App (frontend)
 
-- [ ] Room settings toggles
-- [ ] Per-Meeting override when scheduling/starting
+- [x] Room settings toggles
+- [x] Per-Meeting override when scheduling/starting

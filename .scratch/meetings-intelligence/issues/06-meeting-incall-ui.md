@@ -4,7 +4,7 @@
 **Chunk:** M1 app  
 **Layer:** app  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md) · [ui-surfaces/meeting-room.md](../../../docs/ui-surfaces/meeting-room.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 04 · 05  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -22,9 +22,9 @@ Connect LiveKit; speaker/grid/pin; screen share per meeting-room.md; End/Leave c
 
 ## App (frontend)
 
-- [ ] LiveKit connect via credentials
-- [ ] Layouts + screen share
-- [ ] Leave / End
+- [x] LiveKit connect via credentials
+- [x] Layouts + screen share
+- [x] Leave / End
 
 ## API (backend)
 
