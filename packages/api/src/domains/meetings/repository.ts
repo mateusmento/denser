@@ -103,6 +103,12 @@ export async function findMeetingById(id: MeetingId): Promise<MeetingRow | undef
   return db.query.meeting.findFirst({ where: eq(meeting.id, id) });
 }
 
+export async function findMeetingByTranscriptionId(
+  transcriptionId: import("@denser/contracts").TranscriptionId,
+): Promise<MeetingRow | undefined> {
+  return db.query.meeting.findFirst({ where: eq(meeting.transcriptionId, transcriptionId) });
+}
+
 export async function findLiveMeetingForRoom(
   meetingRoomArtifactId: ArtifactId,
 ): Promise<MeetingRow | undefined> {

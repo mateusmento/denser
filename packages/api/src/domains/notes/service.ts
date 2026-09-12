@@ -96,12 +96,12 @@ export async function getRecordingNotes(userId: UserId, recordingArtifactId: Art
 }
 
 /**
- * On-demand Notes generate (Recording-hosted path).
+ * On-demand Notes generate (Recording or Meeting-room hosted).
  * Requires ready Transcription; creates or regenerates the same Notes Document.
  */
 export async function generateNotes(userId: UserId, input: GenerateNotesInput) {
   const host = await requireArtifactAccess(userId, input.hostArtifactId);
-  if (!host || host.kind !== "recording") {
+  if (!host || (host.kind !== "recording" && host.kind !== "meeting_room")) {
     return { ok: false as const, reason: "not_found" as const };
   }
 
@@ -110,9 +110,11 @@ export async function generateNotes(userId: UserId, input: GenerateNotesInput) {
     return { ok: false as const, reason: "transcription_not_ready" as const };
   }
 
-  const recordingRow = await recordingRepository.findRecordingByArtifactId(host.id);
-  if (!recordingRow || recordingRow.transcriptionId !== transcription.id) {
-    return { ok: false as const, reason: "not_found" as const };
+  if (host.kind === "recording") {
+    const recordingRow = await recordingRepository.findRecordingByArtifactId(host.id);
+    if (!recordingRow || recordingRow.transcriptionId !== transcription.id) {
+      return { ok: false as const, reason: "not_found" as const };
+    }
   }
 
   let notesArtifactId = input.notesArtifactId;
@@ -158,6 +160,17 @@ export async function generateNotes(userId: UserId, input: GenerateNotesInput) {
     hostArtifactId: host.id,
     notesArtifactId,
   });
+
+  // Persist Notes link on Meeting when hosted on the room.
+  if (host.kind === "meeting_room") {
+    const { findMeetingByTranscriptionId, updateMeetingLinks } = await import(
+      "../meetings/repository.js"
+    );
+    const meetingRow = await findMeetingByTranscriptionId(transcription.id);
+    if (meetingRow && meetingRow.meetingRoomArtifactId === host.id) {
+      await updateMeetingLinks(meetingRow.id, { notesArtifactId });
+    }
+  }
 
   return {
     ok: true as const,

@@ -80,10 +80,13 @@ export async function runPostMeetingJobs(input: {
     if (transcriptionId && !meeting.notesArtifactId) {
       const transcription = await recordingRepository.findTranscriptionById(transcriptionId);
       if (transcription?.status === "ready") {
-        await getPort("enqueueNotesJob")({
+        // Create pending Notes Document on the Meeting room, then enqueue.
+        const { generateNotes } = await import("../notes/service.js");
+        await generateNotes(input.hostUserId, {
           transcriptionId,
           hostArtifactId: input.room.artifactId as ArtifactId,
         });
+        meeting = (await meetingRepository.findMeetingById(meeting.id)) ?? meeting;
       }
     }
   }
