@@ -10,6 +10,7 @@ import type {
   TypingStore,
 } from "@denser/contracts";
 import type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
+import type { MeetingEgress } from "./meeting-egress.js";
 
 type PortMap = {
   blobStore: BlobStore;
@@ -22,6 +23,7 @@ type PortMap = {
   typingStore: TypingStore;
   presenceStore: PresenceStore;
   liveKitMeetingMedia: LiveKitMeetingMedia;
+  meetingEgress: MeetingEgress;
 };
 
 const ports: Partial<PortMap> = {};

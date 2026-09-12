@@ -137,6 +137,18 @@ export async function updateMeetingStatus(
   return updated;
 }
 
+export async function updateMeetingLinks(
+  id: MeetingId,
+  patch: Partial<{
+    recordingArtifactId: ArtifactId | null;
+    transcriptionId: import("@denser/contracts").TranscriptionId | null;
+    notesArtifactId: ArtifactId | null;
+  }>,
+): Promise<MeetingRow | undefined> {
+  const [updated] = await db.update(meeting).set(patch).where(eq(meeting.id, id)).returning();
+  return updated;
+}
+
 export async function upsertAttendee(input: {
   meetingId: MeetingId;
   userId: UserId;

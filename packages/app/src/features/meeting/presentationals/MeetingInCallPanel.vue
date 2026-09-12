@@ -40,10 +40,18 @@ const controlsView = computed(() => ({
   >
     <header class="flex items-baseline justify-between gap-2 px-1">
       <h2 class="text-sm font-medium">{{ view.roomTitle }}</h2>
-      <p v-if="view.phase === 'connecting'" class="text-xs text-muted-foreground">Connecting…</p>
-      <p v-else-if="view.phase === 'reconnecting'" class="text-xs text-muted-foreground">
-        Reconnecting…
-      </p>
+      <div class="flex items-center gap-2 text-xs text-muted-foreground">
+        <span
+          v-if="view.recordingActive"
+          class="inline-flex items-center gap-1 text-destructive"
+          data-slot="meeting-recording-indicator"
+        >
+          <span class="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
+          Recording
+        </span>
+        <p v-if="view.phase === 'connecting'">Connecting…</p>
+        <p v-else-if="view.phase === 'reconnecting'">Reconnecting…</p>
+      </div>
     </header>
 
     <div v-if="view.phase === 'connecting'" class="grid flex-1 gap-2 sm:grid-cols-2">
@@ -99,6 +107,14 @@ const controlsView = computed(() => ({
           Waiting for participants…
         </p>
       </div>
+    </div>
+
+    <div
+      v-if="view.liveCaptionsEnabled && view.phase === 'connected'"
+      class="rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+      data-slot="meeting-live-captions"
+    >
+      {{ view.liveCaptionText?.trim() || "Listening for captions…" }}
     </div>
 
     <div class="flex justify-center">

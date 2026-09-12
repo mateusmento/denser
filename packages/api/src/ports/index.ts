@@ -9,9 +9,17 @@ import { enqueueNotesJob } from "./enqueue-notes-job.js";
 import { createLiveKitMeetingMediaFromEnv } from "./livekit-meeting-media-env.js";
 import type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
 import { stubTranscriptionProvider } from "./stub-transcription-provider.js";
+import { createHttpTranscriptionProvider } from "./http-transcription-provider.js";
 import { stubNotesProvider } from "./stub-notes-provider.js";
+import { createMeetingEgressFromEnv } from "./meeting-egress-env.js";
 
 let registered = false;
+
+function createTranscriptionProviderFromEnv() {
+  const baseUrl = process.env.MEDIA_INTELLIGENCE_URL?.trim();
+  if (baseUrl) return createHttpTranscriptionProvider(baseUrl);
+  return stubTranscriptionProvider;
+}
 
 /** Registers default ports behind the messaging seams. */
 export async function registerDefaultPorts(): Promise<void> {
@@ -22,14 +30,16 @@ export async function registerDefaultPorts(): Promise<void> {
   registerPort("claimDueJobs", claimDueJobs);
   registerPort("enqueueTranscriptionJob", enqueueTranscriptionJob);
   registerPort("enqueueNotesJob", enqueueNotesJob);
-  registerPort("transcriptionProvider", stubTranscriptionProvider);
+  registerPort("transcriptionProvider", createTranscriptionProviderFromEnv());
   registerPort("notesProvider", stubNotesProvider);
   registerPort("liveKitMeetingMedia", createLiveKitMeetingMediaFromEnv());
+  registerPort("meetingEgress", createMeetingEgressFromEnv());
 
   const ephemeral = await createEphemeralStoresFromEnvAsync();
   registerPort("typingStore", ephemeral.typingStore);
   registerPort("presenceStore", ephemeral.presenceStore);
 }
+
 
 export * from "./container.js";
 export type {
@@ -44,3 +54,4 @@ export type {
   PresenceStore,
 } from "@denser/contracts";
 export type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
+export type { MeetingEgress } from "./meeting-egress.js";

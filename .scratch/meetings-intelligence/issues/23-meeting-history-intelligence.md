@@ -4,7 +4,7 @@
 **Chunk:** UX  
 **Layer:** app  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 07 · 22  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,11 +18,11 @@ Fill history shell: per Meeting show Recording, Transcription status/open, Notes
 
 ## App (frontend)
 
-- [ ] Recording open/play
-- [ ] Transcription ready/pending
-- [ ] Notes open + regenerate if allowed
-- [ ] Storybook
+- [x] Recording open/play
+- [x] Transcription ready/pending
+- [x] Notes open + regenerate if allowed
+- [x] Storybook
 
 ## API (backend)
 
-- [ ] List payload includes links (if not already)
+- [x] List payload includes links (if not already)

@@ -4,7 +4,7 @@
 **Chunk:** Captions  
 **Layer:** full  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 06 · 10  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,8 +18,8 @@ In-call LiveKit captions for live UX. Document decision: captions **not** defaul
 
 ## App (frontend)
 
-- [ ] Live caption display (optional M1 polish)
+- [x] Live caption display (optional M1 polish)
 
 ## API (backend)
 
-- [ ] Flag + docs for captions→Transcription experiment
+- [x] Flag + docs for captions→Transcription experiment

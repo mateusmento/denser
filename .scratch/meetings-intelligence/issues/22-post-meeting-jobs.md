@@ -4,7 +4,7 @@
 **Chunk:** Capture  
 **Layer:** api  
 **Domain:** [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md) · [ADR 0004](../../../docs/adr/0004-transcription-jobs-pg-boss.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 12 · 13 · 20 · 21 · 16 · 17  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ On EndMeeting: enqueue work per toggles — Transcription (whisper on Recording 
 
 ## API (backend)
 
-- [ ] EndMeeting hooks → pg-boss
-- [ ] Meeting → transcriptionId / notesArtifactId
-- [ ] Notes hosted on meeting_room
-- [ ] Idempotent if already produced
+- [x] EndMeeting hooks → pg-boss
+- [x] Meeting → transcriptionId / notesArtifactId
+- [x] Notes hosted on meeting_room
+- [x] Idempotent if already produced
 
 ## App (frontend)
 

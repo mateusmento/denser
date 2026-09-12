@@ -21,6 +21,7 @@ import {
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
+import { runPostMeetingJobs } from "./post-meeting-jobs.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
   return roomHostIds.includes(userId);
@@ -249,16 +250,30 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
+  const livekitRoomName = row.livekitRoomName;
   const updated = await meetingRepository.updateMeetingStatus(meetingId, {
     status: "ended",
     endedAt: new Date(),
     livekitRoomName: null,
   });
   if (!updated) return { ok: false as const, reason: "not_found" as const };
-  if (row.livekitRoomName) {
-    await getPort("liveKitMeetingMedia").deleteRoom(row.livekitRoomName);
+
+  let meeting = updated;
+  try {
+    meeting = await runPostMeetingJobs({
+      meeting: updated,
+      room: loaded.room,
+      hostUserId: userId,
+      livekitRoomName,
+    });
+  } catch (error) {
+    console.error("[meetings] post-meeting jobs failed", meetingId, error);
   }
-  return { ok: true as const, meeting: toMeetingView(updated) };
+
+  if (livekitRoomName) {
+    await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
+  }
+  return { ok: true as const, meeting: toMeetingView(meeting) };
 }
 
 export async function getMeetingJoinCredentials(userId: UserId, meetingId: MeetingId) {

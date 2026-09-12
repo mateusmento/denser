@@ -4,7 +4,7 @@
 **Chunk:** ASR  
 **Layer:** rust  
 **Domain:** [ADR 0003](../../../docs/adr/0003-recording-media-intelligence-rust.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** None (∥ 10–13)  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ Scaffold Rust service with whisper-rs; HTTP/internal API: audio/blob ref → seg
 
 ## Deliverable
 
-- [ ] Crate + whisper-rs integration
-- [ ] Timed segments + cueId assignment
-- [ ] README: how to run locally
-- [ ] Health check
+- [x] Crate + whisper-rs integration
+- [x] Timed segments + cueId assignment
+- [x] README: how to run locally
+- [x] Health check
 
 ## App / API
 

@@ -3,10 +3,10 @@ export type MeetingHistoryRowView = {
   status: "scheduled" | "live" | "ended" | "cancelled";
   startedAtLabel: string | null;
   endedAtLabel: string | null;
-  /** Placeholder until W3 fills links. */
-  hasRecording: boolean;
-  hasTranscription: boolean;
-  hasNotes: boolean;
+  recordingArtifactId: string | null;
+  transcriptionId: string | null;
+  notesArtifactId: string | null;
+  transcriptionStatus: "none" | "pending" | "ready" | "failed" | null;
 };
 
 export type MeetingHistoryPanelView = {

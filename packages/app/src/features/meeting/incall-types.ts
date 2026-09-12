@@ -26,5 +26,10 @@ export type MeetingInCallPanelView = {
   /** Host may end the Meeting for everyone. */
   canEnd: boolean;
   acting: boolean;
+  /** Session egress / record_session active (minimal indicator). */
+  recordingActive?: boolean;
+  /** Optional live captions strip (not Transcription SoT). */
+  liveCaptionsEnabled?: boolean;
+  liveCaptionText?: string | null;
   errorMessage?: string;
 };

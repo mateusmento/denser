@@ -9,6 +9,8 @@ defineProps<{
 const emit = defineEmits<{
   retry: [];
   openMeeting: [meetingId: string];
+  openRecording: [recordingArtifactId: string];
+  openNotes: [notesArtifactId: string];
 }>();
 
 function statusVariant(
@@ -22,9 +24,13 @@ function statusVariant(
 
 function intelligenceLabel(row: MeetingHistoryRowView): string {
   const parts: string[] = [];
-  parts.push(row.hasRecording ? "Recording" : "No recording");
-  parts.push(row.hasTranscription ? "Transcript" : "No transcript");
-  parts.push(row.hasNotes ? "Notes" : "No notes");
+  parts.push(row.recordingArtifactId ? "Recording" : "No recording");
+  if (row.transcriptionStatus === "ready") parts.push("Transcript ready");
+  else if (row.transcriptionStatus === "pending") parts.push("Transcribing…");
+  else if (row.transcriptionStatus === "failed") parts.push("Transcript failed");
+  else if (row.transcriptionId) parts.push("Transcript");
+  else parts.push("No transcript");
+  parts.push(row.notesArtifactId ? "Notes" : "No notes");
   return parts.join(" · ");
 }
 </script>
@@ -61,20 +67,40 @@ function intelligenceLabel(row: MeetingHistoryRowView): string {
 
     <ul v-else class="divide-y rounded-lg border" data-slot="meeting-history-list">
       <li v-for="meeting in view.meetings" :key="meeting.id">
-        <button
-          type="button"
-          class="flex w-full flex-col gap-1 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/60"
-          @click="emit('openMeeting', meeting.id)"
-        >
-          <div class="flex items-center gap-2">
-            <Badge :variant="statusVariant(meeting.status)">{{ meeting.status }}</Badge>
-            <span class="text-muted-foreground tabular-nums">
-              {{ meeting.startedAtLabel ?? "—" }}
-              <template v-if="meeting.endedAtLabel"> → {{ meeting.endedAtLabel }}</template>
-            </span>
+        <div class="flex flex-col gap-2 px-3 py-2.5 text-sm">
+          <button
+            type="button"
+            class="flex w-full flex-col gap-1 text-left transition-colors hover:bg-muted/60"
+            @click="emit('openMeeting', meeting.id)"
+          >
+            <div class="flex items-center gap-2">
+              <Badge :variant="statusVariant(meeting.status)">{{ meeting.status }}</Badge>
+              <span class="text-muted-foreground tabular-nums">
+                {{ meeting.startedAtLabel ?? "—" }}
+                <template v-if="meeting.endedAtLabel"> → {{ meeting.endedAtLabel }}</template>
+              </span>
+            </div>
+            <p class="text-xs text-muted-foreground">{{ intelligenceLabel(meeting) }}</p>
+          </button>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              v-if="meeting.recordingArtifactId"
+              size="sm"
+              variant="outline"
+              @click="emit('openRecording', meeting.recordingArtifactId)"
+            >
+              Open recording
+            </Button>
+            <Button
+              v-if="meeting.notesArtifactId"
+              size="sm"
+              variant="outline"
+              @click="emit('openNotes', meeting.notesArtifactId)"
+            >
+              Open notes
+            </Button>
           </div>
-          <p class="text-xs text-muted-foreground">{{ intelligenceLabel(meeting) }}</p>
-        </button>
+        </div>
       </li>
     </ul>
   </section>

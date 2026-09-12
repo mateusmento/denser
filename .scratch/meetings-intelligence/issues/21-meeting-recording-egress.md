@@ -4,7 +4,7 @@
 **Chunk:** Capture  
 **Layer:** api  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md) · [NOTES-TRANSCRIPTION-MEETINGS.md](../../../docs/NOTES-TRANSCRIPTION-MEETINGS.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 04 · 20 · recording artifact API  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md)
 
@@ -18,10 +18,10 @@ When `record_session`: LiveKit egress (or equivalent) → Recording artifact; Me
 
 ## API (backend)
 
-- [ ] Start/stop egress with Meeting
-- [ ] Create Recording + link Meeting
-- [ ] Audio-only option documented
+- [x] Start/stop egress with Meeting
+- [x] Create Recording + link Meeting
+- [x] Audio-only option documented
 
 ## App (frontend)
 
-- [ ] Recording indicator in call (minimal)
+- [x] Recording indicator in call (minimal)
