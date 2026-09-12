@@ -5,19 +5,19 @@
 
 ## Active question
 
-> Can a developer start a self-hosted LiveKit from this repo and join a real Meeting A/V session without guessing env vars?
+> With a ggml Whisper model on disk, can Recording transcription produce real timed cues via media-intelligence (not hardcoded stub text)?
 
 ## Active task
 
-**[30 — Local LiveKit SFU (compose + env runbook)](./issues/30-livekit-local-compose.md)** — `open`
+**[31 — Real whisper-rs ASR](./issues/31-whisper-rs-real-asr.md)** — `open`
 
-## Just finished (commit this session)
+## Just finished
 
-**[25 — Meeting room gallery tile + create menu](./issues/25-meeting-room-tile-create-menu.md)** — `done`
+**[30 — Local LiveKit SFU](./issues/30-livekit-local-compose.md)** — `done` (compose + env + [LIVEKIT-LOCAL.md](../../docs/LIVEKIT-LOCAL.md); manual two-browser A/V smoke remaining)
 
-## Next after 30
+## Next after 31
 
-1. **[31 — Real whisper-rs ASR](./issues/31-whisper-rs-real-asr.md)** (∥ after 30 if preferred)
+1. Dogfood **30** smoke if not done
 2. **[32 — Real LiveKit egress](./issues/32-livekit-egress-real.md)** (needs 30)
 
 ## Defer

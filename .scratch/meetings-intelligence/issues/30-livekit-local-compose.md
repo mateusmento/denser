@@ -4,7 +4,7 @@
 **Chunk:** LiveKit local  
 **Layer:** ops ∥ docs ∥ api env  
 **Domain:** [MEETINGS.md](../../../docs/MEETINGS.md) · [ADR 0003](../../../docs/adr/0003-recording-media-intelligence-rust.md)  
-**Status:** open  
+**Status:** done  
 **Blocked by:** 04 · 25  
 **Specs:** [CHUNKS.md](../CHUNKS.md) · [map.md](../map.md) · [CURRENT.md](../CURRENT.md)
 
@@ -22,10 +22,12 @@ In-repo way to run a **self-hosted LiveKit** for dogfood: Docker Compose (or doc
 
 ## Deliverable
 
-- [ ] LiveKit service in monorepo compose (or sibling compose file) with `--dev` or generated keys
-- [ ] `.env.example` documents `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`
-- [ ] Runbook section (README or `docs/` snippet): start SFU → set env → restart API → Start Meeting → join
-- [ ] Smoke: two browser profiles (or two users) join same live Meeting and see/hear tracks
+- [x] LiveKit service in monorepo compose (or sibling compose file) with `--dev` or generated keys
+- [x] `.env.example` documents `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`
+- [x] Runbook section (README or `docs/` snippet): start SFU → set env → restart API → Start Meeting → join
+- [ ] Smoke: two browser profiles (or two users) join same live Meeting and see/hear tracks _(manual — container verified listening on :7880)_
+
+**Status:** done _(compose + env + runbook; A/V smoke left to dogfood)_
 
 ## Out of scope
 

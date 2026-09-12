@@ -16,5 +16,17 @@ services:
       timeout: 5s
       retries: 10
 
+  # Meeting A/V SFU — opt-in: `pnpm livekit:up` or `docker compose --profile media up -d`
+  # Dev keys: API key `devkey`, secret `secret` (LiveKit --dev defaults).
+  livekit:
+    profiles: ["media"]
+    image: livekit/livekit-server:v1.9.1
+    restart: unless-stopped
+    command: ["--dev", "--bind", "0.0.0.0"]
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+
 volumes:
   denser_pgdata:

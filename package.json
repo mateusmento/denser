@@ -15,6 +15,8 @@
     "test:e2e": "pnpm --filter @denser/e2e test",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
+    "livekit:up": "docker compose --profile media up -d livekit",
+    "livekit:down": "docker compose stop livekit",
     "db:generate": "pnpm --filter @denser/api db:generate",
     "db:migrate": "pnpm --filter @denser/api db:migrate",
     "seed": "pnpm --filter @denser/api seed",

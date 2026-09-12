@@ -7,7 +7,7 @@
 
 **Related:** [SCHEDULING.md](./SCHEDULING.md) (`meeting_start` / `meeting_reminder` jobs) · [ATTACHMENTS.md](./ATTACHMENTS.md) (recordings)
 
-Meetings are **not** Conversations. A **Meeting room** is a durable place (artifact). A **Meeting** is one scheduled/live/ended occurrence. Media: **LiveKit self-hosted** SFU (not mesh, not LiveKit Cloud for v1 policy).
+Meetings are **not** Conversations. A **Meeting room** is a durable place (artifact). A **Meeting** is one scheduled/live/ended occurrence. Media: **LiveKit self-hosted** SFU (not mesh, not LiveKit Cloud for v1 policy). Local dogfood: [LIVEKIT-LOCAL.md](./LIVEKIT-LOCAL.md).
 
 ---
 
