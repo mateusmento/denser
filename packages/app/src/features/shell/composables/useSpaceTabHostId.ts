@@ -23,6 +23,9 @@ export function useSpaceTabHostId() {
     () => route.params.conversationId as ArtifactId | undefined,
   );
   const activeRecordingId = computed(() => route.params.recordingId as ArtifactId | undefined);
+  const activeMeetingRoomId = computed(
+    () => route.params.meetingRoomId as ArtifactId | undefined,
+  );
 
   const documentQuery = useQuery({
     queryKey: computed(() => documentQueryKey(activeDocumentId.value)),
@@ -48,6 +51,15 @@ export function useSpaceTabHostId() {
     },
   });
 
+  const meetingRoomQuery = useQuery({
+    queryKey: computed(() => queryKeys.meetingRoom(activeMeetingRoomId.value ?? "")),
+    enabled: computed(() => activeMeetingRoomId.value != null),
+    queryFn: async () => {
+      const { meetingRoom } = await apiClient.getMeetingRoom(activeMeetingRoomId.value!);
+      return meetingRoom;
+    },
+  });
+
   const hostSpaceId = computed((): SpaceId | undefined => {
     return resolveSpaceTabHostId({
       routeName: route.name,
@@ -58,6 +70,7 @@ export function useSpaceTabHostId() {
       conversationRootSpaceId: conversationQuery.data.value?.rootSpaceId,
       conversationKind: conversationQuery.data.value?.conversationKind,
       recordingSpaceId: recordingQuery.data.value?.spaceId,
+      meetingRoomSpaceId: meetingRoomQuery.data.value?.spaceId,
     });
   });
 
@@ -67,8 +80,10 @@ export function useSpaceTabHostId() {
     activeDocumentId,
     activeConversationId,
     activeRecordingId,
+    activeMeetingRoomId,
     documentQuery,
     conversationQuery,
     recordingQuery,
+    meetingRoomQuery,
   };
 }

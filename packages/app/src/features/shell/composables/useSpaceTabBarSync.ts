@@ -28,9 +28,11 @@ export function useSpaceTabBarSync() {
     activeDocumentId,
     activeConversationId,
     activeRecordingId,
+    activeMeetingRoomId,
     documentQuery,
     conversationQuery,
     recordingQuery,
+    meetingRoomQuery,
   } = useSpaceTabHostId();
 
   const spaceDetailQuery = useQuery({
@@ -147,6 +149,19 @@ export function useSpaceTabBarSync() {
         continue;
       }
 
+      if (stored.artifactKind === "meeting_room") {
+        items.push(
+          buildTabItem(
+            key,
+            resolveArtifactLabel(stored.artifactId, "Meeting room"),
+            { name: "meeting_room", params: { meetingRoomId: stored.artifactId } },
+            route.name === "meeting_room" && activeMeetingRoomId.value === stored.artifactId,
+            true,
+          ),
+        );
+        continue;
+      }
+
       items.push(
         buildTabItem(
           key,
@@ -168,9 +183,11 @@ export function useSpaceTabBarSync() {
       activeDocumentId,
       activeConversationId,
       activeRecordingId,
+      activeMeetingRoomId,
       documentQuery.data,
       conversationQuery.data,
       recordingQuery.data,
+      meetingRoomQuery.data,
       routeSpaceId,
     ],
     () => {
@@ -190,6 +207,8 @@ export function useSpaceTabBarSync() {
           }
         } else if (route.name === "recording" && recordingQuery.data.value?.spaceId) {
           setActiveTabHost(recordingQuery.data.value.spaceId);
+        } else if (route.name === "meeting_room" && meetingRoomQuery.data.value?.spaceId) {
+          setActiveTabHost(meetingRoomQuery.data.value.spaceId);
         }
       }
 
@@ -223,6 +242,14 @@ export function useSpaceTabBarSync() {
         spaceTabs.addArtifactTab(tabHost, {
           id: recording.id,
           kind: "recording",
+        });
+      }
+
+      const meetingRoom = meetingRoomQuery.data.value;
+      if (route.name === "meeting_room" && meetingRoom?.spaceId) {
+        spaceTabs.addArtifactTab(tabHost, {
+          id: meetingRoom.id,
+          kind: "meeting_room",
         });
       }
     },

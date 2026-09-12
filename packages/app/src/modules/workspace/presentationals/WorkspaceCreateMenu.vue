@@ -15,6 +15,7 @@ import {
   MessageCircleIcon,
   PlusIcon,
   RocketIcon,
+  UsersIcon,
   VideoIcon,
 } from "@lucide/vue";
 import { computed } from "vue";
@@ -42,7 +43,12 @@ const allowConv = computed(() => !props.allowedKinds || props.allowedKinds.inclu
 const allowRecording = computed(
   () => !props.allowedKinds || props.allowedKinds.includes("recording"),
 );
-const showArtifactItems = computed(() => allowDoc.value || allowConv.value || allowRecording.value);
+const allowMeetingRoom = computed(
+  () => !props.allowedKinds || props.allowedKinds.includes("meeting_room"),
+);
+const showArtifactItems = computed(
+  () => allowDoc.value || allowConv.value || allowRecording.value || allowMeetingRoom.value,
+);
 </script>
 
 <template>
@@ -88,6 +94,10 @@ const showArtifactItems = computed(() => allowDoc.value || allowConv.value || al
       <DropdownMenuItem v-if="allowRecording" @select="emit('create', 'recording')">
         <VideoIcon class="size-3.5" />
         Recording
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="allowMeetingRoom" @select="emit('create', 'meeting_room')">
+        <UsersIcon class="size-3.5" />
+        Meeting room
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

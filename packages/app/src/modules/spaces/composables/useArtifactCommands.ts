@@ -50,6 +50,18 @@ async function resolveArtifactVersion(artifactId: ArtifactId, kind: ArtifactKind
     return loaded.version;
   }
 
+  if (kind === "meeting_room") {
+    const { meetingRoom: loaded } = await apiClient.getMeetingRoom(artifactId);
+    upsertInCollection(artifactsCollection, loaded);
+    return loaded.version;
+  }
+
+  if (kind === "recording") {
+    const { recording: loaded } = await apiClient.getRecording(artifactId);
+    upsertInCollection(artifactsCollection, loaded);
+    return loaded.version;
+  }
+
   const { conversation: loaded } = await apiClient.getConversation(artifactId);
   upsertInCollection(artifactsCollection, loaded);
   return loaded.version;
@@ -62,6 +74,10 @@ export async function invalidateArtifactProjections(
   await queryClient.invalidateQueries({ queryKey: queryKeys.home() });
   if (artifact.kind === "document") {
     await queryClient.invalidateQueries({ queryKey: queryKeys.document(artifact.id) });
+  } else if (artifact.kind === "meeting_room") {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.meetingRoom(artifact.id) });
+  } else if (artifact.kind === "recording") {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.recording(artifact.id) });
   } else {
     await queryClient.invalidateQueries({ queryKey: queryKeys.conversation(artifact.id) });
   }
@@ -101,6 +117,20 @@ export function useArtifactCommands() {
           return conversation;
         }
 
+        if (target.kind === "meeting_room") {
+          const { meetingRoom } = await apiClient.patchMeetingRoom(target.id, {
+            title: trimmed,
+            version: nextVersion,
+          });
+          applyArtifactPatch(meetingRoom);
+          return meetingRoom;
+        }
+
+        if (target.kind === "recording") {
+          toast("Rename isn’t supported for recordings yet");
+          throw new Error("recording rename unsupported");
+        }
+
         const { document } = await apiClient.patchDocument(target.id, {
           title: trimmed,
           version: nextVersion,
@@ -134,6 +164,9 @@ export function useArtifactCommands() {
     } else if (host && artifact.kind === "recording") {
       setActiveTabHost(host);
       spaceTabs.addArtifactTab(host, { id: artifact.id, kind: "recording" });
+    } else if (host && artifact.kind === "meeting_room") {
+      setActiveTabHost(host);
+      spaceTabs.addArtifactTab(host, { id: artifact.id, kind: "meeting_room" });
     }
 
     if (artifact.kind === "conversation") {
@@ -144,6 +177,10 @@ export function useArtifactCommands() {
       await router.push({ name: "recording", params: { recordingId: artifact.id } });
       return;
     }
+    if (artifact.kind === "meeting_room") {
+      await router.push({ name: "meeting_room", params: { meetingRoomId: artifact.id } });
+      return;
+    }
     await router.push({ name: "document", params: { documentId: artifact.id } });
   }
 
@@ -152,7 +189,13 @@ export function useArtifactCommands() {
   }
 
   async function duplicateArtifact(artifact: Pick<ArtifactSummary, "id" | "kind">) {
-    if (artifact.kind === "conversation" || artifact.kind === "recording") return;
+    if (
+      artifact.kind === "conversation" ||
+      artifact.kind === "recording" ||
+      artifact.kind === "meeting_room"
+    ) {
+      return;
+    }
 
     const { document } = await apiClient.duplicateDocument(artifact.id);
     upsertInCollection(documentsCollection, document);

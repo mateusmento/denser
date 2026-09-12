@@ -115,8 +115,9 @@ Unchanged product intent from recording-platform:
 | **W1** Meetings foundation | M0→M1: room, occurrence, LiveKit, lobby, history **shell** (empty intelligence slots OK) |
 | **W2** Intelligence core | First-class Transcription; pg-boss; whisper-rs; Recording on-demand Notes + `timed-cue` |
 | **W3** Meeting capture | Toggles; egress/attach; post-meeting jobs; room history filled with recording / transcription / notes |
+| **W4** Ops depth | Local LiveKit compose; real whisper model path; real egress (stubs remain CI default) |
 
-W2 ∥ W1; W3 needs both.
+W2 ∥ W1; W3 needs both; W4 hardens media after W1–W3 seams.
 
 **Delivery issues:** [.scratch/meetings-intelligence/](../.scratch/meetings-intelligence/)
 
@@ -146,3 +147,4 @@ W2 ∥ W1; W3 needs both.
 | Date | Change |
 | --- | --- |
 | 2026-09-11 | Initial lock from grill; three-wave program |
+| 2026-09-11 | W4 ops depth tickets (30–32) + Library birth (25); session pointer CURRENT.md |

@@ -15,7 +15,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@denser/design-system";
-import { FileTextIcon, MessageCircleIcon, VideoIcon } from "@lucide/vue";
+import { FileTextIcon, MessageCircleIcon, UsersIcon, VideoIcon } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -33,6 +33,7 @@ const displayTitle = computed(() => artifactDisplayTitle(props.title));
 const tileIcon = computed(() => {
   if (props.kind === "conversation") return MessageCircleIcon;
   if (props.kind === "recording") return VideoIcon;
+  if (props.kind === "meeting_room") return UsersIcon;
   return FileTextIcon;
 });
 

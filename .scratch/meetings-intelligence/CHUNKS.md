@@ -53,6 +53,23 @@ W3  Meeting capture (toggles, egress, post-meeting jobs, history filled)
 
 ---
 
+## Wave 4 — Ops depth (real media plane)
+
+Stubs from W1–W3 stay valid for CI. This wave makes **dogfood A/V + ASR + capture** real.
+
+| Tickets | Layer | Reviewer sees |
+| --- | --- | --- |
+| **25** | app | Gallery tile + **+ New → Meeting room** (Library birth) |
+| **30** | ops ∥ docs | Local LiveKit compose + env runbook |
+| **31** | rust | Real whisper-rs when model path set (stub default) |
+| **32** | api ∥ ops | Real LiveKit egress → Recording attach |
+
+**Done when:** Dev can `compose up` LiveKit, join real A/V; optional whisper model produces real cues; `record_session` attaches a Recording.
+
+**Session pointer:** [CURRENT.md](./CURRENT.md)
+
+---
+
 ## Deferred
 
 - Workspace RAG for Notes

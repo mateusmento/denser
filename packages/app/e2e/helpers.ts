@@ -48,6 +48,7 @@ export const STORIES = {
 
   videoPlayerDefault: "modules-media-videoplayer--default",
   spaceTileRecording: "modules-spaces-spaceartifacttile--recording",
+  spaceTileMeetingRoom: "modules-spaces-spaceartifacttile--meeting-room",
   spaceTilePublicFacing: "modules-spaces-spaceartifacttile--public-facing",
   spaceSharingUnpublished: "modules-spaces-spacesharingpanel--unpublished",
   spaceSharingPublished: "modules-spaces-spacesharingpanel--published",

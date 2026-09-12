@@ -1,6 +1,13 @@
 import type { SpaceId, SpacePreset } from "@denser/contracts";
 import { toast } from "@denser/design-system";
+import { useQueryClient } from "@tanstack/vue-query";
+import { useRouter } from "vue-router";
+import { apiClient } from "@/lib/api";
+import { artifactsCollection, upsertInCollection } from "@/lib/db";
+import { queryKeys } from "@/lib/query-keys";
 import { prompt } from "@/lib/dialog";
+import { useActiveTabHost } from "@/features/shell/composables/useActiveTabHost";
+import { useSpaceTabsStore } from "@/features/shell/composables/useSpaceTabsStore";
 import type { WorkspaceCreateAction } from "../types";
 import { useArtifactPeekHost } from "./useArtifactPeekHost";
 import { useWorkspaceRecordingCapture } from "./useWorkspaceRecordingCapture";
@@ -29,6 +36,10 @@ const PRESET_BY_ACTION: Record<"folder" | "project" | "scrum", SpacePreset> = {
 export function useWorkspaceCreateActions(createSpace: CreateSpace) {
   const { openPeek } = useArtifactPeekHost();
   const { openRecordingCapture } = useWorkspaceRecordingCapture();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const spaceTabs = useSpaceTabsStore();
+  const { setActiveTabHost } = useActiveTabHost();
 
   async function onCreate(action: WorkspaceCreateAction, spaceId?: SpaceId | null) {
     if (action === "folder" || action === "project" || action === "scrum") {
@@ -60,6 +71,38 @@ export function useWorkspaceCreateActions(createSpace: CreateSpace) {
         return;
       }
       openRecordingCapture(spaceId);
+      return;
+    }
+
+    if (action === "meeting_room") {
+      if (!spaceId) {
+        toast("Open a space to create a Meeting room");
+        return;
+      }
+      const title = await prompt({
+        title: "New meeting room",
+        label: "Room name",
+        placeholder: "Standup",
+        confirmLabel: "Create",
+      });
+      if (!title?.trim()) return;
+      try {
+        const { meetingRoom } = await apiClient.createMeetingRoom({
+          title: title.trim(),
+          locationKind: "space",
+          locationId: spaceId,
+        });
+        upsertInCollection(artifactsCollection, meetingRoom);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.space(spaceId) });
+        setActiveTabHost(spaceId);
+        spaceTabs.addArtifactTab(spaceId, { id: meetingRoom.id, kind: "meeting_room" });
+        await router.push({
+          name: "meeting_room",
+          params: { meetingRoomId: meetingRoom.id },
+        });
+      } catch {
+        toast("Couldn’t create meeting room");
+      }
     }
   }
 

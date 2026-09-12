@@ -32,6 +32,7 @@ export type SpaceTabHostInput = {
   conversationRootSpaceId?: SpaceId | null;
   conversationKind?: string | null;
   recordingSpaceId?: SpaceId | null;
+  meetingRoomSpaceId?: SpaceId | null;
 };
 
 /** Space whose tab bar is shown. Personal home is not a space — no host. */
@@ -49,5 +50,6 @@ export function resolveSpaceTabHostId(input: SpaceTabHostInput): SpaceId | undef
     return input.conversationSpaceId;
   }
   if (input.recordingSpaceId) return input.recordingSpaceId;
+  if (input.meetingRoomSpaceId) return input.meetingRoomSpaceId;
   return undefined;
 }

@@ -22,7 +22,7 @@ Meeting room in space gallery; lobby popover/dialog (devices, Start/Join/Ask); S
 
 ## App (frontend)
 
-- [x] Room tile / open _(lobby panel is the open surface; gallery tile wiring follows space tabs)_
+- [x] Room tile / open — completed in **[25](./25-meeting-room-tile-create-menu.md)** (gallery + create menu + route)
 - [x] Lobby panel states
 - [x] Storybook
 

@@ -34,6 +34,17 @@ const { Story } = defineMeta({
     </div>
   </Story>
 
+  <Story as-child name="MeetingRoom">
+    <div class="w-48">
+      <SpaceArtifactTile
+        title="Engineering standup"
+        kind="meeting_room"
+        @open="action('open')()"
+        @action="action('action')($event)"
+      />
+    </div>
+  </Story>
+
   <Story as-child name="PublicFacing">
     <div class="w-48">
       <SpaceArtifactTile

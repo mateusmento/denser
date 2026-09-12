@@ -19,4 +19,5 @@ export type WorkspaceCreateAction =
   | "scrum"
   | "document"
   | "conversation"
-  | "recording";
+  | "recording"
+  | "meeting_room";

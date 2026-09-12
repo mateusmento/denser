@@ -35,7 +35,14 @@ export function useSpaceTabsStore() {
   }
 
   function addArtifactTab(hostSpaceId: SpaceId, artifact: { id: ArtifactId; kind: ArtifactKind }) {
-    if (artifact.kind !== "document" && artifact.kind !== "conversation") return;
+    if (
+      artifact.kind !== "document" &&
+      artifact.kind !== "conversation" &&
+      artifact.kind !== "recording" &&
+      artifact.kind !== "meeting_room"
+    ) {
+      return;
+    }
     addTab(hostSpaceId, {
       kind: "artifact",
       artifactId: artifact.id,
