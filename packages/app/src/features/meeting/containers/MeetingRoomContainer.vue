@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ArtifactId, MeetingId, UserId } from "@denser/contracts";
-import { ScrollArea, Skeleton } from "@denser/design-system";
+import { ScrollArea, Skeleton, toast } from "@denser/design-system";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -25,6 +25,7 @@ const { user } = useAuthSession();
 const cameraOn = ref(true);
 const micOn = ref(true);
 const acting = ref(false);
+const captureSaving = ref(false);
 const inCallMeetingId = ref<MeetingId | null>(null);
 
 const roomQuery = useQuery({
@@ -165,7 +166,9 @@ const captureView = computed(() => {
     recordSession: room?.recordSession ?? false,
     transcribe: room?.transcribe ?? false,
     generateNotes: room?.generateNotes ?? false,
-    disabled: !isHost.value || acting.value,
+    // Don't tie to `acting` — that disabled the switches during Start/Join and
+    // made controlled Switches snap back before the PATCH landed.
+    disabled: !isHost.value || captureSaving.value,
   };
 });
 
@@ -174,13 +177,14 @@ async function reloadMeetings() {
 }
 
 async function onStart() {
-  if (acting.value) return;
+  if (acting.value || captureSaving.value) return;
   acting.value = true;
   try {
+    const room = roomQuery.data.value;
     const { meeting } = await apiClient.startMeeting(props.meetingRoomId, {
-      recordSession: captureView.value.recordSession,
-      transcribe: captureView.value.transcribe,
-      generateNotes: captureView.value.generateNotes,
+      recordSession: room?.recordSession ?? false,
+      transcribe: room?.transcribe ?? false,
+      generateNotes: room?.generateNotes ?? false,
     });
     await reloadMeetings();
     inCallMeetingId.value = meeting.id;
@@ -214,18 +218,26 @@ async function onCaptureUpdate(
   patch: Partial<{ recordSession: boolean; transcribe: boolean; generateNotes: boolean }>,
 ) {
   const room = roomQuery.data.value;
-  if (!room || !isHost.value) return;
-  acting.value = true;
+  if (!room || !isHost.value || captureSaving.value) return;
+
+  const previous = room;
+  queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), {
+    ...room,
+    ...patch,
+  });
+  captureSaving.value = true;
   try {
     const { meetingRoom } = await apiClient.patchMeetingRoom(props.meetingRoomId, {
       ...patch,
-      version: room.version,
+      version: previous.version,
     });
     queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), meetingRoom);
   } catch {
+    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
+    toast("Couldn’t update capture settings");
     await roomQuery.refetch();
   } finally {
-    acting.value = false;
+    captureSaving.value = false;
   }
 }
 

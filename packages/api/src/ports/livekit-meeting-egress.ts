@@ -12,6 +12,7 @@ import * as artifactRepository from "../domains/artifacts/repository.js";
 import * as recordingRepository from "../domains/recordings/repository.js";
 import type { LiveKitEnv } from "./livekit-meeting-media-env.js";
 import type { MeetingEgress, MeetingEgressStartInput } from "./meeting-egress.js";
+import { recordingLocationOnHostArtifact } from "./meeting-egress-recording-location.js";
 
 type ActiveEgress = {
   egressId: string;
@@ -126,19 +127,25 @@ export function createLiveKitMeetingEgress(config: LiveKitEnv): MeetingEgress {
       }
 
       const roomArtifact = await artifactRepository.findArtifactById(input.meetingRoomArtifactId);
-      const spaceId = roomArtifact?.spaceId ?? null;
-      const rootSpaceId = roomArtifact?.rootSpaceId ?? spaceId;
-      const title = roomArtifact?.title?.trim()
-        ? `${roomArtifact.title.trim()} recording`
-        : "Meeting recording";
+      if (!roomArtifact) {
+        console.error("[meeting-egress] meeting room artifact missing", input.meetingRoomArtifactId);
+        return { recordingArtifactId: null };
+      }
+
+      const filing = recordingLocationOnHostArtifact({
+        id: roomArtifact.id,
+        title: roomArtifact.title,
+        spaceId: roomArtifact.spaceId,
+        rootSpaceId: roomArtifact.rootSpaceId,
+      });
 
       const artifactRow = await artifactRepository.insertRecordingArtifact({
-        title,
-        spaceId,
-        rootSpaceId,
+        title: filing.title,
+        spaceId: filing.spaceId,
+        rootSpaceId: filing.rootSpaceId,
         createdBy: input.hostUserId,
-        locationKind: "artifact",
-        locationId: input.meetingRoomArtifactId,
+        locationKind: filing.locationKind,
+        locationId: filing.locationId,
       });
 
       const mimeType = session.audioOnly ? "audio/ogg" : "video/mp4";

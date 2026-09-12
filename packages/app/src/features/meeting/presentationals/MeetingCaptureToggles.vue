@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Switch } from "@denser/design-system";
+import { reactive, watch } from "vue";
 
 export type MeetingCaptureTogglesView = {
   recordSession: boolean;
@@ -8,13 +9,39 @@ export type MeetingCaptureTogglesView = {
   disabled?: boolean;
 };
 
-defineProps<{
+const props = defineProps<{
   view: MeetingCaptureTogglesView;
 }>();
 
 const emit = defineEmits<{
   update: [patch: Partial<Omit<MeetingCaptureTogglesView, "disabled">>];
 }>();
+
+/** Local mirror so controlled switches don’t snap back before the parent PATCH settles. */
+const local = reactive({
+  recordSession: false,
+  transcribe: false,
+  generateNotes: false,
+});
+
+watch(
+  () => props.view,
+  (view) => {
+    local.recordSession = view.recordSession;
+    local.transcribe = view.transcribe;
+    local.generateNotes = view.generateNotes;
+  },
+  { immediate: true, deep: true },
+);
+
+function onToggle(
+  key: "recordSession" | "transcribe" | "generateNotes",
+  value: boolean,
+) {
+  if (props.view.disabled) return;
+  local[key] = value;
+  emit("update", { [key]: value });
+}
 </script>
 
 <template>
@@ -27,25 +54,25 @@ const emit = defineEmits<{
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Record session</span>
       <Switch
-        :checked="view.recordSession"
+        :checked="local.recordSession"
         aria-label="Record session"
-        @update:checked="emit('update', { recordSession: $event })"
+        @update:checked="onToggle('recordSession', $event)"
       />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Transcribe</span>
       <Switch
-        :checked="view.transcribe"
+        :checked="local.transcribe"
         aria-label="Transcribe after meeting"
-        @update:checked="emit('update', { transcribe: $event })"
+        @update:checked="onToggle('transcribe', $event)"
       />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Generate notes</span>
       <Switch
-        :checked="view.generateNotes"
+        :checked="local.generateNotes"
         aria-label="Generate notes after transcription"
-        @update:checked="emit('update', { generateNotes: $event })"
+        @update:checked="onToggle('generateNotes', $event)"
       />
     </label>
     <p class="text-xs text-muted-foreground">Notes require transcription.</p>
