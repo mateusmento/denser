@@ -42,12 +42,7 @@ export async function runPostMeetingJobs(input: {
   const wantsCapture =
     toggles.recordSession || (toggles.transcribe && !toggles.recordSession);
   if (wantsCapture && !meeting.recordingArtifactId && input.livekitRoomName) {
-    const audioOnly = !toggles.recordSession && toggles.transcribe;
-    await getPort("meetingEgress").start({
-      meetingId: meeting.id as MeetingId,
-      livekitRoomName: input.livekitRoomName,
-      audioOnly,
-    });
+    // Egress must already be running from StartMeeting; only stop + attach here.
     const finalized = await getPort("meetingEgress").stopAndAttach({
       meetingId: meeting.id as MeetingId,
       livekitRoomName: input.livekitRoomName,

@@ -16,12 +16,21 @@ services:
       timeout: 5s
       retries: 10
 
-  # Meeting A/V SFU + ASR — opt-in: `pnpm media:up`
+  # Meeting A/V SFU + ASR + egress — opt-in: `pnpm media:up`
   # Requires LIVEKIT_API_KEY + LIVEKIT_API_SECRET in `.env` (see .env.example). Never commit real secrets.
+  redis:
+    profiles: ["media"]
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
   livekit:
     profiles: ["media"]
     image: livekit/livekit-server:v1.9.1
     restart: unless-stopped
+    depends_on:
+      - redis
     command: ["--config", "/etc/livekit.yaml", "--bind", "0.0.0.0"]
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
@@ -31,6 +40,26 @@ services:
       - "7880:7880"
       - "7881:7881"
       - "7882:7882/udp"
+
+  livekit-egress:
+    profiles: ["media"]
+    image: livekit/egress:v1.9.0
+    restart: unless-stopped
+    depends_on:
+      - livekit
+      - redis
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      EGRESS_CONFIG_BODY: |
+        api_key: ${LIVEKIT_API_KEY}
+        api_secret: ${LIVEKIT_API_SECRET}
+        ws_url: ws://livekit:7880
+        insecure: true
+        redis:
+          address: redis:6379
+        logging:
+          level: info
 
   media-intelligence:
     profiles: ["media"]

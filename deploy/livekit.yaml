@@ -8,5 +8,7 @@ rtc:
   # Single UDP port for local Compose (avoids publishing 50000–50200 on the host).
   udp_port: 7882
   use_external_ip: false
+redis:
+  address: redis:6379
 logging:
   level: info

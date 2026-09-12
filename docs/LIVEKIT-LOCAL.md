@@ -62,6 +62,16 @@ docker compose --profile media build \
 
 See [packages/media-intelligence/README.md](../packages/media-intelligence/README.md).
 
+## Meeting egress / recording (optional)
+
+`pnpm media:up` also starts **Redis** + **livekit-egress**. The API still uses the **stub** MeetingEgress until:
+
+1. `LIVEKIT_EGRESS=1` in `.env`
+2. S3 blob credentials (`AWS_*` / `BLOB_STORE_*`) so egress can upload MP4/OGG
+3. API process restarted
+
+Then Start Meeting with `record_session` (or audio-only `transcribe`) starts Room Composite egress; End Meeting stops it and attaches a Recording on the Meeting room.
+
 ## Out of scope here
 
 - Production TURN / Redis multi-node  

@@ -21,7 +21,7 @@ import {
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
-import { runPostMeetingJobs } from "./post-meeting-jobs.js";
+import { runPostMeetingJobs, resolveMeetingCaptureToggles } from "./post-meeting-jobs.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
   return roomHostIds.includes(userId);
@@ -235,6 +235,21 @@ export async function startMeeting(
     isCameraOn: loaded.room.cameraOnJoin,
     isMicrophoneOn: loaded.room.micOnJoin,
   });
+
+  const toggles = resolveMeetingCaptureToggles(loaded.room, created);
+  const wantsCapture =
+    toggles.recordSession || (toggles.transcribe && !toggles.recordSession);
+  if (wantsCapture) {
+    try {
+      await getPort("meetingEgress").start({
+        meetingId: created.id,
+        livekitRoomName,
+        audioOnly: !toggles.recordSession && toggles.transcribe,
+      });
+    } catch (error) {
+      console.error("[meetings] egress start failed", created.id, error);
+    }
+  }
 
   return { ok: true as const, meeting: toMeetingView(created) };
 }
