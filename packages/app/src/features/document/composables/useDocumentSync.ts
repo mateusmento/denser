@@ -366,6 +366,12 @@ export function useDocumentSync(
       canonical,
       (doc) => {
         if (!doc || isCompose.value) return;
+        const notesStatus = doc.properties?.notesGenerateStatus;
+        // While Notes job is running, keep adopting server title/status but do not
+        // treat local TipTap churn as a body edit that can wipe the job result.
+        if (notesStatus === "pending") {
+          if (dirty.value.body) dirty.value.body = false;
+        }
         if (dirty.value.title || dirty.value.body || dirty.value.properties) return;
         syncing = true;
         draft.value = {
@@ -377,6 +383,24 @@ export function useDocumentSync(
         syncing = false;
       },
       { immediate: true },
+    );
+
+    watch(
+      () => canonical.value?.properties?.notesGenerateStatus,
+      async (status, previous) => {
+        if (status !== "ready" || previous === "ready" || !id.value) return;
+        await documentQuery.refetch();
+        const doc = canonical.value;
+        if (!doc) return;
+        syncing = true;
+        draft.value = {
+          title: doc.title,
+          body: cloneDoc(doc.body as JSONContent),
+          properties: { ...(doc.properties ?? {}) },
+        };
+        dirty.value = { title: false, body: false, properties: false };
+        syncing = false;
+      },
     );
 
     watch(
@@ -413,6 +437,13 @@ export function useDocumentSync(
     async (draft: Ref<DocumentDraftView>, dirty: Ref<DocumentDirtyFields>) => {
       if (!dirty.value.title && !dirty.value.body && !dirty.value.properties) return;
       if (isEmptyDocumentDraft(draft.value)) return;
+
+      // Never persist a local empty/partial body over an in-flight Notes generate.
+      const notesStatus = canonical.value?.properties?.notesGenerateStatus;
+      if (notesStatus === "pending" && dirty.value.body) {
+        dirty.value.body = false;
+        if (!dirty.value.title && !dirty.value.properties) return;
+      }
 
       if (isCompose.value) {
         if (isCreating.value) return;

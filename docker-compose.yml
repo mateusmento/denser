@@ -22,9 +22,8 @@ services:
     profiles: ["media"]
     image: redis:7-alpine
     restart: unless-stopped
-    # Internal only — do not bind host :6379 (often already used).
-    expose:
-      - "6379"
+    ports:
+      - "6379:6379"
 
   livekit:
     profiles: ["media"]
@@ -67,14 +66,24 @@ services:
     build:
       context: ./packages/media-intelligence
       dockerfile: Dockerfile
+      args:
+        # Empty = stub ASR. Set MEDIA_INTELLIGENCE_FEATURES=whisper in .env for real whisper-rs.
+        FEATURES: ${MEDIA_INTELLIGENCE_FEATURES:-}
     image: denser-media-intelligence:local
     restart: unless-stopped
+    # Reach Ollama (or other LLM) on the host — Linux Compose needs this; Desktop often has it already.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       PORT: "8091"
-      # Optional real ASR: mount a ggml model and set WHISPER_MODEL_PATH + rebuild with FEATURES=whisper
+      # Optional real ASR: mount a ggml model and set WHISPER_MODEL_PATH (+ FEATURES=whisper at build)
       WHISPER_MODEL_PATH: ${WHISPER_MODEL_PATH:-/models/ggml-base.en.bin}
       WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-en}
       MEDIA_AUDIO_ROOT: ${MEDIA_AUDIO_ROOT:-}
+      # Optional Notes LLM (OpenAI-compatible). Omit → extractive TipTap notes.
+      NOTES_LLM_BASE_URL: ${NOTES_LLM_BASE_URL:-}
+      NOTES_LLM_API_KEY: ${NOTES_LLM_API_KEY:-}
+      NOTES_LLM_MODEL: ${NOTES_LLM_MODEL:-}
     ports:
       - "8091:8091"
     volumes:

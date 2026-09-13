@@ -47,18 +47,27 @@ curl -s localhost:8091/health
 2. Host: Start meeting.
 3. Second browser / user: Join.
 4. Confirm remote tile / audio.
-5. Host End.
+5. Host End — or last participant Leave and wait ~45s (`MEETING_EMPTY_AUTO_END_GRACE_SECONDS`) for empty auto-end.
 
 ## Whisper in Docker (optional)
 
-Image builds **stub** ASR by default. For whisper-rs:
+Image builds **stub** ASR by default. For whisper-rs (Dockerfile installs clang/cmake for the builder and ffmpeg at runtime), set in `.env`:
 
 ```bash
-docker compose --profile media build \
-  --build-arg FEATURES=whisper \
-  media-intelligence
-# mount a ggml model and set WHISPER_MODEL_PATH in .env
+MEDIA_INTELLIGENCE_FEATURES=whisper
+WHISPER_MODEL_PATH=/models/ggml-base.en.bin
+# Put ggml-base.en.bin under packages/media-intelligence/models/
 ```
+
+Then:
+
+```bash
+pnpm media:up
+curl -s localhost:8091/health
+# expect: "whisperFeature": true, "whisperModelConfigured": true
+```
+
+`media:up` rebuilds the image; without `MEDIA_INTELLIGENCE_FEATURES=whisper` it falls back to stub ASR.
 
 See [packages/media-intelligence/README.md](../packages/media-intelligence/README.md).
 
@@ -72,7 +81,12 @@ See [packages/media-intelligence/README.md](../packages/media-intelligence/READM
 
 Then Start Meeting with `record_session` (or audio-only `transcribe`) starts Room Composite egress; End Meeting stops it and attaches a Recording on the Meeting room.
 
-## Out of scope here
+## Live captions (optional)
 
-- Production TURN / Redis multi-node  
-- Egress recording — [issue 32](../.scratch/meetings-intelligence/issues/32-livekit-egress-real.md)
+In the app `.env` / Vite env:
+
+```bash
+VITE_LIVE_CAPTIONS_UX=1
+```
+
+Shows the in-call strip and uses **browser Web Speech** for the local mic (Chrome/Edge). Not Transcription SoT — see [LIVE-CAPTIONS-POLICY.md](./LIVE-CAPTIONS-POLICY.md).

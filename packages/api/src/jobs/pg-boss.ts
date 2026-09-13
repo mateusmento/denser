@@ -1,10 +1,13 @@
 import { PgBoss } from "pg-boss";
-import type { ArtifactId, TranscriptionId } from "@denser/contracts";
+import type { ArtifactId, MeetingId, TranscriptionId } from "@denser/contracts";
 import { runTranscriptionJob } from "./run-transcription-job.js";
 import { runNotesJob } from "./run-notes-job.js";
+import { runEmptyAutoEnd } from "../domains/meetings/empty-auto-end.js";
 import {
+  MEETING_EMPTY_AUTO_END_QUEUE,
   NOTES_QUEUE,
   TRANSCRIPTION_QUEUE,
+  type MeetingEmptyAutoEndJobPayload,
   type NotesJobPayload,
   type TranscriptionJobPayload,
 } from "./queues.js";
@@ -55,6 +58,10 @@ export async function startPgBoss(connectionString = process.env.DATABASE_URL): 
     retryBackoff: true,
     expireInSeconds: 60 * 30,
   });
+  await instance.createQueue(MEETING_EMPTY_AUTO_END_QUEUE, {
+    retryLimit: 1,
+    expireInSeconds: 60 * 10,
+  });
 
   await instance.work<TranscriptionJobPayload>(
     TRANSCRIPTION_QUEUE,
@@ -77,6 +84,15 @@ export async function startPgBoss(connectionString = process.env.DATABASE_URL): 
           ? { notesArtifactId: job.data.notesArtifactId as ArtifactId }
           : {}),
       });
+    },
+  );
+
+  await instance.work<MeetingEmptyAutoEndJobPayload>(
+    MEETING_EMPTY_AUTO_END_QUEUE,
+    { batchSize: 1, pollingIntervalSeconds: 1 },
+    async ([job]) => {
+      if (!job) return;
+      await runEmptyAutoEnd(job.data.meetingId as MeetingId);
     },
   );
 

@@ -8,8 +8,9 @@ import type {
   TranscriptionId,
 } from "@denser/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import type { RecordingNotesPanelView } from "../notes-types";
+import { fetchDocumentQueryData } from "@/features/document/lib/document-query";
 
 const PENDING_POLL_MS = 2_000;
 
@@ -74,6 +75,21 @@ export function useRecordingNotesSync(
       } satisfies NonNullable<GetRecordingNotesResponse["notes"]>);
     },
   });
+
+  watch(
+    () => query.data.value?.status,
+    async (status, previous) => {
+      if (status !== "ready" || previous === "ready") return;
+      const notesId = query.data.value?.notesArtifactId;
+      if (!notesId) return;
+      await queryClient.invalidateQueries({ queryKey: queryKeys.document(notesId) });
+      try {
+        await fetchDocumentQueryData(notesId);
+      } catch {
+        // Document may not be open; invalidate is enough for the next open.
+      }
+    },
+  );
 
   const view = computed((): RecordingNotesPanelView => {
     const generating = generateMutation.isPending.value;

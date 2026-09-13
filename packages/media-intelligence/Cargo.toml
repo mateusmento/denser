@@ -15,7 +15,7 @@ tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 tempfile = { version = "3", optional = true }
 hound = { version = "3.5", optional = true }
 
@@ -24,7 +24,7 @@ whisper-rs = { version = "0.13.2", optional = true }
 
 [features]
 default = []
-whisper = ["dep:whisper-rs", "dep:reqwest", "dep:tempfile", "dep:hound"]
+whisper = ["dep:whisper-rs", "dep:tempfile", "dep:hound"]
 
 [[bin]]
 name = "denser-media-intelligence"

@@ -50,6 +50,11 @@ async function join() {
 }
 
 async function onLeave() {
+  try {
+    await apiClient.leaveMeeting(props.meetingId);
+  } catch {
+    // Still disconnect local LiveKit even if leave API fails.
+  }
   await leave();
   emit("left");
 }

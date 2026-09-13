@@ -9,6 +9,7 @@ import {
 } from "livekit-client";
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { MeetingInCallPanelView, MeetingInCallTileView } from "../incall-types";
+import { useLiveCaptions } from "./useLiveCaptions";
 
 export type UseMeetingLiveKitOptions = {
   roomTitle: ReadonlyRefOrGetter<string>;
@@ -57,6 +58,15 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const speakingIds = ref<Set<string>>(new Set());
   const acting = ref(false);
   const revision = ref(0);
+
+  const captionsActive = computed(() => {
+    revision.value;
+    return (
+      phase.value === "connected" &&
+      Boolean(room.value?.localParticipant?.isMicrophoneEnabled)
+    );
+  });
+  const { liveCaptionsEnabled, liveCaptionText } = useLiveCaptions(captionsActive);
 
   function bump() {
     revision.value += 1;
@@ -216,6 +226,8 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
       canEnd: canEnd.value,
       acting: acting.value,
       errorMessage: errorMessage.value,
+      liveCaptionsEnabled,
+      liveCaptionText: liveCaptionText.value,
     };
   });
 

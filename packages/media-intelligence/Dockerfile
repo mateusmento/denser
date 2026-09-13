@@ -2,6 +2,17 @@
 ARG RUST_IMAGE=rust:1-bookworm
 FROM ${RUST_IMAGE} AS builder
 WORKDIR /src
+
+# whisper-rs-sys needs clang/libclang (bindgen) + cmake/C++ for whisper.cpp
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    clang \
+    libclang-dev \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 ARG FEATURES=
@@ -12,8 +23,13 @@ RUN if [ -n "$FEATURES" ]; then \
     fi
 
 FROM debian:bookworm-slim
+# ffmpeg: non-WAV decode; libstdc++: whisper.cpp when FEATURES=whisper
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    ffmpeg \
+    libstdc++6 \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /src/target/release/denser-media-intelligence /usr/local/bin/denser-media-intelligence
 ENV PORT=8091

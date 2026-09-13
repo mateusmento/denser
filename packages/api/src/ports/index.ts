@@ -11,6 +11,7 @@ import type { LiveKitMeetingMedia } from "./livekit-meeting-media.js";
 import { stubTranscriptionProvider } from "./stub-transcription-provider.js";
 import { createHttpTranscriptionProvider } from "./http-transcription-provider.js";
 import { stubNotesProvider } from "./stub-notes-provider.js";
+import { createHttpNotesProvider } from "./http-notes-provider.js";
 import { createMeetingEgressFromEnv } from "./meeting-egress-env.js";
 
 let registered = false;
@@ -31,6 +32,14 @@ function createTranscriptionProviderFromEnv() {
   return stubTranscriptionProvider;
 }
 
+function createNotesProviderFromEnv() {
+  const baseUrl = process.env.MEDIA_INTELLIGENCE_URL?.trim();
+  if (baseUrl) {
+    return createHttpNotesProvider(baseUrl);
+  }
+  return stubNotesProvider;
+}
+
 /** Registers default ports behind the messaging seams. */
 export async function registerDefaultPorts(): Promise<void> {
   if (registered) return;
@@ -41,7 +50,7 @@ export async function registerDefaultPorts(): Promise<void> {
   registerPort("enqueueTranscriptionJob", enqueueTranscriptionJob);
   registerPort("enqueueNotesJob", enqueueNotesJob);
   registerPort("transcriptionProvider", createTranscriptionProviderFromEnv());
-  registerPort("notesProvider", stubNotesProvider);
+  registerPort("notesProvider", createNotesProviderFromEnv());
   registerPort("liveKitMeetingMedia", createLiveKitMeetingMediaFromEnv());
   registerPort("meetingEgress", createMeetingEgressFromEnv());
 

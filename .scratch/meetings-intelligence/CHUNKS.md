@@ -48,6 +48,9 @@ W3  Meeting capture (toggles, egress, post-meeting jobs, history filled)
 | **21** → **22** | api | Egress/attach Recording → post-meeting job chain |
 | **23** | app | Room history: Meeting + recording + transcription + notes |
 | **24** | full | Live captions UX (optional; SoT flag documented) |
+| **39** | api ∥ app | Empty auto-end grace after last leave |
+| **40** | rust ∥ api | Notes via media-intelligence (`/v1/notes`) |
+| **41** | app | Wire live captions strip (Web Speech) |
 
 **Done when:** Configured Meeting ends → Recording?/Transcription/Notes linked; room view shows them.
 

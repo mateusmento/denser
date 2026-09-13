@@ -23,6 +23,10 @@ import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
 import { enrichMeetingView, enrichMeetingViews } from "./enrich-meeting-view.js";
 import { runPostMeetingJobs, resolveMeetingCaptureToggles } from "./post-meeting-jobs.js";
+import {
+  cancelEmptyAutoEnd,
+  scheduleEmptyAutoEnd,
+} from "./empty-auto-end.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
   return roomHostIds.includes(userId);
@@ -266,6 +270,8 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
+  await cancelEmptyAutoEnd(meetingId);
+
   const livekitRoomName = row.livekitRoomName;
   const updated = await meetingRepository.updateMeetingStatus(meetingId, {
     status: "ended",
@@ -353,6 +359,10 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
     isMicrophoneOn: loaded.room.micOnJoin,
   });
 
+  if (admitState === "joined" || admitState === "admitted") {
+    await cancelEmptyAutoEnd(meetingId);
+  }
+
   return {
     ok: true as const,
     meeting: toMeetingView(row),
@@ -368,22 +378,10 @@ export async function leaveMeeting(userId: UserId, meetingId: MeetingId) {
 
   await meetingRepository.markAttendeeLeft(meetingId, userId);
 
-  // Empty auto-end grace: stub — end immediately when no active attendees remain.
   if (row.status === "live") {
     const active = await meetingRepository.countActiveAttendees(meetingId);
     if (active === 0) {
-      const roomName = row.livekitRoomName;
-      const ended = await meetingRepository.updateMeetingStatus(meetingId, {
-        status: "ended",
-        endedAt: new Date(),
-        livekitRoomName: null,
-      });
-      if (ended) {
-        if (roomName) {
-          await getPort("liveKitMeetingMedia").deleteRoom(roomName);
-        }
-        return { ok: true as const, meeting: toMeetingView(ended) };
-      }
+      await scheduleEmptyAutoEnd(meetingId);
     }
   }
 
@@ -437,6 +435,10 @@ async function setAdmit(
     admitState === "admitted" ? new Date() : null,
   );
   if (!updated) return { ok: false as const, reason: "not_found" as const };
+
+  if (admitState === "admitted") {
+    await cancelEmptyAutoEnd(meetingId);
+  }
 
   return {
     ok: true as const,

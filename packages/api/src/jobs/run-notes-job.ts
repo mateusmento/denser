@@ -26,15 +26,15 @@ async function markStatus(
     },
   });
 
-  if (extras?.title) {
-    const artifactRow = await artifactRepository.findArtifactById(notesArtifactId);
-    if (artifactRow) {
-      await artifactRepository.updateArtifactWithVersion({
-        artifactId: notesArtifactId,
-        expectedVersion: artifactRow.version,
-        title: extras.title,
-      });
-    }
+  // Always bump artifact version so open editors / caches notice Notes finished
+  // (body-only writes used to leave clients stuck on an empty draft + new title).
+  const artifactRow = await artifactRepository.findArtifactById(notesArtifactId);
+  if (artifactRow) {
+    await artifactRepository.updateArtifactWithVersion({
+      artifactId: notesArtifactId,
+      expectedVersion: artifactRow.version,
+      title: extras?.title?.trim() ? extras.title : artifactRow.title,
+    });
   }
 }
 
