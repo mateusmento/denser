@@ -128,6 +128,7 @@ function openNotes() {
         :view="transcriptView"
         :active-segment-index="activeSegmentIndex"
         @request="requestTranscript()"
+        @regenerate="requestTranscript(true)"
         @retry="onTranscriptRetry()"
         @seek="onSeek"
       />

@@ -9,20 +9,20 @@ Epicstory decisions in `epicstory2/docs/decisions/domain/` are the source of wor
 
 ## Noun map
 
-| Epicstory                   | Denser                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Team                        | **Space** that owns workflows, document types, and optional sprinting (a project-like space). Not a Team type. |
-| Workspace                   | **Workspace** — private root space (`root_space_id`)                                                           |
-| Folder                      | **Public nested space**                                                                                        |
-| Project                     | **Preset / intent** on a space (Backlog and/or Board). Not a type.                                             |
+| Epicstory                   | Denser                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team                        | **Space** that owns workflows, document types, and optional sprinting (a project-like space). Not a Team type.                                                                                        |
+| Workspace                   | **Workspace** — private root space (`root_space_id`)                                                                                                                                                  |
+| Folder                      | **Public nested space**                                                                                                                                                                               |
+| Project                     | **Preset / intent** on a space (Backlog and/or Board). Not a type.                                                                                                                                    |
 | Channel                     | **Conversation** artifact (regular). DMs are **direct** conversations — [CONVERSATIONS.md](./CONVERSATIONS.md). Meeting place is **Meeting room**, not a channel type — [MEETINGS.md](./MEETINGS.md). |
-| Sprint (row + document IDs) | **Child space** with role upcoming / active / past. Documents **live in** that space.                          |
-| Document                    | **Artifact** `kind = document` + document body (TipTap). Fields come from a **document type**.                 |
-| Document type (team-scoped) | Document type **space-scoped** (same space as the Board)                                                       |
-| Workflow (team-scoped)      | Workflow **space-scoped** (same space as the Board)                                                            |
-| Backlog **stage kind**      | **Dropped.** Unscheduled work is documents whose `space_id` is the project space.                              |
-| Prefix / `PROJ-42`          | Optional **space key** + sequence on the project space (not a Project entity)                                  |
-| Epic                        | Later. Not a space.                                                                                            |
+| Sprint (row + document IDs) | **Child space** with role upcoming / active / past. Documents **live in** that space.                                                                                                                 |
+| Document                    | **Artifact** `kind = document` + document body (TipTap). Fields come from a **document type**.                                                                                                        |
+| Document type (team-scoped) | Document type **space-scoped** (same space as the Board)                                                                                                                                              |
+| Workflow (team-scoped)      | Workflow **space-scoped** (same space as the Board)                                                                                                                                                   |
+| Backlog **stage kind**      | **Dropped.** Unscheduled work is documents whose `space_id` is the project space.                                                                                                                     |
+| Prefix / `PROJ-42`          | Optional **space key** + sequence on the project space (not a Project entity)                                                                                                                         |
+| Epic                        | Later. Not a space.                                                                                                                                                                                   |
 
 ---
 

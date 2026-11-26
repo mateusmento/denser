@@ -1,9 +1,4 @@
-import type {
-  ArtifactId,
-  CreateRecordingInput,
-  TranscriptionId,
-  UserId,
-} from "@denser/contracts";
+import type { ArtifactId, CreateRecordingInput, TranscriptionId, UserId } from "@denser/contracts";
 import { deleteAttachmentRow } from "../attachments/repository.js";
 import * as artifactRepository from "../artifacts/repository.js";
 import { resolveArtifactFiling } from "../artifacts/resolve-artifact-filing.js";
@@ -12,11 +7,7 @@ import { enqueueTranscriptionJobInTx } from "../../ports/enqueue-transcription-j
 import { recordingReactionService } from "../reactions/routes.js";
 import { requireArtifactAccess } from "../tenancy/access.js";
 import { generateRecordingThumbnail } from "./generate-thumbnail.js";
-import {
-  toRecordingView,
-  toTranscriptionView,
-  transcriptionEmbedFromRow,
-} from "./mapper.js";
+import { toRecordingView, toTranscriptionView, transcriptionEmbedFromRow } from "./mapper.js";
 import * as recordingRepository from "./repository.js";
 import { canHardDeleteRecording, eraseRecordingArtifact } from "./teardown.js";
 
@@ -38,14 +29,7 @@ async function mapRecording(
     artifactRow.id,
     viewerId,
   );
-  return toRecordingView(
-    artifactRow,
-    recordingRow,
-    url,
-    thumbnailUrl,
-    reactions,
-    transcriptionRow,
-  );
+  return toRecordingView(artifactRow, recordingRow, url, thumbnailUrl, reactions, transcriptionRow);
 }
 
 export async function createRecording(userId: UserId, input: CreateRecordingInput) {
@@ -74,9 +58,7 @@ export async function createRecording(userId: UserId, input: CreateRecordingInpu
   const { filing } = filingResult;
 
   const title =
-    input.title?.trim() ||
-    attachmentRow.originalFilename.replace(/\.[^.]+$/, "") ||
-    "Recording";
+    input.title?.trim() || attachmentRow.originalFilename.replace(/\.[^.]+$/, "") || "Recording";
 
   const artifactRow = await artifactRepository.insertRecordingArtifact({
     title,
@@ -145,15 +127,21 @@ export async function getRecordingTranscription(userId: UserId, artifactId: Arti
 
 /**
  * On-demand transcription request (Q15). Sets pending + enqueues when idle;
- * idempotent when already pending (or ready). Enqueue joins the pending transaction (ADR 0004).
+ * idempotent when already pending. `regenerate` re-runs even when ready.
+ * Enqueue joins the pending transaction (ADR 0004).
  */
-export async function requestRecordingTranscription(userId: UserId, artifactId: ArtifactId) {
+export async function requestRecordingTranscription(
+  userId: UserId,
+  artifactId: ArtifactId,
+  input: { regenerate?: boolean | undefined } = {},
+) {
   const artifactRow = await requireArtifactAccess(userId, artifactId);
   if (!artifactRow || artifactRow.kind !== "recording") {
     return { ok: false as const, reason: "not_found" as const };
   }
 
   const marked = await recordingRepository.markTranscriptionPendingIfIdle(artifactId, {
+    regenerate: input.regenerate === true,
     onBecamePending: (tx, id) => enqueueTranscriptionJobInTx(id, tx),
   });
   if (!marked) {
@@ -173,8 +161,7 @@ export async function getTranscriptionById(userId: UserId, transcriptionId: Tran
   }
 
   // Authorize via any Recording that links this Transcription (Meeting path later).
-  const recordingRow =
-    await recordingRepository.findRecordingByTranscriptionId(transcriptionId);
+  const recordingRow = await recordingRepository.findRecordingByTranscriptionId(transcriptionId);
   if (!recordingRow) {
     return { ok: false as const, reason: "not_found" as const };
   }

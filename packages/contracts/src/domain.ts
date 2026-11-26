@@ -609,11 +609,15 @@ export type GetRecordingResponse = z.infer<typeof GetRecordingResponse>;
 export const GetRecordingTranscriptionResponse = z.object({
   transcription: RecordingTranscription,
 });
-export type GetRecordingTranscriptionResponse = z.infer<
-  typeof GetRecordingTranscriptionResponse
->;
+export type GetRecordingTranscriptionResponse = z.infer<typeof GetRecordingTranscriptionResponse>;
 
-/** On-demand request to enqueue transcription (Q15). */
+/** On-demand request to enqueue transcription (Q15). Default re-queues when idle (none/failed). */
+export const RequestRecordingTranscriptionInput = z.object({
+  /** Re-run even when the transcript is already ready (ready → pending). */
+  regenerate: z.boolean().optional(),
+});
+export type RequestRecordingTranscriptionInput = z.infer<typeof RequestRecordingTranscriptionInput>;
+
 export const RequestRecordingTranscriptionResponse = z.object({
   transcription: RecordingTranscription,
 });
@@ -625,9 +629,7 @@ export type RequestRecordingTranscriptionResponse = z.infer<
  * Queue seam for transcription jobs. Schedules work; does not wait for
  * the provider to finish (in-process async is fine for the stub).
  */
-export type EnqueueTranscriptionJob = (input: {
-  recordingArtifactId: ArtifactId;
-}) => Promise<void>;
+export type EnqueueTranscriptionJob = (input: { recordingArtifactId: ArtifactId }) => Promise<void>;
 
 /**
  * ASR / cue provider seam. Adapters return timed segments or throw to fail.

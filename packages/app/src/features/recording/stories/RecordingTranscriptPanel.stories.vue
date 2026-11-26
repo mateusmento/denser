@@ -66,6 +66,13 @@ const gatedView: RecordingTranscriptPanelView = {
   canRequest: false,
   requesting: false,
 };
+
+const readyRegeneratingView: RecordingTranscriptPanelView = {
+  state: "ready",
+  segments: readyView.segments,
+  canRequest: true,
+  requesting: true,
+};
 </script>
 
 <template>
@@ -94,6 +101,12 @@ const gatedView: RecordingTranscriptPanelView = {
         :active-segment-index="1"
         @seek="() => undefined"
       />
+    </div>
+  </Story>
+
+  <Story as-child name="ReadyRegenerating">
+    <div class="w-80">
+      <RecordingTranscriptPanel :view="readyRegeneratingView" />
     </div>
   </Story>
 

@@ -20,7 +20,6 @@ type DemoItem = { id: DndId; title: string };
 const meta = {
   title: "primitives/Dnd",
   component: DndRoot,
-  tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof DndRoot>;
 

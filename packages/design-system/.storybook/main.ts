@@ -4,7 +4,7 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx|mdx)"],
+  stories: ["../src/**/*.stories.@(ts|tsx|mdx)", "../src/**/*.mdx"],
   addons: ["@storybook/addon-docs", "@storybook/addon-themes"],
   framework: {
     name: "@storybook/vue3-vite",

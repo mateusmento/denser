@@ -1,0 +1,9 @@
+import { Markdown, Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as DndStories from "./Dnd.stories";
+import readme from "./README.md?raw";
+
+<Meta of={DndStories} />
+
+<Markdown>{readme}</Markdown>
+
+<Stories />

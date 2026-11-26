@@ -3,6 +3,10 @@ import { useVideoRecordingSetup } from "@/features/conversation/composables/useV
 import VideoRecordingControlsPopover from "@/features/conversation/presentationals/VideoRecordingControlsPopover.vue";
 import VideoRecordingSetupDialog from "@/features/conversation/presentationals/VideoRecordingSetupDialog.vue";
 import type { CameraCircleLayout } from "@/features/conversation/lib/video-recording-composite";
+import {
+  shouldAutoCloseDialogOnIdle,
+  shouldTeardownOnDialogClose,
+} from "@/features/conversation/lib/video-recording-capture-lifecycle";
 import type { CameraResizeHandle } from "@/features/conversation/lib/video-recording-resize";
 import { apiClient } from "@/lib/api";
 import { uploadSpaceFile } from "@/lib/upload/space-upload";
@@ -31,7 +35,12 @@ watch(
   open,
   (isOpen, wasOpen) => {
     if (!isOpen && wasOpen) {
-      if (setup.phase.value === "recording" || setup.phase.value === "finalizing" || saving.value) {
+      if (
+        !shouldTeardownOnDialogClose({
+          phase: setup.phase.value,
+          saving: saving.value,
+        })
+      ) {
         return;
       }
       setup.cancel();
@@ -43,7 +52,14 @@ watch(
 watch(
   () => setup.phase.value,
   (phase, previous) => {
-    if (phase === "idle" && previous != null && previous !== "idle" && open.value && !saving.value) {
+    if (
+      shouldAutoCloseDialogOnIdle({
+        phase,
+        previousPhase: previous,
+        open: open.value,
+        saving: saving.value,
+      })
+    ) {
       open.value = false;
     }
   },
@@ -80,24 +96,25 @@ async function onStart() {
 }
 
 async function onStop() {
-  const file = await setup.stopRecording();
-  open.value = false;
-  if (!file || file.size === 0) {
-    toast("Recording failed");
-    emit("close");
-    return;
-  }
-
+  // Mark saving before stop: stopRecording ends in phase "idle", which would
+  // otherwise auto-close and unmount this host before emit("created").
   saving.value = true;
   try {
+    const file = await setup.stopRecording();
+    open.value = false;
+    if (!file || file.size === 0) {
+      toast("Recording failed");
+      return;
+    }
+
     const uploaded = await uploadSpaceFile(apiClient, props.uploadSpaceId, file);
     const title = file.name.replace(/\.[^.]+$/, "") || "Recording";
     const { recording } = await apiClient.createDocumentRecording(props.documentId, {
       attachmentId: uploaded.id,
       title,
     });
-    toast("Recording inserted into document");
     emit("created", recording);
+    toast("Recording inserted into document");
   } catch (error) {
     toast(error instanceof Error ? error.message : "Failed to save recording");
   } finally {

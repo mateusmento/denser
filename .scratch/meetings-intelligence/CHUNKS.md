@@ -56,6 +56,23 @@ W3  Meeting capture (toggles, egress, post-meeting jobs, history filled)
 
 ---
 
+## Wave 5 — Intelligence depth
+
+Transcription/Notes hardening from the W5 investigation pass. **42 first** (enables long-ASR correctness); 43 → 44 is the captions-SoT chain; 45–48 Notes quality; 49 ops hygiene.
+
+| Tickets | Layer | Reviewer sees |
+| --- | --- | --- |
+| **42** | rust ∥ api | Async transcription + whisper resume (no pg-boss expiry on long audio) |
+| **43** → **44** | rust ∥ ops ∥ api | LiveKit Agents STT → captions as Transcription SoT (`livekit_captions`) |
+| **45** ∥ **46** | rust ∥ app | Per-claim cue cites ∥ LLM hardening + honest status |
+| **47** | api | Notes ownership + idempotent enqueue + source truth |
+| **48** | rust | Extractive notes quality (drop keyword greps) |
+| **49** | api ∥ rust | Resolve-error surfacing, orphan GC, whisper concurrency, fallback policy |
+
+**Done when:** Long recordings transcribe reliably (resume, no expiry); captions can be SoT; Notes cite per-claim cues with honest LLM/extractive status.
+
+---
+
 ## Wave 4 — Ops depth (real media plane)
 
 Stubs from W1–W3 stay valid for CI. This wave makes **dogfood A/V + ASR + capture** real.

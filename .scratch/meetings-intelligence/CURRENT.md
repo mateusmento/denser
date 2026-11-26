@@ -5,11 +5,11 @@
 
 ## Active question
 
-_(39–41 done — empty auto-end grace, Notes via media-intelligence, live captions wired)_
+_42–49 planned (W5 — Intelligence depth). Pick the entry ticket._
 
 ## Active task
 
-_None — commit 39–41 when ready_
+_None — W5 issues 42–49 written, CI green._
 
 ## Just finished
 

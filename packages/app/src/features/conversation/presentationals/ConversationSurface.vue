@@ -94,7 +94,7 @@ watch(asideOpen, async (open, wasOpen) => {
         </div>
       </div>
       <div
-        class="relative z-0 box-border flex max-h-96 shrink-0 basis-surface-footer flex-col overflow-visible"
+        class="relative z-2 box-border flex max-h-96 shrink-0 basis-surface-footer flex-col overflow-visible"
         data-slot="conversation-footer"
       >
         <slot name="composer" />

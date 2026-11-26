@@ -41,10 +41,12 @@ export function useRecordingTranscriptionSync(
   });
 
   const requestMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (force: boolean) => {
       const value = id.value;
       if (!value) throw new Error("missing recording id");
-      const { transcription } = await apiClient.requestRecordingTranscription(value);
+      const { transcription } = await apiClient.requestRecordingTranscription(value, {
+        regenerate: force,
+      });
       return transcription;
     },
     onSuccess: (transcription) => {
@@ -96,9 +98,9 @@ export function useRecordingTranscriptionSync(
     };
   });
 
-  function request() {
+  function request(force = false) {
     if (!canRequestRef.value || requestMutation.isPending.value) return;
-    requestMutation.mutate();
+    requestMutation.mutate(force);
   }
 
   return {

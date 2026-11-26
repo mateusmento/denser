@@ -3,6 +3,7 @@ import {
   CreateConversationRecordingInput,
   CreateDocumentRecordingInput,
   CreateRecordingInput,
+  RequestRecordingTranscriptionInput,
 } from "@denser/contracts";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
@@ -45,11 +46,7 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
     async (c) => {
       const userId = c.get("user").id as UserId;
       const conversationId = c.req.param("conversationId") as ArtifactId;
-      const result = await createConversationRecording(
-        userId,
-        conversationId,
-        c.req.valid("json"),
-      );
+      const result = await createConversationRecording(userId, conversationId, c.req.valid("json"));
       if (!result.ok) {
         if (result.reason === "invalid_location") {
           return c.json({ error: "Invalid location" }, 400);
@@ -59,10 +56,7 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
         }
         return c.json({ error: "Not found" }, 404);
       }
-      return c.json(
-        { recording: result.recording, attachment: result.attachment },
-        201,
-      );
+      return c.json({ recording: result.recording, attachment: result.attachment }, 201);
     },
   )
   .post(
@@ -111,15 +105,19 @@ export const recordingRoutes = new Hono<{ Variables: Variables }>()
     }
     return c.json({ transcription: result.transcription });
   })
-  .post("/recordings/:artifactId/transcription", async (c) => {
-    const userId = c.get("user").id as UserId;
-    const artifactId = c.req.param("artifactId") as ArtifactId;
-    const result = await requestRecordingTranscription(userId, artifactId);
-    if (!result.ok) {
-      return c.json({ error: "Recording not found" }, 404);
-    }
-    return c.json({ transcription: result.transcription });
-  })
+  .post(
+    "/recordings/:artifactId/transcription",
+    zValidator("json", RequestRecordingTranscriptionInput),
+    async (c) => {
+      const userId = c.get("user").id as UserId;
+      const artifactId = c.req.param("artifactId") as ArtifactId;
+      const result = await requestRecordingTranscription(userId, artifactId, c.req.valid("json"));
+      if (!result.ok) {
+        return c.json({ error: "Recording not found" }, 404);
+      }
+      return c.json({ transcription: result.transcription });
+    },
+  )
   .get("/recordings/:artifactId/notes", async (c) => {
     const userId = c.get("user").id as UserId;
     const artifactId = c.req.param("artifactId") as ArtifactId;

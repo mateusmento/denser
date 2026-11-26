@@ -4,6 +4,7 @@ import type {
   TranscriptionId,
   TranscriptionSegment,
   TranscriptionSource,
+  TranscriptionStatus,
   UserId,
 } from "@denser/contracts";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -11,10 +12,7 @@ import { db } from "../../db/client.js";
 import { attachment, messageAttachment } from "../../db/schema/attachment.js";
 import { messageDraftAttachment } from "../../db/schema/message-draft.js";
 import { recording } from "../../db/schema/recording.js";
-import {
-  transcription,
-  type TranscriptionRow,
-} from "../../db/schema/transcription.js";
+import { transcription, type TranscriptionRow } from "../../db/schema/transcription.js";
 import { scheduledJobAttachment } from "../../db/schema/scheduled-job.js";
 
 export type RecordingRow = typeof recording.$inferSelect;
@@ -79,18 +77,20 @@ type Tx = Parameters<Parameters<DbExecutor["transaction"]>[0]>[0];
 export type MarkTranscriptionPendingOptions = {
   /** Called inside the same transaction that marks pending (ADR 0004). */
   onBecamePending?: (tx: Tx, artifactId: ArtifactId) => Promise<void>;
+  /** Re-run even when the transcript is already ready (ready → pending). */
+  regenerate?: boolean;
 };
 
 /**
- * Atomically move none/failed → pending. Creates a Transcription row when none exists.
- * Pending/ready are idempotent no-ops.
+ * Atomically move none/failed → pending (or ready → pending with regenerate).
+ * Creates a Transcription row when none exists. Pending is an idempotent no-op;
+ * ready without regenerate stays a no-op.
  */
 export async function markTranscriptionPendingIfIdle(
   artifactId: ArtifactId,
   options: MarkTranscriptionPendingOptions = {},
 ): Promise<
-  | { recording: RecordingRow; transcription: TranscriptionRow; becamePending: boolean }
-  | undefined
+  { recording: RecordingRow; transcription: TranscriptionRow; becamePending: boolean } | undefined
 > {
   const recordingRow = await findRecordingByArtifactId(artifactId);
   if (!recordingRow) return undefined;
@@ -98,11 +98,13 @@ export async function markTranscriptionPendingIfIdle(
   if (recordingRow.transcriptionId) {
     const existing = await findTranscriptionById(recordingRow.transcriptionId);
     if (!existing) return undefined;
-    if (existing.status === "pending" || existing.status === "ready") {
+    if (existing.status === "pending" || (existing.status === "ready" && !options.regenerate)) {
       return { recording: recordingRow, transcription: existing, becamePending: false };
     }
 
     return db.transaction(async (tx) => {
+      const fromStatuses: TranscriptionStatus[] =
+        options.regenerate === true ? ["none", "failed", "ready"] : ["none", "failed"];
       const [updated] = await tx
         .update(transcription)
         .set({
@@ -111,12 +113,7 @@ export async function markTranscriptionPendingIfIdle(
           segments: [],
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(transcription.id, existing.id),
-            inArray(transcription.status, ["none", "failed"]),
-          ),
-        )
+        .where(and(eq(transcription.id, existing.id), inArray(transcription.status, fromStatuses)))
         .returning();
       if (!updated) {
         const latest = await tx.query.transcription.findFirst({
@@ -189,10 +186,7 @@ export async function markTranscriptionReady(
       updatedAt: new Date(),
     })
     .where(
-      and(
-        eq(transcription.id, recordingRow.transcriptionId),
-        eq(transcription.status, "pending"),
-      ),
+      and(eq(transcription.id, recordingRow.transcriptionId), eq(transcription.status, "pending")),
     )
     .returning();
   return updated;
@@ -214,10 +208,7 @@ export async function markTranscriptionFailed(
       updatedAt: new Date(),
     })
     .where(
-      and(
-        eq(transcription.id, recordingRow.transcriptionId),
-        eq(transcription.status, "pending"),
-      ),
+      and(eq(transcription.id, recordingRow.transcriptionId), eq(transcription.status, "pending")),
     )
     .returning();
   return updated;

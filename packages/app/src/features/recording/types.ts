@@ -51,7 +51,7 @@ export type RecordingTranscriptSegmentView = {
 export type RecordingTranscriptPanelView = {
   state: "loading" | "error" | "none" | "pending" | "ready" | "failed";
   segments: readonly RecordingTranscriptSegmentView[];
-  /** Gate the request/retry CTA — only when the viewer can open the Recording. */
+  /** Gate the request/retry/regenerate CTAs — only when the viewer can open the Recording. */
   canRequest: boolean;
   requesting: boolean;
   errorMessage?: string;

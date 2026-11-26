@@ -54,6 +54,7 @@ import {
   GetRecordingResponse,
   GetRecordingTranscriptionResponse,
   GetTranscriptionResponse,
+  RequestRecordingTranscriptionInput,
   RequestRecordingTranscriptionResponse,
   GenerateNotesInput,
   GenerateNotesResponse,
@@ -103,7 +104,6 @@ import {
   SidebarSectionPreference,
   UpdateSidebarSectionPreferenceInput,
   PutSidebarSectionPreferenceInput,
-
   type ArtifactId,
   type AttachmentId,
   type ClientId,
@@ -116,7 +116,13 @@ import {
   type TranscriptionId,
   type UserId,
 } from "@denser/contracts";
-import { HealthResponse, MeResponse, PatchMeInput, Session, type SignInInput } from "@denser/contracts";
+import {
+  HealthResponse,
+  MeResponse,
+  PatchMeInput,
+  Session,
+  type SignInInput,
+} from "@denser/contracts";
 import { connectSocket, type DenserSocket } from "./socket.js";
 
 export type ApiClientOptions = {
@@ -480,7 +486,11 @@ export class ApiClient {
     });
     const body = await this.parseJson(res);
     if (res.status === 409) {
-      throw new ApiError("refile artifact conflict", res.status, ArtifactConflictResponse.parse(body));
+      throw new ApiError(
+        "refile artifact conflict",
+        res.status,
+        ArtifactConflictResponse.parse(body),
+      );
     }
     if (!res.ok) throw new ApiError("refile artifact failed", res.status, body);
     return RefileArtifactResponse.parse(body);
@@ -639,7 +649,9 @@ export class ApiClient {
     return GetMeetingResponse.parse(body);
   }
 
-  async getMeetingJoinCredentials(meetingId: MeetingId): Promise<GetMeetingJoinCredentialsResponse> {
+  async getMeetingJoinCredentials(
+    meetingId: MeetingId,
+  ): Promise<GetMeetingJoinCredentialsResponse> {
     const res = await this.request(`/api/meetings/${meetingId}/join-credentials`);
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("get meeting join credentials failed", res.status, body);
@@ -694,9 +706,12 @@ export class ApiClient {
 
   async requestRecordingTranscription(
     artifactId: ArtifactId,
+    input: RequestRecordingTranscriptionInput = {},
   ): Promise<RequestRecordingTranscriptionResponse> {
     const res = await this.request(`/api/recordings/${artifactId}/transcription`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
     });
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("request recording transcription failed", res.status, body);
@@ -796,7 +811,9 @@ export class ApiClient {
   async unhideDirectConversation(
     conversationId: ArtifactId,
   ): Promise<DirectConversationSidebarPreferenceResponse> {
-    const res = await this.request(`/api/conversations/${conversationId}/unhide`, { method: "POST" });
+    const res = await this.request(`/api/conversations/${conversationId}/unhide`, {
+      method: "POST",
+    });
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("unhide direct conversation failed", res.status, body);
     return DirectConversationSidebarPreferenceResponse.parse(body);
@@ -820,7 +837,11 @@ export class ApiClient {
       { method: "DELETE" },
     );
     if (!res.ok) {
-      throw new ApiError("release delivered attachment failed", res.status, await this.parseJson(res));
+      throw new ApiError(
+        "release delivered attachment failed",
+        res.status,
+        await this.parseJson(res),
+      );
     }
   }
 
@@ -1043,10 +1064,9 @@ export class ApiClient {
   }
 
   async abortConversationUpload(conversationId: ArtifactId, uploadId: string): Promise<void> {
-    const res = await this.request(
-      `/api/conversations/${conversationId}/attachments/${uploadId}`,
-      { method: "DELETE" },
-    );
+    const res = await this.request(`/api/conversations/${conversationId}/attachments/${uploadId}`, {
+      method: "DELETE",
+    });
     if (!res.ok) {
       throw new ApiError("abort conversation upload failed", res.status, await this.parseJson(res));
     }
@@ -1198,14 +1218,11 @@ export class ApiClient {
     input: { body: unknown },
   ): Promise<PostMessageResponse> {
     const payload = EditMessageInput.parse(input);
-    const res = await this.request(
-      `/api/conversations/${conversationId}/messages/${messageId}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
+    const res = await this.request(`/api/conversations/${conversationId}/messages/${messageId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("edit message failed", res.status, body);
     return PostMessageResponse.parse(body);
@@ -1215,10 +1232,9 @@ export class ApiClient {
     conversationId: ArtifactId,
     messageId: MessageId,
   ): Promise<PostMessageResponse> {
-    const res = await this.request(
-      `/api/conversations/${conversationId}/messages/${messageId}`,
-      { method: "DELETE" },
-    );
+    const res = await this.request(`/api/conversations/${conversationId}/messages/${messageId}`, {
+      method: "DELETE",
+    });
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("delete message failed", res.status, body);
     return PostMessageResponse.parse(body);
@@ -1232,7 +1248,11 @@ export class ApiClient {
     const payload = ToggleReactionInput.parse(input);
     const res = await this.request(
       `/api/conversations/${conversationId}/messages/${messageId}/reactions`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
     );
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("toggle reaction failed", res.status, body);
@@ -1254,12 +1274,8 @@ export class ApiClient {
     return ToggleRecordingReactionResponse.parse(body);
   }
 
-  async listScheduledMessages(
-    conversationId: ArtifactId,
-  ): Promise<ListScheduledMessagesResponse> {
-    const res = await this.request(
-      `/api/conversations/${conversationId}/scheduled-messages`,
-    );
+  async listScheduledMessages(conversationId: ArtifactId): Promise<ListScheduledMessagesResponse> {
+    const res = await this.request(`/api/conversations/${conversationId}/scheduled-messages`);
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("list scheduled messages failed", res.status, body);
     return ListScheduledMessagesResponse.parse(body);
@@ -1326,9 +1342,7 @@ export class ApiClient {
     return DraftOutboxCountResponse.parse(body);
   }
 
-  async listWorkspaceScheduledMessages(
-    rootSpaceId: SpaceId,
-  ): Promise<ListScheduledOutboxResponse> {
+  async listWorkspaceScheduledMessages(rootSpaceId: SpaceId): Promise<ListScheduledOutboxResponse> {
     const res = await this.request(`/api/root-spaces/${rootSpaceId}/scheduled-messages`);
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("list workspace scheduled messages failed", res.status, body);
@@ -1352,7 +1366,11 @@ export class ApiClient {
     const payload = VotePollInput.parse(input);
     const res = await this.request(
       `/api/conversations/${conversationId}/messages/${messageId}/poll/vote`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
     );
     const body = await this.parseJson(res);
     if (!res.ok) throw new ApiError("vote poll failed", res.status, body);

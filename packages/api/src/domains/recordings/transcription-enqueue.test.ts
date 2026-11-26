@@ -19,6 +19,16 @@ test("mark-idle rule aligns with shouldEnqueueTranscription", () => {
   assert.equal(shouldEnqueueTranscription("ready"), false);
 });
 
+test("regenerate keeps ready idempotent by default but re-queues on request", () => {
+  assert.equal(shouldEnqueueTranscription("ready"), false);
+  assert.equal(shouldEnqueueTranscription("ready", false), false);
+  assert.equal(shouldEnqueueTranscription("ready", true), true);
+  // Other statuses are unaffected by the flag.
+  assert.equal(shouldEnqueueTranscription("none", true), true);
+  assert.equal(shouldEnqueueTranscription("failed", true), true);
+  assert.equal(shouldEnqueueTranscription("pending", true), false);
+});
+
 test("request gate: enqueue port only when newly pending", () => {
   assert.equal(shouldCallEnqueuePort(true), true);
   assert.equal(shouldCallEnqueuePort(false), false);

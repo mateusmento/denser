@@ -109,6 +109,7 @@ Capture attach (**messaging 29**) stays plain WebM until **C19** cutover.
 | --- | --- | --- |
 | **35** → **36** → **37** | api | Model → on-demand enqueue → worker/provider |
 | **38** ∥ **39** ∥ **40** | app | Request UI ∥ cues↔seek ∥ authz |
+| **42** | full | Regenerate transcription from Recording view |
 
 **Blocked by:** C14. On-demand only (Q15).
 

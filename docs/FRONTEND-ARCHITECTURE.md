@@ -19,6 +19,8 @@ pnpm workspaces (`packages/*`). Node **v24.18.0** (`.nvmrc`). No Turborepo.
 
 **Dependency rules:** `api-client` → `contracts`; `contracts` must not depend on app/api-client; app prefers `api-client` over ad-hoc `fetch`; app must not duplicate shadcn under `components/ui`.
 
+**Where a spec lives.** `docs/` is the product catalog: feature specs say what exists and what is allowed; UI surfaces say what a screen shows. Design-system primitives are domain-agnostic, so their behavior is specified beside the component and shown in Storybook (`pnpm storybook:design-system`, port 6006). Drag-and-drop: [`packages/design-system/src/components/ui/dnd/README.md`](../packages/design-system/src/components/ui/dnd/README.md) (Storybook `primitives/Dnd`).
+
 ---
 
 ## 2. Stack locks
