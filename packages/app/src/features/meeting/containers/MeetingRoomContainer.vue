@@ -263,7 +263,7 @@ function onLeftCall() {
           Meeting room
         </p>
         <h1 class="text-2xl font-semibold tracking-tight">
-          <Skeleton v-if="roomQuery.isPending" class="h-8 w-64" />
+          <Skeleton v-if="roomQuery.isPending.value" class="h-8 w-64" />
           <template v-else>{{ roomTitle }}</template>
         </h1>
       </header>
