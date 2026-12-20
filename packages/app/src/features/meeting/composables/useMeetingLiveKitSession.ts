@@ -15,6 +15,8 @@ export type UseMeetingLiveKitOptions = {
   roomTitle: ReadonlyRefOrGetter<string>;
   canEnd: ReadonlyRefOrGetter<boolean>;
   displayName: ReadonlyRefOrGetter<string>;
+  cameraOn?: ReadonlyRefOrGetter<boolean>;
+  micOn?: ReadonlyRefOrGetter<boolean>;
 };
 
 function participantTile(
@@ -50,6 +52,10 @@ function participantTile(
 export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const roomTitle = toReadonlyRef(options.roomTitle);
   const canEnd = toReadonlyRef(options.canEnd);
+  const cameraOn =
+    options.cameraOn === undefined ? ref(true) : toReadonlyRef(options.cameraOn);
+  const micOn =
+    options.micOn === undefined ? ref(true) : toReadonlyRef(options.micOn);
   const room = shallowRef<Room | null>(null);
   const phase = ref<MeetingInCallPanelView["phase"]>("connecting");
   const errorMessage = ref<string | undefined>();
@@ -120,8 +126,8 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
     room.value = next;
     try {
       await next.connect(credentials.url, credentials.token);
-      await next.localParticipant.setCameraEnabled(true);
-      await next.localParticipant.setMicrophoneEnabled(true);
+      await next.localParticipant.setCameraEnabled(cameraOn.value);
+      await next.localParticipant.setMicrophoneEnabled(micOn.value);
       phase.value = "connected";
       bump();
     } catch (error) {

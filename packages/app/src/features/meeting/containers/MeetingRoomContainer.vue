@@ -405,6 +405,8 @@ onUnmounted(() => {
         :meeting-id="inCallMeetingId"
         :room-title="roomTitle"
         :can-end="isHost"
+        :camera-on="cameraOn"
+        :mic-on="micOn"
         @left="onLeftCall"
         @ended="onLeftCall"
       />

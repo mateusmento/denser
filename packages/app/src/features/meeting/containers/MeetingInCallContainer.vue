@@ -10,6 +10,8 @@ const props = defineProps<{
   roomTitle: string;
   canEnd?: boolean;
   displayName?: string;
+  cameraOn?: boolean;
+  micOn?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -20,6 +22,8 @@ const emit = defineEmits<{
 const roomTitle = toRef(props, "roomTitle");
 const canEnd = computed(() => props.canEnd ?? false);
 const displayName = computed(() => props.displayName ?? "You");
+const cameraOn = computed(() => props.cameraOn ?? true);
+const micOn = computed(() => props.micOn ?? true);
 
 const {
   view,
@@ -34,6 +38,8 @@ const {
   roomTitle,
   canEnd,
   displayName,
+  cameraOn,
+  micOn,
 });
 
 const bootError = ref<string | null>(null);
