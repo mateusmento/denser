@@ -17,6 +17,7 @@ const base: Omit<MeetingLobbyPanelView, "phase"> = {
   micOn: false,
   attendees: [],
   acting: false,
+  canManageAttendees: false,
 };
 
 const idleHost: MeetingLobbyPanelView = { ...base, phase: "idle_host" };
@@ -33,6 +34,16 @@ const liveKnock: MeetingLobbyPanelView = {
   ...base,
   phase: "live_knock",
   joinPolicy: "knock",
+};
+const liveKnockHost: MeetingLobbyPanelView = {
+  ...base,
+  phase: "live_knock",
+  joinPolicy: "knock",
+  canManageAttendees: true,
+  attendees: [
+    { id: "1", name: "Alice", admitted: true },
+    { id: "2", name: "Bob", admitted: false },
+  ],
 };
 const waitingAdmit: MeetingLobbyPanelView = {
   ...base,
@@ -54,6 +65,9 @@ const waitingAdmit: MeetingLobbyPanelView = {
   </Story>
   <Story as-child name="LiveKnock">
     <MeetingLobbyPanel :view="liveKnock" />
+  </Story>
+  <Story as-child name="LiveKnockHost">
+    <MeetingLobbyPanel :view="liveKnockHost" />
   </Story>
   <Story as-child name="WaitingAdmit">
     <MeetingLobbyPanel :view="waitingAdmit" />
