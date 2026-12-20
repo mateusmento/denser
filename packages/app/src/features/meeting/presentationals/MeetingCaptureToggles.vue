@@ -40,24 +40,20 @@ const generateNotes = computed({
 </script>
 
 <template>
-  <fieldset
-    class="space-y-3 rounded-lg border p-3"
-    data-slot="meeting-capture-toggles"
-    :disabled="view.disabled"
-  >
-    <legend class="px-1 text-sm font-medium">Capture</legend>
+  <div class="space-y-3" data-slot="meeting-capture-toggles">
+    <p class="text-sm font-medium">Capture</p>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Record session</span>
-      <Switch v-model="recordSession" aria-label="Record session" />
+      <Switch v-model="recordSession" :disabled="view.disabled" aria-label="Record session" />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Transcribe</span>
-      <Switch v-model="transcribe" aria-label="Transcribe after meeting" />
+      <Switch v-model="transcribe" :disabled="view.disabled" aria-label="Transcribe after meeting" />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Generate notes</span>
-      <Switch v-model="generateNotes" aria-label="Generate notes after transcription" />
+      <Switch v-model="generateNotes" :disabled="view.disabled" aria-label="Generate notes after transcription" />
     </label>
     <p class="text-xs text-muted-foreground">Notes require transcription.</p>
-  </fieldset>
+  </div>
 </template>

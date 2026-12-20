@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { cn } from "@denser/design-system";
 import { MicOffIcon, MonitorIcon } from "@lucide/vue";
-import { onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { MeetingInCallTileView } from "../incall-types";
+import { participantGradient } from "../lib/tile-gradient.js";
 
 const props = defineProps<{
   tile: MeetingInCallTileView;
@@ -14,6 +15,7 @@ const emit = defineEmits<{
 }>();
 
 const videoRef = ref<HTMLVideoElement | null>(null);
+const gradient = computed(() => participantGradient(props.tile.name));
 
 watch(
   () => [props.tile.videoStream, videoRef.value] as const,
@@ -32,14 +34,15 @@ onBeforeUnmount(() => {
 <template>
   <button
     type="button"
+    :style="{ background: gradient }"
     :class="
       cn(
-        'relative flex overflow-hidden rounded-xl border bg-muted text-left',
+        'relative flex overflow-hidden rounded-2xl text-left',
         variant === 'featured' && 'aspect-video w-full',
         variant === 'dock' && 'aspect-video w-36 shrink-0',
         variant === 'grid' && 'aspect-video w-full',
         tile.speaking && 'ring-2 ring-primary',
-        tile.pinned && 'border-primary',
+        tile.pinned && 'ring-1 ring-white/60',
       )
     "
     data-slot="meeting-tile"
@@ -56,7 +59,7 @@ onBeforeUnmount(() => {
     />
     <div
       v-else
-      class="flex size-full items-center justify-center bg-muted text-2xl font-semibold text-muted-foreground"
+      class="flex size-full items-center justify-center text-2xl font-semibold text-white/90"
     >
       {{ tile.name.slice(0, 1).toUpperCase() }}
     </div>

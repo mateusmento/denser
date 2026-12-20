@@ -27,18 +27,14 @@ const isKnock = computed({
 </script>
 
 <template>
-  <fieldset
-    class="space-y-3 rounded-lg border p-3"
-    data-slot="meeting-join-policy-control"
-    :disabled="view.disabled"
-  >
-    <legend class="px-1 text-sm font-medium">Join policy</legend>
+  <div class="space-y-3" data-slot="meeting-join-policy-control">
+    <p class="text-sm font-medium">Join policy</p>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Knock to join</span>
-      <Switch v-model="isKnock" aria-label="Require guests to knock to join" />
+      <Switch v-model="isKnock" :disabled="view.disabled" aria-label="Require guests to knock to join" />
     </label>
     <p class="text-xs text-muted-foreground">
       {{ isKnock ? "Guests wait for the host to admit them." : "Anyone can join directly." }}
     </p>
-  </fieldset>
+  </div>
 </template>
