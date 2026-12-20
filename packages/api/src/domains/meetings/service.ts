@@ -254,6 +254,14 @@ export async function startMeeting(
     isMicrophoneOn: loaded.room.micOnJoin,
   });
 
+  // Emit before the egress start below: recording setup talks to LiveKit and
+  // must not delay the lobby learning the meeting is live.
+  emitMeetingUpdated(created.meetingRoomArtifactId, toMeetingView(created));
+  emitMeetingAttendeeUpdated(
+    created.meetingRoomArtifactId,
+    toMeetingAttendeeView(hostAttendee, await resolveAttendeeName(userId)),
+  );
+
   const toggles = resolveMeetingCaptureToggles(loaded.room, created);
   const wantsCapture =
     toggles.recordSession || (toggles.transcribe && !toggles.recordSession);
@@ -268,12 +276,6 @@ export async function startMeeting(
       console.error("[meetings] egress start failed", created.id, error);
     }
   }
-
-  emitMeetingUpdated(created.meetingRoomArtifactId, toMeetingView(created));
-  emitMeetingAttendeeUpdated(
-    created.meetingRoomArtifactId,
-    toMeetingAttendeeView(hostAttendee, await resolveAttendeeName(userId)),
-  );
 
   return { ok: true as const, meeting: toMeetingView(created) };
 }
@@ -299,6 +301,10 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   });
   if (!updated) return { ok: false as const, reason: "not_found" as const };
 
+  // Emit before the post-meeting work below: it must not delay the lobby
+  // returning to idle, and a LiveKit failure must not swallow the event.
+  emitMeetingUpdated(row.meetingRoomArtifactId, toMeetingView(updated));
+
   let meeting = updated;
   try {
     meeting = await runPostMeetingJobs({
@@ -312,10 +318,16 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   }
 
   if (livekitRoomName) {
-    await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
+    try {
+      await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
+    } catch (error) {
+      console.error("[meetings] livekit room delete failed", meetingId, error);
+    }
   }
-  const ended = await enrichMeetingView(meeting, loaded.room);
-  emitMeetingUpdated(row.meetingRoomArtifactId, ended);
+  const ended = await enrichMeetingView(meeting, loaded.room).catch((error) => {
+    console.error("[meetings] enrich ended meeting view failed", meetingId, error);
+    return toMeetingView(meeting);
+  });
   return { ok: true as const, meeting: ended };
 }
 

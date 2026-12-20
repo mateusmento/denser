@@ -6,11 +6,13 @@ import {
   applyMeetingAttendeeUpdated,
   applyMeetingUpdated,
   buildJoinPolicyPatchInput,
+  didMeetingEnd,
   isJoinPolicyKnock,
   joinPolicyLabel,
   mapInCallAttendees,
   mapLobbyAttendees,
   mapPresentAttendees,
+  resolveLobbyAttendees,
   resolveLobbyPhase,
   toggleJoinPolicy,
 } from "./lobby-view.js";
@@ -333,4 +335,59 @@ test("leave event marks the attendee left", () => {
   );
   assert.equal(next.length, 1);
   assert.equal(next[0]?.leftAt, "2026-12-20T19:10:00.000Z");
+});
+
+test("meeting end returns the host lobby to idle and clears the attendee list", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"] });
+  const ended = meeting({
+    id: "meeting-1" as MeetingView["id"],
+    status: "ended",
+    endedAt: "2026-12-20T19:30:00.000Z",
+  });
+  const inCall = [
+    attendee({
+      id: "att-1" as MeetingAttendeeView["id"],
+      userId: "user-1" as MeetingAttendeeView["userId"],
+      name: "Alice",
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-20T19:00:00.000Z",
+    }),
+  ];
+  const host = {
+    isHost: true,
+    live: true,
+    joinPolicy: "knock" as const,
+    waitingToJoin: false,
+    myAttendee: null,
+  };
+  // While live the host sees the people in the call.
+  assert.equal(resolveLobbyPhase(host), "live_open");
+  assert.equal(resolveLobbyAttendees(live, inCall).length, 1);
+  // The end event flips the cached meeting; the lobby goes idle and the list clears.
+  const next = applyMeetingUpdated([live], ended);
+  assert.equal(next[0]?.status, "ended");
+  assert.equal(resolveLobbyPhase({ ...host, live: false }), "idle_host");
+  assert.deepEqual(resolveLobbyAttendees(null, inCall), []);
+});
+
+test("meeting end returns the guest lobby to idle", () => {
+  assert.equal(
+    resolveLobbyPhase({
+      isHost: false,
+      live: false,
+      joinPolicy: "knock",
+      waitingToJoin: false,
+      myAttendee: null,
+    }),
+    "idle_guest",
+  );
+});
+
+test("didMeetingEnd is true only once the meeting is over", () => {
+  const id = "meeting-1" as MeetingView["id"];
+  assert.equal(didMeetingEnd(meeting({ id, status: "ended" })), true);
+  assert.equal(didMeetingEnd(meeting({ id, status: "cancelled" })), true);
+  assert.equal(didMeetingEnd(meeting({ id })), false);
+  assert.equal(didMeetingEnd(meeting({ id, status: "scheduled" })), false);
 });

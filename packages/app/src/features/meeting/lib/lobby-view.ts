@@ -18,6 +18,20 @@ export function applyMeetingUpdated(
   return current.map((meeting, i) => (i === index ? updated : meeting));
 }
 
+/** True once a meeting is over and nobody can join it anymore. */
+export function didMeetingEnd(meeting: MeetingView): boolean {
+  return meeting.status === "ended" || meeting.status === "cancelled";
+}
+
+/** People already in the call, for the lobby — none once there is no live meeting. */
+export function resolveLobbyAttendees(
+  live: MeetingView | null,
+  attendees: readonly MeetingAttendeeView[],
+): MeetingLobbyAttendeeView[] {
+  if (!live) return [];
+  return mapPresentAttendees(attendees);
+}
+
 /**
  * Upsert an attendee event into the cached attendee list. A display name the
  * client already knows is kept when the event carries none.
@@ -118,3 +132,4 @@ export function applyJoinPolicy(
 ): MeetingRoomView {
   return { ...room, joinPolicy };
 }
+

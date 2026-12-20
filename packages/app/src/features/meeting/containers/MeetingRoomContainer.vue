@@ -32,8 +32,9 @@ import {
   applyMeetingAttendeeUpdated,
   applyMeetingUpdated,
   buildJoinPolicyPatchInput,
+  didMeetingEnd,
   mapInCallAttendees,
-  mapPresentAttendees,
+  resolveLobbyAttendees,
   resolveLobbyPhase,
 } from "../lib/lobby-view.js";
 
@@ -134,10 +135,21 @@ watch(liveMeeting, (live) => {
 useMeetingRoom(computed(() => props.meetingRoomId), {
   onMeetingUpdated: (meeting) => {
     if (meeting.meetingRoomArtifactId !== props.meetingRoomId) return;
+    const live = liveMeeting.value;
     queryClient.setQueryData<MeetingView[]>(
       queryKeys.meetingRoomMeetings(props.meetingRoomId),
       (old) => applyMeetingUpdated(old, meeting),
     );
+    if (live && live.id === meeting.id && didMeetingEnd(meeting)) {
+      // The meeting is over for everyone, not just the local user: leave the
+      // call view and drop the previous call's attendees.
+      if (inCallMeetingId.value === meeting.id) inCallMeetingId.value = null;
+      waitingMeetingId.value = null;
+      queryClient.setQueryData<MeetingAttendeeView[]>(
+        queryKeys.meetingAttendees(meeting.id),
+        [],
+      );
+    }
   },
   onAttendeeUpdated: (attendee) => {
     const live = liveMeeting.value;
@@ -213,7 +225,7 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
     joinPolicy: room.joinPolicy,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
-    attendees: mapPresentAttendees(attendeesQuery.data.value ?? []),
+    attendees: resolveLobbyAttendees(live, attendeesQuery.data.value ?? []),
     previewStream: previewStream.value,
     acting: acting.value,
     canManageAttendees: isHost.value,
@@ -428,6 +440,19 @@ function onLeftCall() {
   reloadMeetings().catch(() => undefined);
 }
 
+function onEndedCall() {
+  const endedId = inCallMeetingId.value;
+  inCallMeetingId.value = null;
+  waitingMeetingId.value = null;
+  if (endedId) {
+    queryClient.setQueryData<MeetingAttendeeView[]>(
+      queryKeys.meetingAttendees(endedId),
+      [],
+    );
+  }
+  reloadMeetings().catch(() => undefined);
+}
+
 onUnmounted(() => {
   if (waitingMeetingId.value) {
     // Withdraw the knock so the host does not keep seeing a stale request.
@@ -451,7 +476,7 @@ onUnmounted(() => {
       :recording-active="recordingActive"
       class="min-h-0 flex-1"
       @left="onLeftCall"
-      @ended="onLeftCall"
+      @ended="onEndedCall"
       @admit="onAdmit"
     />
 
@@ -494,3 +519,4 @@ onUnmounted(() => {
     </MeetingRoomScreen>
   </div>
 </template>
+
