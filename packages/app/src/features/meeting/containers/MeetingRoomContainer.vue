@@ -292,12 +292,15 @@ async function onAskToJoin() {
   await onJoin();
 }
 
-async function onAdmit(attendeeId: MeetingAttendeeId) {
+async function onAdmit(attendeeId: string) {
   const live = liveMeeting.value;
   if (!live || actingAttendeeId.value) return;
-  actingAttendeeId.value = attendeeId;
+  // The lobby panel only carries plain string ids; the id is a branded
+  // MeetingAttendeeId at the API boundary.
+  const id = attendeeId as MeetingAttendeeId;
+  actingAttendeeId.value = id;
   try {
-    await apiClient.admitMeetingAttendee(live.id, attendeeId);
+    await apiClient.admitMeetingAttendee(live.id, id);
     await attendeesQuery.refetch();
   } catch {
     toast("Couldn’t admit this person");
