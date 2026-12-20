@@ -59,14 +59,19 @@ export function toMeetingView(
   };
 }
 
-export function toMeetingAttendeeView(row: MeetingAttendeeRow): MeetingAttendeeView {
+export function toMeetingAttendeeView(
+  row: MeetingAttendeeRow,
+  name: string | null = null,
+): MeetingAttendeeView {
   return {
     id: row.id,
     meetingId: row.meetingId,
     userId: row.userId,
+    name,
     joinedAt: toIso(row.joinedAt),
     leftAt: toIso(row.leftAt),
     admitted: row.admitState === "admitted" || row.admitState === "joined",
+    admitState: row.admitState,
     media: {
       cameraOn: row.isCameraOn,
       micOn: row.isMicrophoneOn,
