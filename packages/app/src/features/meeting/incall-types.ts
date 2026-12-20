@@ -15,6 +15,19 @@ export type MeetingInCallTileView = {
 
 export type MeetingInCallPhase = "connecting" | "connected" | "reconnecting" | "error";
 
+export type MeetingInCallAttendeeView = {
+  id: string;
+  name: string;
+  admitted: boolean;
+  waiting: boolean;
+};
+
+export type MeetingInCallPeopleView = {
+  attendees: readonly MeetingInCallAttendeeView[];
+  canManageAttendees: boolean;
+  actingAttendeeId?: string | null;
+};
+
 export type MeetingInCallPanelView = {
   phase: MeetingInCallPhase;
   roomTitle: string;
@@ -26,6 +39,9 @@ export type MeetingInCallPanelView = {
   /** Host may end the Meeting for everyone. */
   canEnd: boolean;
   acting: boolean;
+  attendees: readonly MeetingInCallAttendeeView[];
+  canManageAttendees: boolean;
+  actingAttendeeId?: string | null;
   /** Session egress / record_session active (minimal indicator). */
   recordingActive?: boolean;
   /** Optional live captions strip (not Transcription SoT). */

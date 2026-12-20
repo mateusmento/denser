@@ -19,10 +19,13 @@ export type MeetingLobbyPanelView = {
   joinPolicy: "open" | "knock";
   cameraOn: boolean;
   micOn: boolean;
+  /** People already in the call; the lobby never shows anyone waiting. */
   attendees: readonly MeetingLobbyAttendeeView[];
+  /** Local camera preview stream for the pre-join check, if available. */
+  previewStream?: MediaStream | null;
   /** Primary CTA busy state. */
   acting: boolean;
-  /** Hosts can admit waiting attendees from the lobby. */
+  /** Host of the room. */
   canManageAttendees: boolean;
   /** Attendee currently being admitted/rejected, if any. */
   actingAttendeeId?: string | null;

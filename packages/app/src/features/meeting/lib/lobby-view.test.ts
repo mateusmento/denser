@@ -6,7 +6,9 @@ import {
   buildJoinPolicyPatchInput,
   isJoinPolicyKnock,
   joinPolicyLabel,
+  mapInCallAttendees,
   mapLobbyAttendees,
+  mapPresentAttendees,
   resolveLobbyPhase,
   toggleJoinPolicy,
 } from "./lobby-view.js";
@@ -194,4 +196,39 @@ test("optimistic join-policy update only changes the policy", () => {
   assert.equal(updated.joinPolicy, "knock");
   assert.equal(updated.version, 3);
   assert.equal(room.joinPolicy, "open");
+});
+
+test("lobby shows only people already in the call, never anyone waiting", () => {
+  const present = mapPresentAttendees([
+    attendee({
+      id: "att-1" as MeetingAttendeeView["id"],
+      userId: "user-1" as MeetingAttendeeView["userId"],
+      name: "Ana",
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-19T18:00:00.000Z",
+    }),
+    attendee({ id: "att-2" as MeetingAttendeeView["id"], userId: "user-2" as MeetingAttendeeView["userId"], name: "Bob" }),
+  ]);
+  assert.equal(present.length, 1);
+  assert.equal(present[0]?.name, "Ana");
+});
+
+test("in-call mapping keeps the waiting state for the People panel", () => {
+  const mapped = mapInCallAttendees([
+    attendee({ id: "att-1" as MeetingAttendeeView["id"], userId: "user-1" as MeetingAttendeeView["userId"], name: "Ana" }),
+    attendee({
+      id: "att-2" as MeetingAttendeeView["id"],
+      userId: "user-2" as MeetingAttendeeView["userId"],
+      name: "Bob",
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-19T18:00:00.000Z",
+    }),
+  ]);
+  assert.equal(mapped.length, 2);
+  assert.equal(mapped[0]?.waiting, true);
+  assert.equal(mapped[0]?.admitted, false);
+  assert.equal(mapped[1]?.waiting, false);
+  assert.equal(mapped[1]?.admitted, true);
 });

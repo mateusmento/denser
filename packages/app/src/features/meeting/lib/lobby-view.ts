@@ -1,4 +1,5 @@
 import type { MeetingAttendeeView, MeetingJoinPolicy, MeetingRoomView } from "@denser/contracts";
+import type { MeetingInCallAttendeeView } from "../incall-types.js";
 import type { MeetingLobbyAttendeeView, MeetingLobbyPhase } from "../types.js";
 
 export function mapLobbyAttendees(
@@ -10,6 +11,27 @@ export function mapLobbyAttendees(
       id: attendee.id,
       name: attendee.name ?? "Participant",
       admitted: attendee.admitted,
+    }));
+}
+
+/** People already in the call, for the lobby. Waiting guests never appear here; admit lives in the call. */
+export function mapPresentAttendees(
+  attendees: readonly MeetingAttendeeView[],
+): MeetingLobbyAttendeeView[] {
+  return mapLobbyAttendees(attendees).filter((attendee) => attendee.admitted);
+}
+
+/** Attendees for the in-call People panel, keeping the waiting state visible to the host. */
+export function mapInCallAttendees(
+  attendees: readonly MeetingAttendeeView[],
+): MeetingInCallAttendeeView[] {
+  return attendees
+    .filter((attendee) => attendee.leftAt == null)
+    .map((attendee) => ({
+      id: attendee.id,
+      name: attendee.name ?? "Participant",
+      admitted: attendee.admitted,
+      waiting: !attendee.admitted && attendee.admitState === "waiting",
     }));
 }
 
