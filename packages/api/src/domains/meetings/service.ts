@@ -21,6 +21,7 @@ import {
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
+import { isMeetingHost, resolveHostUserIds } from "./meeting-hosts.js";
 import { enrichMeetingView, enrichMeetingViews } from "./enrich-meeting-view.js";
 import { runPostMeetingJobs, resolveMeetingCaptureToggles } from "./post-meeting-jobs.js";
 import {
@@ -31,10 +32,6 @@ import {
   emitMeetingAttendeeUpdated,
   emitMeetingUpdated,
 } from "../../realtime/emit.js";
-
-function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
-  return roomHostIds.includes(userId);
-}
 
 async function resolveAttendeeName(userId: UserId): Promise<string | null> {
   const [row] = await db
@@ -81,7 +78,7 @@ export async function createMeetingRoom(userId: UserId, input: CreateMeetingRoom
     locationId: filingResult.filing.locationId,
   });
 
-  const hostUserIds = input.hostUserIds?.length ? input.hostUserIds : [userId];
+  const hostUserIds = resolveHostUserIds(input.hostUserIds, userId);
   const capture = applyCaptureToggleImplications(
     { recordSession: false, transcribe: false, generateNotes: false },
     {
@@ -121,7 +118,7 @@ export async function patchMeetingRoom(
 ) {
   const loaded = await loadRoom(userId, artifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId) && loaded.artifactRow.createdBy !== userId) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -159,7 +156,9 @@ export async function patchMeetingRoom(
   const room =
     (await meetingRepository.updateMeetingRoomRow(artifactId, {
       ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
-      ...(input.hostUserIds !== undefined ? { hostUserIds: input.hostUserIds } : {}),
+      ...(input.hostUserIds !== undefined
+        ? { hostUserIds: resolveHostUserIds(input.hostUserIds, loaded.artifactRow.createdBy) }
+        : {}),
       ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
       ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
       ...(capturePatch ?? {}),
@@ -193,7 +192,7 @@ export async function startMeeting(
 ) {
   const loaded = await loadRoom(userId, meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -287,7 +286,7 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   }
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -341,7 +340,7 @@ export async function getMeetingJoinCredentials(userId: UserId, meetingId: Meeti
 
   const attendee = await meetingRepository.findAttendee(meetingId, userId);
   const allowed =
-    isHost(loaded.room.hostUserIds, userId) ||
+    isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId) ||
     (attendee != null &&
       attendee.leftAt == null &&
       (attendee.admitState === "joined" || attendee.admitState === "admitted"));
@@ -379,7 +378,8 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
 
   const admitState =
-    loaded.room.joinPolicy === "knock" && !isHost(loaded.room.hostUserIds, userId)
+    loaded.room.joinPolicy === "knock" &&
+      !isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)
       ? ("waiting" as const)
       : ("joined" as const);
 
@@ -465,7 +465,7 @@ async function setAdmit(
   }
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -523,3 +523,4 @@ export async function listMeetingAttendees(userId: UserId, meetingId: MeetingId)
     ),
   };
 }
+
