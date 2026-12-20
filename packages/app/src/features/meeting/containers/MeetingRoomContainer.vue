@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ArtifactId, MeetingId, UserId } from "@denser/contracts";
+import type { ArtifactId, MeetingAttendeeId, MeetingId, UserId } from "@denser/contracts";
 import { ScrollArea, Skeleton, toast } from "@denser/design-system";
-import { computed, ref } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { apiClient } from "@/lib/api";
@@ -13,6 +13,7 @@ import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
 import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
 import type { MeetingLobbyPanelView } from "../types";
+import { mapLobbyAttendees, resolveLobbyPhase } from "../lib/lobby-view.js";
 
 const props = defineProps<{
   meetingRoomId: ArtifactId;
@@ -27,6 +28,10 @@ const micOn = ref(true);
 const acting = ref(false);
 const captureSaving = ref(false);
 const inCallMeetingId = ref<MeetingId | null>(null);
+/** Live meeting the current guest knocked on and is waiting to be admitted to. */
+const waitingMeetingId = ref<MeetingId | null>(null);
+/** Attendee currently being admitted by the host, if any. */
+const actingAttendeeId = ref<MeetingAttendeeId | null>(null);
 
 const roomQuery = useQuery({
   queryKey: computed(() => queryKeys.meetingRoom(props.meetingRoomId)),
@@ -57,6 +62,64 @@ const liveMeeting = computed(
   () => meetingsQuery.data.value?.find((meeting) => meeting.status === "live") ?? null,
 );
 
+const attendeesQuery = useQuery({
+  queryKey: computed(() =>
+    queryKeys.meetingAttendees(liveMeeting.value?.id ?? "none"),
+  ),
+  queryFn: async () => {
+    const live = liveMeeting.value;
+    if (!live) return [];
+    const { attendees } = await apiClient.listMeetingAttendees(live.id);
+    return attendees;
+  },
+  enabled: computed(() => liveMeeting.value !== null),
+  refetchInterval: (query) => {
+    if (!liveMeeting.value) return false;
+    // Poll while the guest is waiting to be admitted, or while the host
+    // has waiting attendees to review.
+    if (waitingMeetingId.value) return 2_000;
+    const attendees = query.state.data;
+    if (
+      isHost.value &&
+      attendees?.some(
+        (attendee) => !attendee.admitted && attendee.admitState === "waiting",
+      )
+    ) {
+      return 2_000;
+    }
+    return false;
+  },
+});
+
+/** The current user’s own attendee row for the live meeting, if any. */
+const myAttendee = computed(() => {
+  const userId = user.value?.id;
+  if (!userId) return null;
+  return (
+    attendeesQuery.data.value?.find(
+      (attendee) => attendee.userId === userId && attendee.leftAt == null,
+    ) ?? null
+  );
+});
+
+// When the host admits (or rejects) a waiting guest, move them out of the
+// waiting state: admitted guests enter the call, rejected guests go back
+// to knocking with a toast.
+watch(myAttendee, (mine) => {
+  if (!waitingMeetingId.value || !mine) return;
+  if (mine.admitted) {
+    waitingMeetingId.value = null;
+    inCallMeetingId.value = mine.meetingId;
+  } else if (mine.admitState === "rejected") {
+    waitingMeetingId.value = null;
+    toast("Your request to join was declined");
+  }
+});
+
+watch(liveMeeting, (live) => {
+  if (!live) waitingMeetingId.value = null;
+});
+
 const roomTitle = computed(
   () => roomQuery.data.value?.title?.trim() || "Meeting room",
 );
@@ -79,6 +142,7 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
       micOn: micOn.value,
       attendees: [],
       acting: acting.value,
+      canManageAttendees: false,
     };
   }
   if (roomQuery.isError.value || !room) {
@@ -90,15 +154,19 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
       micOn: micOn.value,
       attendees: [],
       acting: false,
+      canManageAttendees: false,
       errorMessage: "Couldn’t load this meeting room.",
     };
   }
 
   const live = liveMeeting.value;
-  let phase: MeetingLobbyPanelView["phase"] = isHost.value ? "idle_host" : "idle_guest";
-  if (live) {
-    phase = room.joinPolicy === "knock" ? "live_knock" : "live_open";
-  }
+  const phase = resolveLobbyPhase({
+    isHost: isHost.value,
+    live: live !== null,
+    joinPolicy: room.joinPolicy,
+    waitingToJoin: waitingMeetingId.value === live?.id,
+    myAttendee: myAttendee.value,
+  });
 
   return {
     phase,
@@ -106,8 +174,10 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
     joinPolicy: room.joinPolicy,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
-    attendees: [],
+    attendees: mapLobbyAttendees(attendeesQuery.data.value ?? []),
     acting: acting.value,
+    canManageAttendees: isHost.value,
+    actingAttendeeId: actingAttendeeId.value,
   };
 });
 
@@ -166,7 +236,7 @@ const captureView = computed(() => {
     recordSession: room?.recordSession ?? false,
     transcribe: room?.transcribe ?? false,
     generateNotes: room?.generateNotes ?? false,
-    // Don't tie to `acting` — that disabled the switches during Start/Join and
+    // Don’t tie to `acting` — that disabled the switches during Start/Join and
     // made controlled Switches snap back before the PATCH landed.
     disabled: !isHost.value || captureSaving.value,
   };
@@ -200,11 +270,19 @@ async function onJoin() {
   if (!live || acting.value) return;
   acting.value = true;
   try {
-    await apiClient.joinMeeting(live.id);
-    inCallMeetingId.value = live.id;
-    await reloadMeetings();
+    const { attendee } = await apiClient.joinMeeting(live.id);
+    if (attendee.admitted) {
+      inCallMeetingId.value = live.id;
+      await reloadMeetings();
+    } else {
+      // Knock room: POST /join returns 200 with a waiting attendee row
+      // (admitted: false) — the 403 gate is on join-credentials, not join.
+      // Stay in the lobby in the waiting state until the host admits.
+      waitingMeetingId.value = live.id;
+      await attendeesQuery.refetch();
+    }
   } catch {
-    // knock path may 403 until admit — keep lobby
+    toast("Couldn’t join this meeting");
   } finally {
     acting.value = false;
   }
@@ -212,6 +290,20 @@ async function onJoin() {
 
 async function onAskToJoin() {
   await onJoin();
+}
+
+async function onAdmit(attendeeId: MeetingAttendeeId) {
+  const live = liveMeeting.value;
+  if (!live || actingAttendeeId.value) return;
+  actingAttendeeId.value = attendeeId;
+  try {
+    await apiClient.admitMeetingAttendee(live.id, attendeeId);
+    await attendeesQuery.refetch();
+  } catch {
+    toast("Couldn’t admit this person");
+  } finally {
+    actingAttendeeId.value = null;
+  }
 }
 
 async function onCaptureUpdate(
@@ -253,6 +345,13 @@ function onLeftCall() {
   inCallMeetingId.value = null;
   reloadMeetings().catch(() => undefined);
 }
+
+onUnmounted(() => {
+  if (waitingMeetingId.value) {
+    // Withdraw the knock so the host does not keep seeing a stale request.
+    apiClient.leaveMeeting(waitingMeetingId.value).catch(() => undefined);
+  }
+});
 </script>
 
 <template>
@@ -284,6 +383,7 @@ function onLeftCall() {
             @start="onStart()"
             @join="onJoin()"
             @ask-to-join="onAskToJoin()"
+            @admit="onAdmit"
             @toggle-camera="cameraOn = !cameraOn"
             @toggle-mic="micOn = !micOn"
             @retry="roomQuery.refetch()"
