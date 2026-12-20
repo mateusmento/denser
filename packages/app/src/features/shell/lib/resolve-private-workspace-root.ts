@@ -17,5 +17,5 @@ export function resolvePrivateWorkspaceRootId(
   if (preferredRootSpaceId && roots.includes(preferredRootSpaceId)) {
     return preferredRootSpaceId;
   }
-  return roots.length === 1 ? roots[0] : null;
+  return roots.length === 1 ? (roots[0] ?? null) : null;
 }

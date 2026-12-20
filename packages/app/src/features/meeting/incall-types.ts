@@ -49,3 +49,13 @@ export type MeetingInCallPanelView = {
   liveCaptionText?: string | null;
   errorMessage?: string;
 };
+
+/**
+ * LiveKit session view: the part of the panel view the media session owns.
+ * Attendees, admit control and recording state are composed in by the
+ * in-call container, which owns them.
+ */
+export type MeetingInCallSessionView = Omit<
+  MeetingInCallPanelView,
+  "attendees" | "canManageAttendees" | "actingAttendeeId" | "recordingActive"
+>;

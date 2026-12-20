@@ -10,7 +10,11 @@ export function joinMeetingRoom(socket: DenserSocket, meetingRoomId: ArtifactId)
   subscribers.set(meetingRoomId, count + 1);
   if (count === 0) {
     socket.emit(MEETING_ROOM_SUBSCRIBE_EVENT, { meetingRoomId });
-    subscribedSocketIds.set(meetingRoomId, socket.id);
+    // `socket.id` is undefined until the socket connects; the emit above is
+    // buffered, and the reconnect path records the id once it exists.
+    if (socket.id !== undefined) {
+      subscribedSocketIds.set(meetingRoomId, socket.id);
+    }
   }
 }
 
@@ -32,11 +36,13 @@ export function leaveMeetingRoom(socket: DenserSocket, meetingRoomId: ArtifactId
  * Returns true when anything was re-subscribed.
  */
 export function resubscribeMeetingRooms(socket: DenserSocket): boolean {
+  const socketId = socket.id;
+  if (socketId === undefined) return false;
   let resubscribed = false;
   for (const meetingRoomId of subscribers.keys()) {
-    if (subscribedSocketIds.get(meetingRoomId) === socket.id) continue;
+    if (subscribedSocketIds.get(meetingRoomId) === socketId) continue;
     socket.emit(MEETING_ROOM_SUBSCRIBE_EVENT, { meetingRoomId });
-    subscribedSocketIds.set(meetingRoomId, socket.id);
+    subscribedSocketIds.set(meetingRoomId, socketId);
     resubscribed = true;
   }
   return resubscribed;

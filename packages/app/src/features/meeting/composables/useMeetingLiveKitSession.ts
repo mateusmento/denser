@@ -8,7 +8,11 @@ import {
   type RemoteParticipant,
 } from "livekit-client";
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
-import type { MeetingInCallPanelView, MeetingInCallTileView } from "../incall-types";
+import type {
+  MeetingInCallPanelView,
+  MeetingInCallSessionView,
+  MeetingInCallTileView,
+} from "../incall-types";
 import { useLiveCaptions } from "./useLiveCaptions";
 
 export type UseMeetingLiveKitOptions = {
@@ -195,7 +199,7 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
     }
   }
 
-  const view = computed((): MeetingInCallPanelView => {
+  const view = computed((): MeetingInCallSessionView => {
     revision.value;
     const current = room.value;
     const local = current?.localParticipant;

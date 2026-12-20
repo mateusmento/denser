@@ -57,7 +57,7 @@ const panelView = computed(() => {
     attendees: props.attendees ?? [],
     canManageAttendees: props.canManageAttendees ?? false,
     actingAttendeeId: props.actingAttendeeId ?? null,
-    recordingActive: props.recordingActive ?? base.recordingActive ?? false,
+    recordingActive: props.recordingActive ?? false,
   };
 });
 

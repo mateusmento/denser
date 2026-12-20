@@ -49,7 +49,19 @@ export type ArtifactLocationShell = z.infer<typeof ArtifactLocationShell>;
 /**
  * L6: map legacy artifact `spaceId` → location columns.
  * `spaceId` null → personal-home root (both location null).
+ * Overloads: a set `spaceId` always maps to a set location, so callers that
+ * already narrowed the id get a non-null result; anything else still gets
+ * the general `ArtifactLocation`.
  */
+export function locationFromLegacySpaceId(spaceId: SpaceId): {
+  locationKind: "space";
+  locationId: SpaceId;
+};
+export function locationFromLegacySpaceId(spaceId: null): {
+  locationKind: null;
+  locationId: null;
+};
+export function locationFromLegacySpaceId(spaceId: SpaceId | null): ArtifactLocation;
 export function locationFromLegacySpaceId(spaceId: SpaceId | null): ArtifactLocation {
   if (spaceId === null) {
     return { locationKind: null, locationId: null };
