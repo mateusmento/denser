@@ -23,7 +23,7 @@ import MeetingJoinPolicyControl, {
 } from "../presentationals/MeetingJoinPolicyControl.vue";
 import MeetingHistoryPanel from "../presentationals/MeetingHistoryPanel.vue";
 import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
-import MeetingRoomScreen from "../presentationals/MeetingRoomScreen.vue";
+import MeetingRoomShell from "../presentationals/MeetingRoomShell.vue";
 import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
 import type { MeetingLobbyPanelView } from "../types";
@@ -142,7 +142,7 @@ useMeetingRoom(computed(() => props.meetingRoomId), {
     );
     if (live && live.id === meeting.id && didMeetingEnd(meeting)) {
       // The meeting is over for everyone, not just the local user: leave the
-      // call view and drop the previous call's attendees.
+      // call view and drop the previous call’s attendees.
       if (inCallMeetingId.value === meeting.id) inCallMeetingId.value = null;
       waitingMeetingId.value = null;
       queryClient.setQueryData<MeetingAttendeeView[]>(
@@ -480,7 +480,7 @@ onUnmounted(() => {
       @admit="onAdmit"
     />
 
-    <MeetingRoomScreen v-else :room-title="roomTitle">
+    <MeetingRoomShell v-else :room-title="roomTitle">
       <template #room>
         <MeetingLobbyPanel
           :view="lobbyView"
@@ -516,7 +516,6 @@ onUnmounted(() => {
           @open-notes="onOpenNotes"
         />
       </template>
-    </MeetingRoomScreen>
+    </MeetingRoomShell>
   </div>
 </template>
-
