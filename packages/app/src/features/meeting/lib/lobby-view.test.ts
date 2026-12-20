@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MeetingAttendeeView } from "@denser/contracts";
-import { mapLobbyAttendees, resolveLobbyPhase } from "./lobby-view.js";
+import type { MeetingAttendeeView, MeetingRoomView } from "@denser/contracts";
+import {
+  applyJoinPolicy,
+  buildJoinPolicyPatchInput,
+  joinPolicyLabel,
+  mapLobbyAttendees,
+  resolveLobbyPhase,
+  toggleJoinPolicy,
+} from "./lobby-view.js";
 
 const attendee = (
   partial: Partial<MeetingAttendeeView> & Pick<MeetingAttendeeView, "id" | "userId">,
@@ -124,4 +131,62 @@ test("attendees who left are dropped and a missing name falls back", () => {
   ]);
   assert.equal(mapped.length, 1);
   assert.equal(mapped[0]?.name, "Participant");
+});
+
+test("join-policy toggle flips open to knock and back", () => {
+  assert.equal(toggleJoinPolicy("open"), "knock");
+  assert.equal(toggleJoinPolicy("knock"), "open");
+});
+
+test("join-policy label matches the lobby panel copy", () => {
+  assert.equal(joinPolicyLabel("knock"), "Private meeting · knock to enter");
+  assert.equal(joinPolicyLabel("open"), "Open meeting");
+});
+
+test("guest phase flips with the join policy while live", () => {
+  const base = {
+    isHost: false,
+    live: true,
+    waitingToJoin: false,
+    myAttendee: null,
+  };
+  assert.equal(resolveLobbyPhase({ ...base, joinPolicy: "open" }), "live_open");
+  assert.equal(resolveLobbyPhase({ ...base, joinPolicy: "knock" }), "live_knock");
+});
+
+test("host phase stays live_open under both join policies", () => {
+  const base = {
+    isHost: true,
+    live: true,
+    waitingToJoin: false,
+    myAttendee: null,
+  };
+  assert.equal(resolveLobbyPhase({ ...base, joinPolicy: "open" }), "live_open");
+  assert.equal(resolveLobbyPhase({ ...base, joinPolicy: "knock" }), "live_open");
+});
+
+test("waiting guest still waits when the policy flips to open", () => {
+  // A waiting row is only cleared by admit/reject: flipping the policy to
+  // open does not admit anyone already waiting, so they stay waiting_admit.
+  const phase = resolveLobbyPhase({
+    isHost: false,
+    live: true,
+    joinPolicy: "open",
+    waitingToJoin: true,
+    myAttendee: attendee({ id: "att-1" as MeetingAttendeeView["id"], userId: "user-1" as MeetingAttendeeView["userId"] }),
+  });
+  assert.equal(phase, "waiting_admit");
+});
+
+test("join-policy patch carries the policy and the room version", () => {
+  assert.deepEqual(buildJoinPolicyPatchInput(3, "knock"), { joinPolicy: "knock", version: 3 });
+  assert.deepEqual(buildJoinPolicyPatchInput(7, "open"), { joinPolicy: "open", version: 7 });
+});
+
+test("optimistic join-policy update only changes the policy", () => {
+  const room = { joinPolicy: "open", version: 3 } as MeetingRoomView;
+  const updated = applyJoinPolicy(room, "knock");
+  assert.equal(updated.joinPolicy, "knock");
+  assert.equal(updated.version, 3);
+  assert.equal(room.joinPolicy, "open");
 });
