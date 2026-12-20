@@ -1,25 +1,28 @@
 <script setup lang="ts">
 import type { ArtifactId, MeetingAttendeeId, MeetingId, MeetingJoinPolicy, UserId } from "@denser/contracts";
-import { ScrollArea, Skeleton, toast } from "@denser/design-system";
+import { toast } from "@denser/design-system";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { apiClient } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
+import { useCameraPreview } from "../composables/useCameraPreview";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
 import MeetingJoinPolicyControl, {
   type MeetingJoinPolicyControlView,
 } from "../presentationals/MeetingJoinPolicyControl.vue";
 import MeetingHistoryPanel from "../presentationals/MeetingHistoryPanel.vue";
 import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
+import MeetingRoomScreen from "../presentationals/MeetingRoomScreen.vue";
 import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
 import type { MeetingLobbyPanelView } from "../types";
 import {
   applyJoinPolicy,
   buildJoinPolicyPatchInput,
-  mapLobbyAttendees,
+  mapInCallAttendees,
+  mapPresentAttendees,
   resolveLobbyPhase,
 } from "../lib/lobby-view.js";
 
@@ -135,6 +138,11 @@ const isHost = computed(() => {
   return room.hostUserIds.includes(userId) || room.createdBy === userId;
 });
 
+/** Local camera preview, only while the lobby is shown. */
+const { stream: previewStream } = useCameraPreview(
+  computed(() => cameraOn.value && inCallMeetingId.value === null),
+);
+
 const lobbyView = computed((): MeetingLobbyPanelView => {
   const room = roomQuery.data.value;
   if (roomQuery.isPending.value) {
@@ -178,11 +186,25 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
     joinPolicy: room.joinPolicy,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
-    attendees: mapLobbyAttendees(attendeesQuery.data.value ?? []),
+    attendees: mapPresentAttendees(attendeesQuery.data.value ?? []),
+    previewStream: previewStream.value,
     acting: acting.value,
     canManageAttendees: isHost.value,
     actingAttendeeId: actingAttendeeId.value,
   };
+});
+
+const inCallAttendees = computed(() =>
+  mapInCallAttendees(attendeesQuery.data.value ?? []),
+);
+
+/** Capture is running when the live meeting (or the room, before it starts) asks for recording or transcription. */
+const recordingActive = computed(() => {
+  const live = liveMeeting.value;
+  const room = roomQuery.data.value;
+  const record = live?.recordSession ?? room?.recordSession ?? false;
+  const transcribe = live?.transcribe ?? room?.transcribe ?? false;
+  return record || transcribe;
 });
 
 function formatMeetingTime(value: string | null | undefined): string | null {
@@ -388,52 +410,52 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ScrollArea class="h-full min-h-0 flex-1" data-slot="meeting-room-surface">
-    <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
-      <header class="space-y-1">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Meeting room
-        </p>
-        <h1 class="text-2xl font-semibold tracking-tight">
-          <Skeleton v-if="roomQuery.isPending.value" class="h-8 w-64" />
-          <template v-else>{{ roomTitle }}</template>
-        </h1>
-      </header>
+  <div class="flex h-full min-h-0 flex-1 flex-col" data-slot="meeting-room-surface">
+    <MeetingInCallContainer
+      v-if="inCallMeetingId"
+      :meeting-id="inCallMeetingId"
+      :room-title="roomTitle"
+      :can-end="isHost"
+      :camera-on="cameraOn"
+      :mic-on="micOn"
+      :attendees="inCallAttendees"
+      :can-manage-attendees="isHost"
+      :acting-attendee-id="actingAttendeeId"
+      :recording-active="recordingActive"
+      class="min-h-0 flex-1"
+      @left="onLeftCall"
+      @ended="onLeftCall"
+      @admit="onAdmit"
+    />
 
-      <MeetingInCallContainer
-        v-if="inCallMeetingId"
-        :meeting-id="inCallMeetingId"
-        :room-title="roomTitle"
-        :can-end="isHost"
-        :camera-on="cameraOn"
-        :mic-on="micOn"
-        @left="onLeftCall"
-        @ended="onLeftCall"
-      />
-
-      <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <div class="space-y-4">
-          <MeetingLobbyPanel
-            :view="lobbyView"
-            @start="onStart()"
-            @join="onJoin()"
-            @ask-to-join="onAskToJoin()"
-            @admit="onAdmit"
-            @toggle-camera="cameraOn = !cameraOn"
-            @toggle-mic="micOn = !micOn"
-            @retry="roomQuery.refetch()"
-          />
-          <MeetingCaptureToggles
-            v-if="isHost"
-            :view="captureView"
-            @update="onCaptureUpdate"
-          />
-          <MeetingJoinPolicyControl
-            v-if="isHost"
-            :view="joinPolicyView"
-            @update="onJoinPolicyUpdate"
-          />
-        </div>
+    <MeetingRoomScreen v-else :room-title="roomTitle">
+      <template #room>
+        <MeetingLobbyPanel
+          :view="lobbyView"
+          @start="onStart()"
+          @join="onJoin()"
+          @ask-to-join="onAskToJoin()"
+          @toggle-camera="cameraOn = !cameraOn"
+          @toggle-mic="micOn = !micOn"
+          @retry="roomQuery.refetch()"
+        >
+          <template #options>
+            <div class="space-y-5">
+              <MeetingCaptureToggles
+                v-if="isHost"
+                :view="captureView"
+                @update="onCaptureUpdate"
+              />
+              <MeetingJoinPolicyControl
+                v-if="isHost"
+                :view="joinPolicyView"
+                @update="onJoinPolicyUpdate"
+              />
+            </div>
+          </template>
+        </MeetingLobbyPanel>
+      </template>
+      <template #history>
         <MeetingHistoryPanel
           :view="historyView"
           @retry="reloadMeetings()"
@@ -441,7 +463,7 @@ onUnmounted(() => {
           @open-recording="onOpenRecording"
           @open-notes="onOpenNotes"
         />
-      </div>
-    </div>
-  </ScrollArea>
+      </template>
+    </MeetingRoomScreen>
+  </div>
 </template>

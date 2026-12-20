@@ -3,6 +3,7 @@ import type { MeetingId } from "@denser/contracts";
 import { apiClient } from "@/lib/api";
 import { computed, onMounted, ref, toRef, watch } from "vue";
 import { useMeetingLiveKitSession } from "../composables/useMeetingLiveKitSession";
+import type { MeetingInCallAttendeeView } from "../incall-types";
 import MeetingInCallPanel from "../presentationals/MeetingInCallPanel.vue";
 
 const props = defineProps<{
@@ -12,11 +13,16 @@ const props = defineProps<{
   displayName?: string;
   cameraOn?: boolean;
   micOn?: boolean;
+  attendees?: readonly MeetingInCallAttendeeView[];
+  canManageAttendees?: boolean;
+  actingAttendeeId?: string | null;
+  recordingActive?: boolean;
 }>();
 
 const emit = defineEmits<{
   left: [];
   ended: [];
+  admit: [attendeeId: string];
 }>();
 
 const roomTitle = toRef(props, "roomTitle");
@@ -41,6 +47,19 @@ const {
 });
 
 const bootError = ref<string | null>(null);
+
+const panelView = computed(() => {
+  const base = bootError.value
+    ? { ...view.value, phase: "error" as const, errorMessage: bootError.value }
+    : view.value;
+  return {
+    ...base,
+    attendees: props.attendees ?? [],
+    canManageAttendees: props.canManageAttendees ?? false,
+    actingAttendeeId: props.actingAttendeeId ?? null,
+    recordingActive: props.recordingActive ?? base.recordingActive ?? false,
+  };
+});
 
 async function join() {
   bootError.value = null;
@@ -86,15 +105,7 @@ watch(
 
 <template>
   <MeetingInCallPanel
-    :view="
-      bootError
-        ? {
-            ...view,
-            phase: 'error',
-            errorMessage: bootError,
-          }
-        : view
-    "
+    :view="panelView"
     @toggle-camera="toggleCamera()"
     @toggle-mic="toggleMic()"
     @toggle-screen-share="toggleScreenShare()"
@@ -103,5 +114,6 @@ watch(
     @leave="onLeave()"
     @end="onEnd()"
     @retry="join()"
+    @admit="emit('admit', $event)"
   />
 </template>
