@@ -47,6 +47,16 @@ export function toggleJoinPolicy(joinPolicy: MeetingJoinPolicy): MeetingJoinPoli
   return joinPolicy === "knock" ? "open" : "knock";
 }
 
+/**
+ * Whether the "Knock to join" switch renders checked for a join policy.
+ * The control binds `:checked` to this — it must compare against the
+ * string "knock", not a bare identifier (which is always undefined and
+ * leaves the switch looking off even when knock is on).
+ */
+export function isJoinPolicyKnock(joinPolicy: MeetingJoinPolicy): boolean {
+  return joinPolicy === "knock";
+}
+
 /** Lobby copy for a join policy — matches MeetingLobbyPanel’s subtitle. */
 export function joinPolicyLabel(joinPolicy: MeetingJoinPolicy): string {
   return joinPolicy === "knock" ? "Private meeting · knock to enter" : "Open meeting";

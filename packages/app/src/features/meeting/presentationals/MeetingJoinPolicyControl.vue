@@ -2,6 +2,7 @@
 import type { MeetingJoinPolicy } from "@denser/contracts";
 import { Switch } from "@denser/design-system";
 import { reactive, watch } from "vue";
+import { isJoinPolicyKnock } from "../lib/lobby-view.js";
 
 export type MeetingJoinPolicyControlView = {
   joinPolicy: MeetingJoinPolicy;
@@ -47,7 +48,7 @@ function onToggle(value: boolean) {
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Knock to join</span>
       <Switch
-        :checked="local.joinPolicy === knock"
+        :checked="isJoinPolicyKnock(local.joinPolicy)"
         aria-label="Require guests to knock to join"
         @update:checked="onToggle($event)"
       />
