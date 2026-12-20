@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import type { ArtifactId, MeetingAttendeeId, MeetingId, MeetingJoinPolicy, UserId } from "@denser/contracts";
+import type {
+  ArtifactId,
+  MeetingAttendeeId,
+  MeetingAttendeeView,
+  MeetingId,
+  MeetingJoinPolicy,
+  MeetingView,
+  UserId,
+} from "@denser/contracts";
 import { toast } from "@denser/design-system";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { apiClient } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { useMeetingRoom } from "@/lib/realtime/useMeetingRoom";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
 import { useCameraPreview } from "../composables/useCameraPreview";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
@@ -20,6 +29,8 @@ import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-
 import type { MeetingLobbyPanelView } from "../types";
 import {
   applyJoinPolicy,
+  applyMeetingAttendeeUpdated,
+  applyMeetingUpdated,
   buildJoinPolicyPatchInput,
   mapInCallAttendees,
   mapPresentAttendees,
@@ -85,20 +96,6 @@ const attendeesQuery = useQuery({
     return attendees;
   },
   enabled: computed(() => liveMeeting.value !== null),
-  refetchInterval: (query) => {
-    if (!liveMeeting.value) return false;
-    if (waitingMeetingId.value) return 2_000;
-    const attendees = query.state.data;
-    if (
-      isHost.value &&
-      attendees?.some(
-        (attendee) => !attendee.admitted && attendee.admitState === "waiting",
-      )
-    ) {
-      return 2_000;
-    }
-    return false;
-  },
 });
 
 /** The current user’s own attendee row for the live meeting, if any. */
@@ -125,6 +122,36 @@ watch(myAttendee, (mine) => {
 
 watch(liveMeeting, (live) => {
   if (!live) waitingMeetingId.value = null;
+});
+
+/**
+ * Live room state: the lobby and the in-call People panel update from socket
+ * events instead of polling. A meeting start flips the lobby to Join / Ask to
+ * join, a knock appears in the People panel, an admit enters the guest — all
+ * with no refetch on the hot path. The meetings poll stays only for the
+ * history pipeline (transcription/notes jobs complete outside this feature).
+ */
+useMeetingRoom(computed(() => props.meetingRoomId), {
+  onMeetingUpdated: (meeting) => {
+    if (meeting.meetingRoomArtifactId !== props.meetingRoomId) return;
+    queryClient.setQueryData<MeetingView[]>(
+      queryKeys.meetingRoomMeetings(props.meetingRoomId),
+      (old) => applyMeetingUpdated(old, meeting),
+    );
+  },
+  onAttendeeUpdated: (attendee) => {
+    const live = liveMeeting.value;
+    if (!live || attendee.meetingId !== live.id) return;
+    queryClient.setQueryData<MeetingAttendeeView[]>(
+      queryKeys.meetingAttendees(live.id),
+      (old) => applyMeetingAttendeeUpdated(old, attendee),
+    );
+  },
+  onReconnect: () => {
+    // Events missed while disconnected are recovered by one refetch.
+    void meetingsQuery.refetch();
+    if (liveMeeting.value) void attendeesQuery.refetch();
+  },
 });
 
 const roomTitle = computed(

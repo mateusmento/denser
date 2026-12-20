@@ -1,6 +1,38 @@
-import type { MeetingAttendeeView, MeetingJoinPolicy, MeetingRoomView } from "@denser/contracts";
+import type {
+  MeetingAttendeeView,
+  MeetingJoinPolicy,
+  MeetingRoomView,
+  MeetingView,
+} from "@denser/contracts";
 import type { MeetingInCallAttendeeView } from "../incall-types.js";
 import type { MeetingLobbyAttendeeView, MeetingLobbyPhase } from "../types.js";
+
+/** Upsert a meeting event into the cached meeting list, newest first as listed. */
+export function applyMeetingUpdated(
+  meetings: readonly MeetingView[] | undefined,
+  updated: MeetingView,
+): MeetingView[] {
+  const current = meetings ?? [];
+  const index = current.findIndex((meeting) => meeting.id === updated.id);
+  if (index === -1) return [updated, ...current];
+  return current.map((meeting, i) => (i === index ? updated : meeting));
+}
+
+/**
+ * Upsert an attendee event into the cached attendee list. A display name the
+ * client already knows is kept when the event carries none.
+ */
+export function applyMeetingAttendeeUpdated(
+  attendees: readonly MeetingAttendeeView[] | undefined,
+  updated: MeetingAttendeeView,
+): MeetingAttendeeView[] {
+  const current = attendees ?? [];
+  const index = current.findIndex((attendee) => attendee.id === updated.id);
+  if (index === -1) return [...current, updated];
+  return current.map((attendee, i) =>
+    i === index ? { ...updated, name: updated.name ?? attendee.name } : attendee,
+  );
+}
 
 export function mapLobbyAttendees(
   attendees: readonly MeetingAttendeeView[],
