@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MeetingJoinPolicy } from "@denser/contracts";
 import { Switch } from "@denser/design-system";
-import { reactive, watch } from "vue";
+import { computed } from "vue";
 import { isJoinPolicyKnock } from "../lib/lobby-view.js";
 
 export type MeetingJoinPolicyControlView = {
@@ -17,24 +17,18 @@ const emit = defineEmits<{
   update: [patch: { joinPolicy: MeetingJoinPolicy }];
 }>();
 
-/** Local mirror so the controlled switch doesn’t snap back before the parent PATCH settles. */
-const local = reactive({
-  joinPolicy: "open" as MeetingJoinPolicy,
-});
-
-watch(
-  () => props.view,
-  (view) => {
-    local.joinPolicy = view.joinPolicy;
-  },
-  { immediate: true, deep: true },
-);
+/**
+ * Derived from props only — no local mirror. The parent owns the policy:
+ * on update it PATCHes it optimistically and the new value flows back
+ * down as props, so the switch follows the server state instead of a
+ * second copy of it. The checked state compares against the string
+ * "knock" via isJoinPolicyKnock (a bare `knock` identifier is undefined).
+ */
+const isKnock = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
 
 function onToggle(value: boolean) {
   if (props.view.disabled) return;
-  const joinPolicy: MeetingJoinPolicy = value ? "knock" : "open";
-  local.joinPolicy = joinPolicy;
-  emit("update", { joinPolicy });
+  emit("update", { joinPolicy: value ? "knock" : "open" });
 }
 </script>
 
@@ -48,13 +42,13 @@ function onToggle(value: boolean) {
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Knock to join</span>
       <Switch
-        :checked="isJoinPolicyKnock(local.joinPolicy)"
+        :checked="isKnock"
         aria-label="Require guests to knock to join"
         @update:checked="onToggle($event)"
       />
     </label>
     <p class="text-xs text-muted-foreground">
-      {{ local.joinPolicy === "knock" ? "Guests wait for the host to admit them." : "Anyone can join directly." }}
+      {{ isKnock ? "Guests wait for the host to admit them." : "Anyone can join directly." }}
     </p>
   </fieldset>
 </template>
