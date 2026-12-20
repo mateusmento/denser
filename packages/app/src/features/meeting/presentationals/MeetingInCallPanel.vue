@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Button, Skeleton } from "@denser/design-system";
-import { computed } from "vue";
+import { Badge, Button, Skeleton } from "@denser/design-system";
+import { UsersIcon } from "@lucide/vue";
+import { computed, ref, watch } from "vue";
 import type { MeetingInCallLayoutMode, MeetingInCallPanelView } from "../incall-types";
 import { projectInCallLayout } from "../lib/incall-layout";
 import MeetingInCallControls from "./MeetingInCallControls.vue";
+import MeetingPeoplePanel from "./MeetingPeoplePanel.vue";
 import MeetingTile from "./MeetingTile.vue";
 
 const props = defineProps<{
@@ -19,6 +21,7 @@ const emit = defineEmits<{
   leave: [];
   end: [];
   retry: [];
+  admit: [attendeeId: string];
 }>();
 
 const layout = computed(() => projectInCallLayout(props.view.tiles, props.view.layoutMode));
@@ -31,93 +34,159 @@ const controlsView = computed(() => ({
   canEnd: props.view.canEnd,
   acting: props.view.acting,
 }));
+
+const peopleView = computed(() => ({
+  attendees: props.view.attendees,
+  canManageAttendees: props.view.canManageAttendees,
+  actingAttendeeId: props.view.actingAttendeeId,
+}));
+
+const waiting = computed(() => props.view.attendees.filter((attendee) => attendee.waiting));
+const firstWaiting = computed(() => waiting.value[0] ?? null);
+
+const peopleOpen = ref(props.view.canManageAttendees && waiting.value.length > 0);
+watch(waiting, (next, prev) => {
+  if (props.view.canManageAttendees && next.length > (prev?.length ?? 0)) {
+    peopleOpen.value = true;
+  }
+});
 </script>
 
 <template>
   <section
-    class="relative flex min-h-[24rem] flex-col gap-3 rounded-xl border bg-background p-3"
+    class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-zinc-950 text-white"
     data-slot="meeting-in-call-panel"
   >
-    <header class="flex items-baseline justify-between gap-2 px-1">
-      <h2 class="text-sm font-medium">{{ view.roomTitle }}</h2>
-      <div class="flex items-center gap-2 text-xs text-muted-foreground">
-        <span
-          v-if="view.recordingActive"
-          class="inline-flex items-center gap-1 text-destructive"
-          data-slot="meeting-recording-indicator"
+    <header class="flex items-center gap-3 px-4 py-3">
+      <h2 class="min-w-0 truncate text-sm font-medium">{{ view.roomTitle }}</h2>
+      <span
+        v-if="view.recordingActive"
+        class="inline-flex shrink-0 items-center gap-1.5 text-xs text-red-400"
+        data-slot="meeting-recording-indicator"
+      >
+        <span class="size-1.5 rounded-full bg-red-500" aria-hidden="true" />
+        Recording
+      </span>
+      <p v-if="view.phase === 'connecting'" class="shrink-0 text-xs text-white/60">Connecting…</p>
+      <p v-else-if="view.phase === 'reconnecting'" class="shrink-0 text-xs text-white/60">
+        Reconnecting…
+      </p>
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <span class="text-xs text-white/60">{{ view.tiles.length }} in call</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="gap-1.5 rounded-full text-white hover:bg-white/10 hover:text-white"
+          aria-label="People"
+          @click="peopleOpen = !peopleOpen"
         >
-          <span class="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
-          Recording
-        </span>
-        <p v-if="view.phase === 'connecting'">Connecting…</p>
-        <p v-else-if="view.phase === 'reconnecting'">Reconnecting…</p>
+          <UsersIcon class="size-4" aria-hidden="true" />
+          People
+          <Badge v-if="waiting.length" variant="destructive" class="rounded-full px-1.5">
+            {{ waiting.length }}
+          </Badge>
+        </Button>
       </div>
     </header>
 
-    <div v-if="view.phase === 'connecting'" class="grid flex-1 gap-2 sm:grid-cols-2">
-      <Skeleton class="aspect-video w-full rounded-xl" />
-      <Skeleton class="aspect-video w-full rounded-xl" />
+    <div
+      v-if="firstWaiting && !peopleOpen && view.canManageAttendees"
+      class="absolute inset-x-0 top-14 z-20 flex justify-center px-4"
+      data-slot="meeting-knock-banner"
+    >
+      <div
+        class="flex items-center gap-3 rounded-full bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-xl"
+      >
+        <span>{{ firstWaiting.name }} is waiting to join</span>
+        <Button size="sm" class="rounded-full" @click="emit('admit', firstWaiting.id)">
+          Admit
+        </Button>
+        <Button variant="ghost" size="sm" class="rounded-full" @click="peopleOpen = true">
+          View
+        </Button>
+      </div>
     </div>
 
-    <div v-else-if="view.phase === 'error'" class="flex flex-1 flex-col justify-center gap-2 px-2">
-      <p class="text-sm text-muted-foreground">
+    <div v-if="view.phase === 'connecting'" class="grid flex-1 gap-3 px-4 pb-24 sm:grid-cols-2">
+      <Skeleton class="aspect-video w-full rounded-2xl" />
+      <Skeleton class="aspect-video w-full rounded-2xl" />
+    </div>
+
+    <div
+      v-else-if="view.phase === 'error'"
+      class="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center"
+    >
+      <p class="text-sm text-white/70">
         {{ view.errorMessage ?? "Couldn’t join the meeting media room." }}
       </p>
-      <Button variant="outline" size="sm" class="w-fit" @click="emit('retry')">Retry</Button>
+      <Button variant="secondary" size="sm" @click="emit('retry')">Retry</Button>
     </div>
 
-    <div v-else class="flex min-h-0 flex-1 flex-col gap-3">
-      <div
-        v-if="layout.mode === 'speaker' && layout.featured"
-        class="flex min-h-0 flex-1 flex-col gap-2"
-        data-slot="meeting-in-call-speaker"
-      >
-        <MeetingTile
-          :tile="layout.featured"
-          variant="featured"
-          @select="emit('togglePin', $event)"
-        />
-        <div v-if="layout.dock.length" class="flex gap-2 overflow-x-auto pb-1">
+    <div v-else class="flex min-h-0 flex-1 gap-3 px-4">
+      <div class="flex min-w-0 flex-1 flex-col pb-24">
+        <div
+          v-if="layout.mode === 'speaker' && layout.featured"
+          class="flex min-h-0 flex-1 flex-col gap-3"
+          data-slot="meeting-in-call-speaker"
+        >
           <MeetingTile
-            v-for="tile in layout.dock"
-            :key="tile.id"
-            :tile="tile"
-            variant="dock"
+            :tile="layout.featured"
+            variant="featured"
             @select="emit('togglePin', $event)"
           />
+          <div v-if="layout.dock.length" class="flex gap-3 overflow-x-auto pb-1">
+            <MeetingTile
+              v-for="tile in layout.dock"
+              :key="tile.id"
+              :tile="tile"
+              variant="dock"
+              @select="emit('togglePin', $event)"
+            />
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="grid min-h-0 flex-1 grid-cols-1 place-content-center gap-3 sm:grid-cols-2"
+          data-slot="meeting-in-call-grid"
+        >
+          <MeetingTile
+            v-for="tile in layout.grid"
+            :key="tile.id"
+            :tile="tile"
+            variant="grid"
+            @select="emit('togglePin', $event)"
+          />
+          <p
+            v-if="layout.grid.length === 0"
+            class="col-span-full self-center text-center text-sm text-white/60"
+          >
+            Waiting for participants…
+          </p>
         </div>
       </div>
 
-      <div
-        v-else
-        class="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2"
-        data-slot="meeting-in-call-grid"
-      >
-        <MeetingTile
-          v-for="tile in layout.grid"
-          :key="tile.id"
-          :tile="tile"
-          variant="grid"
-          @select="emit('togglePin', $event)"
-        />
-        <p
-          v-if="layout.grid.length === 0"
-          class="col-span-full self-center text-center text-sm text-muted-foreground"
-        >
-          Waiting for participants…
-        </p>
-      </div>
+      <MeetingPeoplePanel
+        v-if="peopleOpen"
+        :view="peopleView"
+        @admit="emit('admit', $event)"
+        @close="peopleOpen = false"
+      />
     </div>
 
     <div
       v-if="view.liveCaptionsEnabled && view.phase === 'connected'"
-      class="rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+      class="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center px-4"
       data-slot="meeting-live-captions"
     >
-      {{ view.liveCaptionText?.trim() || "Listening for captions…" }}
+      <p
+        class="max-w-xl rounded-full bg-black/60 px-4 py-1.5 text-center text-sm text-white/90 backdrop-blur"
+      >
+        {{ view.liveCaptionText?.trim() || "Listening for captions…" }}
+      </p>
     </div>
 
-    <div class="flex justify-center">
+    <div class="absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
       <MeetingInCallControls
         :view="controlsView"
         @toggle-camera="emit('toggleCamera')"
