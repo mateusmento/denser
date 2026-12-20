@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MeetingAttendeeView, MeetingRoomView } from "@denser/contracts";
+import type { MeetingAttendeeView, MeetingRoomView, MeetingView } from "@denser/contracts";
 import {
   applyJoinPolicy,
+  applyMeetingAttendeeUpdated,
+  applyMeetingUpdated,
   buildJoinPolicyPatchInput,
   isJoinPolicyKnock,
   joinPolicyLabel,
@@ -231,4 +233,104 @@ test("in-call mapping keeps the waiting state for the People panel", () => {
   assert.equal(mapped[0]?.admitted, false);
   assert.equal(mapped[1]?.waiting, false);
   assert.equal(mapped[1]?.admitted, true);
+});
+
+const meeting = (
+  partial: Partial<MeetingView> & Pick<MeetingView, "id">,
+): MeetingView => ({
+  meetingRoomArtifactId: "room-1" as MeetingView["meetingRoomArtifactId"],
+  status: "live",
+  startedBy: null,
+  startedAt: "2026-12-20T19:00:00.000Z",
+  endedAt: null,
+  recordingArtifactId: null,
+  transcriptionId: null,
+  notesArtifactId: null,
+  transcriptionStatus: "none",
+  notesStatus: "none",
+  livekitRoomName: null,
+  recordSession: null,
+  transcribe: null,
+  generateNotes: null,
+  ...partial,
+});
+
+test("meeting start event prepends the new live meeting", () => {
+  const ended = meeting({ id: "meeting-0" as MeetingView["id"], status: "ended", endedAt: "2026-12-19T18:00:00.000Z" });
+  const next = applyMeetingUpdated([ended], meeting({ id: "meeting-1" as MeetingView["id"] }));
+  assert.equal(next.length, 2);
+  assert.equal(next[0]?.id, "meeting-1");
+  assert.equal(next[0]?.status, "live");
+  assert.equal(next[1]?.id, "meeting-0");
+});
+
+test("meeting end event flips the live meeting to ended in place", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"] });
+  const ended = meeting({ id: "meeting-0" as MeetingView["id"], status: "ended", endedAt: "2026-12-19T18:00:00.000Z" });
+  const next = applyMeetingUpdated(
+    [live, ended],
+    meeting({ id: "meeting-1" as MeetingView["id"], status: "ended", endedAt: "2026-12-20T19:30:00.000Z" }),
+  );
+  assert.equal(next.length, 2);
+  assert.equal(next[0]?.status, "ended");
+  assert.equal(next[0]?.endedAt, "2026-12-20T19:30:00.000Z");
+  assert.equal(next[1]?.id, "meeting-0");
+});
+
+test("attendee knock event appends the waiting guest", () => {
+  const next = applyMeetingAttendeeUpdated(
+    [],
+    attendee({ id: "att-1" as MeetingAttendeeView["id"], userId: "user-1" as MeetingAttendeeView["userId"], name: "David" }),
+  );
+  assert.equal(next.length, 1);
+  assert.equal(next[0]?.name, "David");
+  assert.equal(next[0]?.admitState, "waiting");
+});
+
+test("admit event flips the waiting guest to admitted and keeps the known name", () => {
+  const current = [
+    attendee({ id: "att-1" as MeetingAttendeeView["id"], userId: "user-1" as MeetingAttendeeView["userId"], name: "David" }),
+  ];
+  const next = applyMeetingAttendeeUpdated(
+    current,
+    attendee({
+      id: "att-1" as MeetingAttendeeView["id"],
+      userId: "user-1" as MeetingAttendeeView["userId"],
+      name: null,
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-20T19:05:00.000Z",
+    }),
+  );
+  assert.equal(next.length, 1);
+  assert.equal(next[0]?.admitted, true);
+  assert.equal(next[0]?.admitState, "admitted");
+  assert.equal(next[0]?.name, "David");
+});
+
+test("leave event marks the attendee left", () => {
+  const current = [
+    attendee({
+      id: "att-1" as MeetingAttendeeView["id"],
+      userId: "user-1" as MeetingAttendeeView["userId"],
+      name: "David",
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-20T19:05:00.000Z",
+    }),
+  ];
+  const next = applyMeetingAttendeeUpdated(
+    current,
+    attendee({
+      id: "att-1" as MeetingAttendeeView["id"],
+      userId: "user-1" as MeetingAttendeeView["userId"],
+      name: "David",
+      admitted: true,
+      admitState: "admitted",
+      joinedAt: "2026-12-20T19:05:00.000Z",
+      leftAt: "2026-12-20T19:10:00.000Z",
+    }),
+  );
+  assert.equal(next.length, 1);
+  assert.equal(next[0]?.leftAt, "2026-12-20T19:10:00.000Z");
 });
