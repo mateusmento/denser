@@ -1,10 +1,6 @@
 import type { MeetingAttendeeView, MeetingJoinPolicy, MeetingRoomView } from "@denser/contracts";
 import type { MeetingLobbyAttendeeView, MeetingLobbyPhase } from "../types.js";
 
-/**
- * Map server attendees to the lobby chips. Left attendees are dropped;
- * a missing display name falls back to "Participant".
- */
 export function mapLobbyAttendees(
   attendees: readonly MeetingAttendeeView[],
 ): MeetingLobbyAttendeeView[] {
@@ -42,31 +38,19 @@ export function resolveLobbyPhase(input: {
   return "live_open";
 }
 
-/** Flip a room’s join policy: open <-> knock. */
 export function toggleJoinPolicy(joinPolicy: MeetingJoinPolicy): MeetingJoinPolicy {
   return joinPolicy === "knock" ? "open" : "knock";
 }
 
-/**
- * Whether the "Knock to join" switch renders checked for a join policy.
- * The control binds `:checked` to this — it must compare against the
- * string "knock", not a bare identifier (which is always undefined and
- * leaves the switch looking off even when knock is on).
- */
 export function isJoinPolicyKnock(joinPolicy: MeetingJoinPolicy): boolean {
   return joinPolicy === "knock";
 }
 
-/** Lobby copy for a join policy — matches MeetingLobbyPanel’s subtitle. */
 export function joinPolicyLabel(joinPolicy: MeetingJoinPolicy): string {
   return joinPolicy === "knock" ? "Private meeting · knock to enter" : "Open meeting";
 }
 
-/**
- * Exact payload for `patchMeetingRoom` when only the join policy changes.
- * The room version is the optimistic-concurrency guard: a stale version
- * is rejected by the server and the container rolls the room back.
- */
+/** The room version guards the patch against concurrent updates. */
 export function buildJoinPolicyPatchInput(
   version: number,
   joinPolicy: MeetingJoinPolicy,
@@ -74,7 +58,6 @@ export function buildJoinPolicyPatchInput(
   return { joinPolicy, version };
 }
 
-/** Optimistic room update for a join-policy change (replaced by the server’s room on success). */
 export function applyJoinPolicy(
   room: MeetingRoomView,
   joinPolicy: MeetingJoinPolicy,

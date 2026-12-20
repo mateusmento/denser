@@ -17,19 +17,6 @@ const emit = defineEmits<{
   update: [patch: { joinPolicy: MeetingJoinPolicy }];
 }>();
 
-/**
- * Derived from props only — no local mirror. The parent owns the policy:
- * on update it PATCHes it optimistically and the new value flows back
- * down as props, so the switch follows the server state instead of a
- * second copy of it. The checked state compares against the string
- * "knock" via isJoinPolicyKnock (a bare `knock` identifier is undefined).
- *
- * Binding: reka-ui v2 (pinned ^2.10.3) renamed SwitchRoot's controlled
- * state from `checked` / `update:checked` to `modelValue` /
- * `update:modelValue`. The design-system Switch forwards props/emits
- * to SwitchRoot, so `:checked` is ignored and the switch runs
- * uncontrolled — it animates, but the parent state never changes.
- */
 const isKnock = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
 
 function onToggle(value: boolean) {

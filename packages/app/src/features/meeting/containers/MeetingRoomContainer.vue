@@ -84,8 +84,6 @@ const attendeesQuery = useQuery({
   enabled: computed(() => liveMeeting.value !== null),
   refetchInterval: (query) => {
     if (!liveMeeting.value) return false;
-    // Poll while the guest is waiting to be admitted, or while the host
-    // has waiting attendees to review.
     if (waitingMeetingId.value) return 2_000;
     const attendees = query.state.data;
     if (
@@ -111,9 +109,6 @@ const myAttendee = computed(() => {
   );
 });
 
-// When the host admits (or rejects) a waiting guest, move them out of the
-// waiting state: admitted guests enter the call, rejected guests go back
-// to knocking with a toast.
 watch(myAttendee, (mine) => {
   if (!waitingMeetingId.value || !mine) return;
   if (mine.admitted) {
@@ -241,8 +236,6 @@ const captureView = computed(() => {
     recordSession: room?.recordSession ?? false,
     transcribe: room?.transcribe ?? false,
     generateNotes: room?.generateNotes ?? false,
-    // Don’t tie to `acting` — that disabled the switches during Start/Join and
-    // made controlled Switches snap back before the PATCH landed.
     disabled: !isHost.value || captureSaving.value,
   };
 });
@@ -288,9 +281,7 @@ async function onJoin() {
       inCallMeetingId.value = live.id;
       await reloadMeetings();
     } else {
-      // Knock room: POST /join returns 200 with a waiting attendee row
-      // (admitted: false) — the 403 gate is on join-credentials, not join.
-      // Stay in the lobby in the waiting state until the host admits.
+      // POST /join returns 200 with a waiting attendee row; the 403 gate is on join-credentials.
       waitingMeetingId.value = live.id;
       await attendeesQuery.refetch();
     }
@@ -354,9 +345,6 @@ async function onJoinPolicyUpdate(patch: { joinPolicy: MeetingJoinPolicy }) {
   if (!room || !isHost.value || joinPolicySaving.value) return;
   if (patch.joinPolicy === room.joinPolicy) return;
 
-  // Same optimistic pattern as onCaptureUpdate: update the cached room so
-  // the lobby phase flips immediately, PATCH with the room version, and
-  // roll back + toast on failure or version conflict.
   const previous = room;
   queryClient.setQueryData(
     queryKeys.meetingRoom(props.meetingRoomId),

@@ -140,9 +140,6 @@ test("join-policy toggle flips open to knock and back", () => {
 });
 
 test("knock-to-join switch renders checked only when the policy is knock", () => {
-  // Regression test: the control used to bind `:checked` against a bare
-  // `knock` identifier (always undefined), so the switch never looked
-  // checked even when the room was in knock mode.
   assert.equal(isJoinPolicyKnock("knock"), true);
   assert.equal(isJoinPolicyKnock("open"), false);
 });
@@ -175,8 +172,7 @@ test("host phase stays live_open under both join policies", () => {
 });
 
 test("waiting guest still waits when the policy flips to open", () => {
-  // A waiting row is only cleared by admit/reject: flipping the policy to
-  // open does not admit anyone already waiting, so they stay waiting_admit.
+  // Flipping the policy to open does not admit anyone already waiting.
   const phase = resolveLobbyPhase({
     isHost: false,
     live: true,
