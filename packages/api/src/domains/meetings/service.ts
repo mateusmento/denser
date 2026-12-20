@@ -13,7 +13,7 @@ import { requireArtifactAccess } from "../tenancy/access.js";
 import { getPort } from "../../ports/container.js";
 import { db } from "../../db/client.js";
 import { user } from "../../db/schema/auth.js";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   toMeetingAttendeeView,
   toMeetingRoomView,
@@ -452,5 +452,23 @@ export async function listMeetingAttendees(userId: UserId, meetingId: MeetingId)
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
   const attendees = await meetingRepository.listAttendees(meetingId);
-  return { ok: true as const, attendees: attendees.map(toMeetingAttendeeView) };
+  // Attendee rows only carry userId, so resolve display names from the auth
+  // user table — otherwise the host cannot tell who is knocking.
+  const userIds = [...new Set(attendees.map((attendee) => attendee.userId))];
+  const nameByUserId = new Map<UserId, string | null>();
+  if (userIds.length > 0) {
+    const userRows = await db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(inArray(user.id, userIds));
+    for (const userRow of userRows) {
+      nameByUserId.set(userRow.id as UserId, userRow.name);
+    }
+  }
+  return {
+    ok: true as const,
+    attendees: attendees.map((attendee) =>
+      toMeetingAttendeeView(attendee, nameByUserId.get(attendee.userId) ?? null),
+    ),
+  };
 }
