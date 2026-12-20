@@ -4,6 +4,7 @@ import type { MeetingAttendeeView, MeetingRoomView } from "@denser/contracts";
 import {
   applyJoinPolicy,
   buildJoinPolicyPatchInput,
+  isJoinPolicyKnock,
   joinPolicyLabel,
   mapLobbyAttendees,
   resolveLobbyPhase,
@@ -136,6 +137,14 @@ test("attendees who left are dropped and a missing name falls back", () => {
 test("join-policy toggle flips open to knock and back", () => {
   assert.equal(toggleJoinPolicy("open"), "knock");
   assert.equal(toggleJoinPolicy("knock"), "open");
+});
+
+test("knock-to-join switch renders checked only when the policy is knock", () => {
+  // Regression test: the control used to bind `:checked` against a bare
+  // `knock` identifier (always undefined), so the switch never looked
+  // checked even when the room was in knock mode.
+  assert.equal(isJoinPolicyKnock("knock"), true);
+  assert.equal(isJoinPolicyKnock("open"), false);
 });
 
 test("join-policy label matches the lobby panel copy", () => {
