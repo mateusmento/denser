@@ -23,6 +23,12 @@ const emit = defineEmits<{
  * down as props, so the switch follows the server state instead of a
  * second copy of it. The checked state compares against the string
  * "knock" via isJoinPolicyKnock (a bare `knock` identifier is undefined).
+ *
+ * Binding: reka-ui v2 (pinned ^2.10.3) renamed SwitchRoot's controlled
+ * state from `checked` / `update:checked` to `modelValue` /
+ * `update:modelValue`. The design-system Switch forwards props/emits
+ * to SwitchRoot, so `:checked` is ignored and the switch runs
+ * uncontrolled — it animates, but the parent state never changes.
  */
 const isKnock = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
 
@@ -42,9 +48,9 @@ function onToggle(value: boolean) {
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Knock to join</span>
       <Switch
-        :checked="isKnock"
+        :model-value="isKnock"
         aria-label="Require guests to knock to join"
-        @update:checked="onToggle($event)"
+        @update:model-value="onToggle($event)"
       />
     </label>
     <p class="text-xs text-muted-foreground">
