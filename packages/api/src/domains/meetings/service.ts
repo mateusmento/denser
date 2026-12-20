@@ -392,7 +392,7 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
     isMicrophoneOn: loaded.room.micOnJoin,
   });
 
-  if (admitState === "joined" || admitState === "admitted") {
+  if (admitState === "joined") {
     await cancelEmptyAutoEnd(meetingId);
   }
 

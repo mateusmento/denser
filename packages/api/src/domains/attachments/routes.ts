@@ -240,5 +240,6 @@ export const attachmentRoutes = new Hono<{ Variables: Variables }>()
 
     c.header("Content-Type", result.mimeType);
     c.header("Content-Disposition", `inline; filename="${result.filename}"`);
-    return c.body(result.bytes);
+    // Hono's body type requires Uint8Array<ArrayBuffer>; slice() returns a fresh copy backed by one.
+    return c.body(result.bytes.slice());
   });
