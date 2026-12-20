@@ -31,6 +31,8 @@ Key terms: [`GLOSSARY.md`](GLOSSARY.md).
 6. **Features compose; modules reuse** — Containers live in **features**. Modules hold reusable presentationals/composables only (**no containers**). **Zero module→module**. Packages: `design-system`, `contracts`, `api-client`. Detail: [`references/folder-structure.md`](references/folder-structure.md).
 7. **Reusability promotion** — Colocated artifacts move to `modules/`, `lib/`, `design-system`, `contracts`, or `api-client` when a second consumer / shared reason-to-change / cross-boundary import urge appears — not for aesthetics. Detail: [`references/folder-structure.md`](references/folder-structure.md).
 8. **Coding style** — Prefer FP and reuse; **VueUse** for browser/DOM idioms (`useStorage`, observers, media, permissions, …); Remeda OK but native-first when equivalent; `Pick`/`Omit` for projections; composable **params** use `ReadonlyRef` / `ReadonlyRefOrGetter` + `toReadonlyRef`; mutable `Ref` params only when the composable must mutate that ref. Detail: [`references/coding-style.md`](references/coding-style.md).
+9. **Pinned library APIs** — Check the version actually pinned in the repo (`package.json` / lockfile) before using a library's API; do not rely on remembered API from an older major version. Example: reka-ui is pinned `^2.10.3`, where SwitchRoot's controlled state is `modelValue` / `update:modelValue`, not the v1 `checked` / `update:checked` — using the old name leaves the primitive uncontrolled (it animates, parent state never changes).
+10. **Comments** — Comment only genuinely non-obvious logic. No comments narrating a past bug or fix.
 
 ## Procedure
 
