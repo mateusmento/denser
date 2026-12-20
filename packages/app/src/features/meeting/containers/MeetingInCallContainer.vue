@@ -22,8 +22,6 @@ const emit = defineEmits<{
 const roomTitle = toRef(props, "roomTitle");
 const canEnd = computed(() => props.canEnd ?? false);
 const displayName = computed(() => props.displayName ?? "You");
-const cameraOn = computed(() => props.cameraOn ?? true);
-const micOn = computed(() => props.micOn ?? true);
 
 const {
   view,
@@ -38,8 +36,8 @@ const {
   roomTitle,
   canEnd,
   displayName,
-  cameraOn,
-  micOn,
+  cameraOn: toRef(props, "cameraOn"),
+  micOn: toRef(props, "micOn"),
 });
 
 const bootError = ref<string | null>(null);

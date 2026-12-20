@@ -52,10 +52,8 @@ function participantTile(
 export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const roomTitle = toReadonlyRef(options.roomTitle);
   const canEnd = toReadonlyRef(options.canEnd);
-  const cameraOn =
-    options.cameraOn === undefined ? ref(true) : toReadonlyRef(options.cameraOn);
-  const micOn =
-    options.micOn === undefined ? ref(true) : toReadonlyRef(options.micOn);
+  const cameraOn = toReadonlyRef(options.cameraOn ?? ref(true));
+  const micOn = toReadonlyRef(options.micOn ?? ref(true));
   const room = shallowRef<Room | null>(null);
   const phase = ref<MeetingInCallPanelView["phase"]>("connecting");
   const errorMessage = ref<string | undefined>();
