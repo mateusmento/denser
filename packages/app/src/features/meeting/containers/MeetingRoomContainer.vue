@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ArtifactId, MeetingAttendeeId, MeetingId, UserId } from "@denser/contracts";
+import type { ArtifactId, MeetingAttendeeId, MeetingId, MeetingJoinPolicy, UserId } from "@denser/contracts";
 import { ScrollArea, Skeleton, toast } from "@denser/design-system";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -8,12 +8,20 @@ import { apiClient } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
+import MeetingJoinPolicyControl, {
+  type MeetingJoinPolicyControlView,
+} from "../presentationals/MeetingJoinPolicyControl.vue";
 import MeetingHistoryPanel from "../presentationals/MeetingHistoryPanel.vue";
 import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
 import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
 import type { MeetingLobbyPanelView } from "../types";
-import { mapLobbyAttendees, resolveLobbyPhase } from "../lib/lobby-view.js";
+import {
+  applyJoinPolicy,
+  buildJoinPolicyPatchInput,
+  mapLobbyAttendees,
+  resolveLobbyPhase,
+} from "../lib/lobby-view.js";
 
 const props = defineProps<{
   meetingRoomId: ArtifactId;
@@ -27,6 +35,7 @@ const cameraOn = ref(true);
 const micOn = ref(true);
 const acting = ref(false);
 const captureSaving = ref(false);
+const joinPolicySaving = ref(false);
 const inCallMeetingId = ref<MeetingId | null>(null);
 /** Live meeting the current guest knocked on and is waiting to be admitted to. */
 const waitingMeetingId = ref<MeetingId | null>(null);
@@ -223,11 +232,7 @@ const historyView = computed((): MeetingHistoryPanelView => {
     transcriptionStatus: meeting.transcriptionStatus,
     notesStatus: meeting.notesStatus,
   }));
-  return {
-    state: "ready",
-    roomTitle: room?.title || "Meeting room",
-    meetings: rows,
-  };
+  return { state: "ready", roomTitle: room?.title || "Meeting room", meetings: rows };
 });
 
 const captureView = computed(() => {
@@ -239,6 +244,14 @@ const captureView = computed(() => {
     // Don’t tie to `acting` — that disabled the switches during Start/Join and
     // made controlled Switches snap back before the PATCH landed.
     disabled: !isHost.value || captureSaving.value,
+  };
+});
+
+const joinPolicyView = computed((): MeetingJoinPolicyControlView => {
+  const room = roomQuery.data.value;
+  return {
+    joinPolicy: room?.joinPolicy ?? "open",
+    disabled: !isHost.value || joinPolicySaving.value,
   };
 });
 
@@ -336,6 +349,35 @@ async function onCaptureUpdate(
   }
 }
 
+async function onJoinPolicyUpdate(patch: { joinPolicy: MeetingJoinPolicy }) {
+  const room = roomQuery.data.value;
+  if (!room || !isHost.value || joinPolicySaving.value) return;
+  if (patch.joinPolicy === room.joinPolicy) return;
+
+  // Same optimistic pattern as onCaptureUpdate: update the cached room so
+  // the lobby phase flips immediately, PATCH with the room version, and
+  // roll back + toast on failure or version conflict.
+  const previous = room;
+  queryClient.setQueryData(
+    queryKeys.meetingRoom(props.meetingRoomId),
+    applyJoinPolicy(room, patch.joinPolicy),
+  );
+  joinPolicySaving.value = true;
+  try {
+    const { meetingRoom } = await apiClient.patchMeetingRoom(
+      props.meetingRoomId,
+      buildJoinPolicyPatchInput(previous.version, patch.joinPolicy),
+    );
+    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), meetingRoom);
+  } catch {
+    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
+    toast("Couldn’t update join policy");
+    await roomQuery.refetch();
+  } finally {
+    joinPolicySaving.value = false;
+  }
+}
+
 function onOpenRecording(recordingArtifactId: string) {
   router.push({ name: "recording", params: { recordingId: recordingArtifactId } }).catch(() => undefined);
 }
@@ -395,6 +437,11 @@ onUnmounted(() => {
             v-if="isHost"
             :view="captureView"
             @update="onCaptureUpdate"
+          />
+          <MeetingJoinPolicyControl
+            v-if="isHost"
+            :view="joinPolicyView"
+            @update="onJoinPolicyUpdate"
           />
         </div>
         <MeetingHistoryPanel
