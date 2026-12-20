@@ -16,6 +16,7 @@ const base: Omit<MeetingLobbyPanelView, "phase"> = {
   cameraOn: true,
   micOn: false,
   attendees: [],
+  previewStream: null,
   acting: false,
   canManageAttendees: false,
 };
@@ -34,6 +35,7 @@ const liveKnock: MeetingLobbyPanelView = {
   ...base,
   phase: "live_knock",
   joinPolicy: "knock",
+  attendees: [{ id: "1", name: "Alice", admitted: true }],
 };
 const liveKnockHost: MeetingLobbyPanelView = {
   ...base,
@@ -42,14 +44,14 @@ const liveKnockHost: MeetingLobbyPanelView = {
   canManageAttendees: true,
   attendees: [
     { id: "1", name: "Alice", admitted: true },
-    { id: "2", name: "Bob", admitted: false },
+    { id: "2", name: "Bob", admitted: true },
   ],
 };
 const waitingAdmit: MeetingLobbyPanelView = {
   ...base,
   phase: "waiting_admit",
   joinPolicy: "knock",
-  attendees: [{ id: "3", name: "You", admitted: false }],
+  attendees: [],
 };
 </script>
 
