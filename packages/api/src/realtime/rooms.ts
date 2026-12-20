@@ -4,6 +4,10 @@ export function conversationRoom(conversationId: ArtifactId): string {
   return `conversation:${conversationId}`;
 }
 
+export function meetingRoom(meetingRoomId: ArtifactId): string {
+  return `meeting-room:${meetingRoomId}`;
+}
+
 export function userRoom(userId: string): string {
   return `user:${userId}`;
 }

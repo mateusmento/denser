@@ -203,3 +203,17 @@ export const ListMeetingAttendeesResponse = z.object({
   attendees: z.array(MeetingAttendeeView),
 });
 export type ListMeetingAttendeesResponse = z.infer<typeof ListMeetingAttendeesResponse>;
+
+/** Client → server: join the live-update room for a meeting room artifact. */
+export const MEETING_ROOM_SUBSCRIBE_EVENT = "meeting-room.subscribe" as const;
+export const MEETING_ROOM_UNSUBSCRIBE_EVENT = "meeting-room.unsubscribe" as const;
+
+/** Server → client: a Meeting in this room changed (started, ended). */
+export const MEETING_UPDATED_EVENT = "meeting.updated" as const;
+/** Server → client: an attendee row changed (knocked, admitted, rejected, left). */
+export const MEETING_ATTENDEE_UPDATED_EVENT = "meeting.attendee.updated" as const;
+
+export const MeetingRoomSubscribeInput = z.object({
+  meetingRoomId: ArtifactId,
+});
+export type MeetingRoomSubscribeInput = z.infer<typeof MeetingRoomSubscribeInput>;

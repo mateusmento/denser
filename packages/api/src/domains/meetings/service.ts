@@ -27,9 +27,22 @@ import {
   cancelEmptyAutoEnd,
   scheduleEmptyAutoEnd,
 } from "./empty-auto-end.js";
+import {
+  emitMeetingAttendeeUpdated,
+  emitMeetingUpdated,
+} from "../../realtime/emit.js";
 
 function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
   return roomHostIds.includes(userId);
+}
+
+async function resolveAttendeeName(userId: UserId): Promise<string | null> {
+  const [row] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  return row?.name ?? null;
 }
 
 async function loadRoom(userId: UserId, artifactId: ArtifactId) {
@@ -232,7 +245,7 @@ export async function startMeeting(
     throw new Error("Failed to start meeting");
   }
 
-  await meetingRepository.upsertAttendee({
+  const hostAttendee = await meetingRepository.upsertAttendee({
     meetingId: created.id,
     userId,
     admitState: "joined",
@@ -255,6 +268,12 @@ export async function startMeeting(
       console.error("[meetings] egress start failed", created.id, error);
     }
   }
+
+  emitMeetingUpdated(created.meetingRoomArtifactId, toMeetingView(created));
+  emitMeetingAttendeeUpdated(
+    created.meetingRoomArtifactId,
+    toMeetingAttendeeView(hostAttendee, await resolveAttendeeName(userId)),
+  );
 
   return { ok: true as const, meeting: toMeetingView(created) };
 }
@@ -295,7 +314,9 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   if (livekitRoomName) {
     await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
   }
-  return { ok: true as const, meeting: await enrichMeetingView(meeting, loaded.room) };
+  const ended = await enrichMeetingView(meeting, loaded.room);
+  emitMeetingUpdated(row.meetingRoomArtifactId, ended);
+  return { ok: true as const, meeting: ended };
 }
 
 export async function getMeetingJoinCredentials(userId: UserId, meetingId: MeetingId) {
@@ -363,10 +384,16 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
     await cancelEmptyAutoEnd(meetingId);
   }
 
+  const attendeeName = await resolveAttendeeName(userId);
+  emitMeetingAttendeeUpdated(
+    row.meetingRoomArtifactId,
+    toMeetingAttendeeView(attendee, attendeeName),
+  );
+
   return {
     ok: true as const,
     meeting: toMeetingView(row),
-    attendee: toMeetingAttendeeView(attendee),
+    attendee: toMeetingAttendeeView(attendee, attendeeName),
   };
 }
 
@@ -376,7 +403,13 @@ export async function leaveMeeting(userId: UserId, meetingId: MeetingId) {
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
 
-  await meetingRepository.markAttendeeLeft(meetingId, userId);
+  const left = await meetingRepository.markAttendeeLeft(meetingId, userId);
+  if (left) {
+    emitMeetingAttendeeUpdated(
+      row.meetingRoomArtifactId,
+      toMeetingAttendeeView(left, await resolveAttendeeName(userId)),
+    );
+  }
 
   if (row.status === "live") {
     const active = await meetingRepository.countActiveAttendees(meetingId);
@@ -440,9 +473,15 @@ async function setAdmit(
     await cancelEmptyAutoEnd(meetingId);
   }
 
+  const attendeeName = await resolveAttendeeName(updated.userId);
+  emitMeetingAttendeeUpdated(
+    row.meetingRoomArtifactId,
+    toMeetingAttendeeView(updated, attendeeName),
+  );
+
   return {
     ok: true as const,
-    attendee: toMeetingAttendeeView(updated),
+    attendee: toMeetingAttendeeView(updated, attendeeName),
   };
 }
 

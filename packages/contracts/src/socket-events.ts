@@ -29,6 +29,15 @@ import {
 } from "./message.js";
 import { REACTION_UPDATED_EVENT, ReactionUpdatedEvent } from "./reaction.js";
 import {
+  MEETING_ATTENDEE_UPDATED_EVENT,
+  MEETING_ROOM_SUBSCRIBE_EVENT,
+  MEETING_ROOM_UNSUBSCRIBE_EVENT,
+  MEETING_UPDATED_EVENT,
+  type MeetingAttendeeView,
+  type MeetingRoomSubscribeInput,
+  type MeetingView,
+} from "./meeting.js";
+import {
   SCHEDULED_MESSAGE_CANCELLED_EVENT,
   SCHEDULED_MESSAGE_UPSERTED_EVENT,
   SCHEDULER_TIMEZONE_CHANGED_EVENT,
@@ -59,6 +68,8 @@ export type ServerToClientEvents = {
   [SCHEDULED_MESSAGE_UPSERTED_EVENT]: (payload: ScheduledMessageUpsertedEvent) => void;
   [SCHEDULED_MESSAGE_CANCELLED_EVENT]: (payload: ScheduledMessageCancelledEvent) => void;
   [SCHEDULER_TIMEZONE_CHANGED_EVENT]: (payload: SchedulerTimezoneChangedEvent) => void;
+  [MEETING_UPDATED_EVENT]: (payload: MeetingView) => void;
+  [MEETING_ATTENDEE_UPDATED_EVENT]: (payload: MeetingAttendeeView) => void;
 };
 
 export type ClientToServerEvents = {
@@ -71,6 +82,8 @@ export type ClientToServerEvents = {
   [WORKSPACE_PRESENCE_UNSUBSCRIBE_EVENT]: (body: WorkspacePresenceRootInput) => void;
   [WORKSPACE_PRESENCE_PULSE_EVENT]: (body: WorkspacePresenceRootInput) => void;
   [WORKSPACE_PRESENCE_STOP_EVENT]: (body: WorkspacePresenceRootInput) => void;
+  [MEETING_ROOM_SUBSCRIBE_EVENT]: (body: MeetingRoomSubscribeInput) => void;
+  [MEETING_ROOM_UNSUBSCRIBE_EVENT]: (body: MeetingRoomSubscribeInput) => void;
 };
 
 export type ServerEventPayload<E extends keyof ServerToClientEvents> = Parameters<

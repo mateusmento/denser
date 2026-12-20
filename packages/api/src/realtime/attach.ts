@@ -9,6 +9,7 @@ import { bindRealtimeServer } from "./emit.js";
 import { bindScheduledMessageRealtime } from "./scheduled-message-events.js";
 import { bindUserNotificationsRealtime } from "./user-notifications.js";
 import { registerPresenceHandlers } from "./handlers.js";
+import { registerMeetingRoomHandlers } from "./meeting-handlers.js";
 import { userRoom } from "./rooms.js";
 
 export type DenserServer = SocketServer<ClientToServerEvents, ServerToClientEvents>;
@@ -63,6 +64,12 @@ export async function attachRealtime(httpServer: HttpServer, appOrigin: string):
         return artifact !== null && artifact.kind === "conversation";
       },
       canAccessWorkspace: async (userId, rootSpaceId) => isMemberOfSpace(userId, rootSpaceId),
+    });
+    registerMeetingRoomHandlers(denserSocket, {
+      canAccessMeetingRoom: async (userId, meetingRoomId) => {
+        const artifact = await requireArtifactAccess(userId, meetingRoomId);
+        return artifact !== null && artifact.kind === "meeting_room";
+      },
     });
 
     void (async () => {
