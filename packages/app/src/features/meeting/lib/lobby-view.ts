@@ -1,4 +1,4 @@
-import type { MeetingAttendeeView, MeetingJoinPolicy } from "@denser/contracts";
+import type { MeetingAttendeeView, MeetingJoinPolicy, MeetingRoomView } from "@denser/contracts";
 import type { MeetingLobbyAttendeeView, MeetingLobbyPhase } from "../types.js";
 
 /**
@@ -23,7 +23,7 @@ export function resolveLobbyPhase(input: {
   joinPolicy: MeetingJoinPolicy;
   /** Guest knocked and is still waiting for the host to answer. */
   waitingToJoin: boolean;
-  /** The current user's own attendee row for the live meeting, if any. */
+  /** The current user’s own attendee row for the live meeting, if any. */
   myAttendee?: MeetingAttendeeView | null;
 }): MeetingLobbyPhase {
   const { isHost, live, joinPolicy, waitingToJoin, myAttendee } = input;
@@ -40,4 +40,34 @@ export function resolveLobbyPhase(input: {
   }
   if (joinPolicy === "knock" && !isHost) return "live_knock";
   return "live_open";
+}
+
+/** Flip a room’s join policy: open <-> knock. */
+export function toggleJoinPolicy(joinPolicy: MeetingJoinPolicy): MeetingJoinPolicy {
+  return joinPolicy === "knock" ? "open" : "knock";
+}
+
+/** Lobby copy for a join policy — matches MeetingLobbyPanel’s subtitle. */
+export function joinPolicyLabel(joinPolicy: MeetingJoinPolicy): string {
+  return joinPolicy === "knock" ? "Private meeting · knock to enter" : "Open meeting";
+}
+
+/**
+ * Exact payload for `patchMeetingRoom` when only the join policy changes.
+ * The room version is the optimistic-concurrency guard: a stale version
+ * is rejected by the server and the container rolls the room back.
+ */
+export function buildJoinPolicyPatchInput(
+  version: number,
+  joinPolicy: MeetingJoinPolicy,
+): { joinPolicy: MeetingJoinPolicy; version: number } {
+  return { joinPolicy, version };
+}
+
+/** Optimistic room update for a join-policy change (replaced by the server’s room on success). */
+export function applyJoinPolicy(
+  room: MeetingRoomView,
+  joinPolicy: MeetingJoinPolicy,
+): MeetingRoomView {
+  return { ...room, joinPolicy };
 }
