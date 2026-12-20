@@ -103,9 +103,9 @@ function onPrimary() {
     </div>
 
     <template v-else>
-      <div class="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="mx-auto grid w-full max-w-5xl flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div
-          class="relative min-h-72 overflow-hidden rounded-3xl bg-zinc-950"
+          class="relative aspect-video w-full overflow-hidden rounded-3xl bg-zinc-950"
           data-slot="meeting-lobby-preview"
         >
           <video
