@@ -17,12 +17,13 @@ const emit = defineEmits<{
   update: [patch: { joinPolicy: MeetingJoinPolicy }];
 }>();
 
-const isKnock = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
-
-function onToggle(value: boolean) {
-  if (props.view.disabled) return;
-  emit("update", { joinPolicy: value ? "knock" : "open" });
-}
+const isKnock = computed({
+  get: () => isJoinPolicyKnock(props.view.joinPolicy),
+  set: (value: boolean) => {
+    if (props.view.disabled) return;
+    emit("update", { joinPolicy: value ? "knock" : "open" });
+  },
+});
 </script>
 
 <template>
@@ -34,11 +35,7 @@ function onToggle(value: boolean) {
     <legend class="px-1 text-sm font-medium">Join policy</legend>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Knock to join</span>
-      <Switch
-        :model-value="isKnock"
-        aria-label="Require guests to knock to join"
-        @update:model-value="onToggle($event)"
-      />
+      <Switch v-model="isKnock" aria-label="Require guests to knock to join" />
     </label>
     <p class="text-xs text-muted-foreground">
       {{ isKnock ? "Guests wait for the host to admit them." : "Anyone can join directly." }}

@@ -17,10 +17,6 @@ const emit = defineEmits<{
   update: [patch: Partial<Omit<MeetingCaptureTogglesView, "disabled">>];
 }>();
 
-const recordSession = computed(() => props.view.recordSession);
-const transcribe = computed(() => props.view.transcribe);
-const generateNotes = computed(() => props.view.generateNotes);
-
 function onToggle(
   key: "recordSession" | "transcribe" | "generateNotes",
   value: boolean,
@@ -28,6 +24,19 @@ function onToggle(
   if (props.view.disabled) return;
   emit("update", { [key]: value });
 }
+
+const recordSession = computed({
+  get: () => props.view.recordSession,
+  set: (value: boolean) => onToggle("recordSession", value),
+});
+const transcribe = computed({
+  get: () => props.view.transcribe,
+  set: (value: boolean) => onToggle("transcribe", value),
+});
+const generateNotes = computed({
+  get: () => props.view.generateNotes,
+  set: (value: boolean) => onToggle("generateNotes", value),
+});
 </script>
 
 <template>
@@ -39,27 +48,15 @@ function onToggle(
     <legend class="px-1 text-sm font-medium">Capture</legend>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Record session</span>
-      <Switch
-        :model-value="recordSession"
-        aria-label="Record session"
-        @update:model-value="onToggle('recordSession', $event)"
-      />
+      <Switch v-model="recordSession" aria-label="Record session" />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Transcribe</span>
-      <Switch
-        :model-value="transcribe"
-        aria-label="Transcribe after meeting"
-        @update:model-value="onToggle('transcribe', $event)"
-      />
+      <Switch v-model="transcribe" aria-label="Transcribe after meeting" />
     </label>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Generate notes</span>
-      <Switch
-        :model-value="generateNotes"
-        aria-label="Generate notes after transcription"
-        @update:model-value="onToggle('generateNotes', $event)"
-      />
+      <Switch v-model="generateNotes" aria-label="Generate notes after transcription" />
     </label>
     <p class="text-xs text-muted-foreground">Notes require transcription.</p>
   </fieldset>
