@@ -14,6 +14,7 @@ const emit = defineEmits<{
   toggleCamera: [];
   toggleMic: [];
   retry: [];
+  admit: [attendeeId: string];
 }>();
 
 function primaryLabel(): string {
@@ -111,15 +112,28 @@ function onPrimary() {
 
       <div v-if="view.attendees.length > 0" class="space-y-2" data-slot="meeting-lobby-attendees">
         <p class="text-xs font-medium text-muted-foreground">In lobby</p>
-        <ul class="flex flex-wrap gap-2">
+        <ul class="space-y-2">
           <li
             v-for="attendee in view.attendees"
             :key="attendee.id"
-            class="rounded-full bg-muted px-2.5 py-1 text-xs"
-            :class="cn(!attendee.admitted && 'opacity-60')"
+            class="flex items-center justify-between gap-2"
           >
-            {{ attendee.name }}
-            <span v-if="!attendee.admitted" class="text-muted-foreground"> · waiting</span>
+            <span
+              class="rounded-full bg-muted px-2.5 py-1 text-xs"
+              :class="cn(!attendee.admitted && 'opacity-60')"
+            >
+              {{ attendee.name }}
+              <span v-if="!attendee.admitted" class="text-muted-foreground"> · waiting</span>
+            </span>
+            <Button
+              v-if="view.canManageAttendees && !attendee.admitted"
+              variant="outline"
+              size="sm"
+              :disabled="view.actingAttendeeId === attendee.id"
+              @click="emit('admit', attendee.id)"
+            >
+              Admit
+            </Button>
           </li>
         </ul>
       </div>
