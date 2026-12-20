@@ -22,5 +22,9 @@ export type MeetingLobbyPanelView = {
   attendees: readonly MeetingLobbyAttendeeView[];
   /** Primary CTA busy state. */
   acting: boolean;
+  /** Hosts can admit waiting attendees from the lobby. */
+  canManageAttendees: boolean;
+  /** Attendee currently being admitted/rejected, if any. */
+  actingAttendeeId?: string | null;
   errorMessage?: string;
 };
