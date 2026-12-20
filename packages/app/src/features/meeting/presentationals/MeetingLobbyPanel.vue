@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button, Switch, cn } from "@denser/design-system";
 import { MicIcon, MicOffIcon, VideoIcon, VideoOffIcon } from "@lucide/vue";
+import { computed } from "vue";
 import type { MeetingLobbyPanelView } from "../types";
 
 const props = defineProps<{
@@ -16,6 +17,15 @@ const emit = defineEmits<{
   retry: [];
   admit: [attendeeId: string];
 }>();
+
+const cameraOn = computed({
+  get: () => props.view.cameraOn,
+  set: () => emit("toggleCamera"),
+});
+const micOn = computed({
+  get: () => props.view.micOn,
+  set: () => emit("toggleMic"),
+});
 
 function primaryLabel(): string {
   switch (props.view.phase) {
@@ -62,7 +72,7 @@ function onPrimary() {
     </header>
 
     <div
-      v-if="view.phase === 'loading'"
+      v-if="view.phase === loading"
       class="space-y-2 text-sm text-muted-foreground"
       data-slot="meeting-lobby-loading"
     >
@@ -70,14 +80,14 @@ function onPrimary() {
     </div>
 
     <div
-      v-else-if="view.phase === 'error'"
+      v-else-if="view.phase === error"
       class="space-y-2"
       data-slot="meeting-lobby-error"
     >
       <p class="text-sm text-muted-foreground">
         {{ view.errorMessage ?? "Couldn’t load this meeting room." }}
       </p>
-      <Button variant="outline" size="sm" class="w-fit" @click="emit('retry')">Retry</Button>
+      <Button variant="outline" size="sm" class="w-fit" @click="emit(retry)">Retry</Button>
     </div>
 
     <template v-else>
@@ -89,11 +99,7 @@ function onPrimary() {
             aria-hidden="true"
           />
           <span class="sr-only">Camera</span>
-          <Switch
-            :model-value="view.cameraOn"
-            aria-label="Camera on join"
-            @update:model-value="emit('toggleCamera')"
-          />
+          <Switch v-model="cameraOn" aria-label="Camera on join" />
         </label>
         <label class="flex items-center gap-2 text-sm">
           <component
@@ -102,11 +108,7 @@ function onPrimary() {
             aria-hidden="true"
           />
           <span class="sr-only">Microphone</span>
-          <Switch
-            :model-value="view.micOn"
-            aria-label="Microphone on join"
-            @update:model-value="emit('toggleMic')"
-          />
+          <Switch v-model="micOn" aria-label="Microphone on join" />
         </label>
       </div>
 
@@ -120,7 +122,7 @@ function onPrimary() {
           >
             <span
               class="rounded-full bg-muted px-2.5 py-1 text-xs"
-              :class="cn(!attendee.admitted && 'opacity-60')"
+              :class="cn(!attendee.admitted && opacity-60)"
             >
               {{ attendee.name }}
               <span v-if="!attendee.admitted" class="text-muted-foreground"> · waiting</span>
@@ -130,7 +132,7 @@ function onPrimary() {
               variant="outline"
               size="sm"
               :disabled="view.actingAttendeeId === attendee.id"
-              @click="emit('admit', attendee.id)"
+              @click="emit(admit, attendee.id)"
             >
               Admit
             </Button>
@@ -139,7 +141,7 @@ function onPrimary() {
       </div>
 
       <p
-        v-else-if="view.phase === 'idle_guest'"
+        v-else-if="view.phase === idle_guest"
         class="text-sm text-muted-foreground"
         data-slot="meeting-lobby-waiting-host"
       >
@@ -150,7 +152,7 @@ function onPrimary() {
         v-if="showPrimary()"
         size="sm"
         class="w-fit"
-        :disabled="view.acting || view.phase === 'waiting_admit'"
+        :disabled="view.acting || view.phase === waiting_admit"
         data-slot="meeting-lobby-primary"
         @click="onPrimary"
       >
