@@ -90,9 +90,9 @@ function onPrimary() {
           />
           <span class="sr-only">Camera</span>
           <Switch
-            :checked="view.cameraOn"
+            :model-value="view.cameraOn"
             aria-label="Camera on join"
-            @update:checked="emit('toggleCamera')"
+            @update:model-value="emit('toggleCamera')"
           />
         </label>
         <label class="flex items-center gap-2 text-sm">
@@ -103,9 +103,9 @@ function onPrimary() {
           />
           <span class="sr-only">Microphone</span>
           <Switch
-            :checked="view.micOn"
+            :model-value="view.micOn"
             aria-label="Microphone on join"
-            @update:checked="emit('toggleMic')"
+            @update:model-value="emit('toggleMic')"
           />
         </label>
       </div>
