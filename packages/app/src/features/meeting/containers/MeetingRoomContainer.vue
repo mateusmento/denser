@@ -15,12 +15,10 @@ import MeetingHistoryPanel from "../presentationals/MeetingHistoryPanel.vue";
 import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
 import MeetingRoomShell from "../presentationals/MeetingRoomShell.vue";
 import MeetingInCallContainer from "./MeetingInCallContainer.vue";
-import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
-import type { MeetingLobbyPanelView } from "../types";
 import {
+  buildHistoryView,
+  buildLobbyView,
   mapInCallAttendees,
-  resolveLobbyAttendees,
-  resolveLobbyPhase,
 } from "../lib/lobby-view.js";
 
 const props = defineProps<{
@@ -70,56 +68,23 @@ const { stream: previewStream } = useCameraPreview(
   computed(() => cameraOn.value && admission.inCallMeetingId.value === null),
 );
 
-const lobbyView = computed((): MeetingLobbyPanelView => {
-  const room = sync.room.value;
-  if (sync.isRoomPending.value) {
-    return {
-      phase: "loading",
-      roomTitle: "Meeting room",
-      joinPolicy: "open",
-      cameraOn: cameraOn.value,
-      micOn: micOn.value,
-      attendees: [],
-      acting: admission.acting.value,
-      canManageAttendees: false,
-    };
-  }
-  if (sync.isRoomError.value || !room) {
-    return {
-      phase: "error",
-      roomTitle: "Meeting room",
-      joinPolicy: "open",
-      cameraOn: cameraOn.value,
-      micOn: micOn.value,
-      attendees: [],
-      acting: false,
-      canManageAttendees: false,
-      errorMessage: "Couldn’t load this meeting room.",
-    };
-  }
-
-  const live = sync.liveMeeting.value;
-  const phase = resolveLobbyPhase({
+const lobbyView = computed(() =>
+  buildLobbyView({
+    isRoomPending: sync.isRoomPending.value,
+    isRoomError: sync.isRoomError.value,
+    room: sync.room.value,
+    live: sync.liveMeeting.value,
     isHost: isHost.value,
-    live: live !== null,
-    joinPolicy: room.joinPolicy,
-    waitingToJoin: admission.waitingMeetingId.value === live?.id,
+    waitingToJoin: admission.waitingMeetingId.value === sync.liveMeeting.value?.id,
     myAttendee: sync.myAttendee.value,
-  });
-
-  return {
-    phase,
-    roomTitle: room.title || "Meeting room",
-    joinPolicy: room.joinPolicy,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
-    attendees: resolveLobbyAttendees(live, sync.attendees.value),
+    attendees: sync.attendees.value,
     previewStream: previewStream.value,
     acting: admission.acting.value,
-    canManageAttendees: isHost.value,
     actingAttendeeId: admission.actingAttendeeId.value,
-  };
-});
+  }),
+);
 
 const inCallAttendees = computed(() =>
   mapInCallAttendees(sync.attendees.value),
@@ -134,50 +99,15 @@ const recordingActive = computed(() => {
   return record || transcribe;
 });
 
-function formatMeetingTime(value: string | null | undefined): string | null {
-  if (!value) return null;
-  try {
-    return new Date(value).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  } catch {
-    return value;
-  }
-}
-
-const historyView = computed((): MeetingHistoryPanelView => {
-  const room = sync.room.value;
-  if (sync.isMeetingsPending.value || sync.isRoomPending.value) {
-    return { state: "loading", roomTitle: room?.title || "Meeting room", meetings: [] };
-  }
-  if (sync.isMeetingsError.value) {
-    return {
-      state: "error",
-      roomTitle: room?.title || "Meeting room",
-      meetings: [],
-      errorMessage: "Couldn’t load meetings.",
-    };
-  }
-  const meetings = sync.meetings.value;
-  if (meetings.length === 0) {
-    return { state: "empty", roomTitle: room?.title || "Meeting room", meetings: [] };
-  }
-  const rows: MeetingHistoryRowView[] = meetings.map((meeting) => ({
-    id: meeting.id,
-    status: meeting.status,
-    startedAtLabel: formatMeetingTime(meeting.startedAt),
-    endedAtLabel: formatMeetingTime(meeting.endedAt),
-    recordingArtifactId: meeting.recordingArtifactId,
-    transcriptionId: meeting.transcriptionId,
-    notesArtifactId: meeting.notesArtifactId,
-    transcriptionStatus: meeting.transcriptionStatus,
-    notesStatus: meeting.notesStatus,
-  }));
-  return { state: "ready", roomTitle: room?.title || "Meeting room", meetings: rows };
-});
+const historyView = computed(() =>
+  buildHistoryView({
+    isMeetingsPending: sync.isMeetingsPending.value,
+    isRoomPending: sync.isRoomPending.value,
+    isMeetingsError: sync.isMeetingsError.value,
+    room: sync.room.value,
+    meetings: sync.meetings.value,
+  }),
+);
 
 const captureView = computed(() => {
   const room = sync.room.value;

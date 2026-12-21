@@ -5,8 +5,11 @@ import {
   applyJoinPolicy,
   applyMeetingAttendeeUpdated,
   applyMeetingUpdated,
+  buildHistoryView,
   buildJoinPolicyPatchInput,
+  buildLobbyView,
   didMeetingEnd,
+  formatMeetingTime,
   isJoinPolicyKnock,
   joinPolicyLabel,
   mapInCallAttendees,
@@ -15,6 +18,8 @@ import {
   resolveLobbyAttendees,
   resolveLobbyPhase,
   toggleJoinPolicy,
+  type BuildHistoryViewInput,
+  type BuildLobbyViewInput,
 } from "./lobby-view.js";
 
 const attendee = (
@@ -318,7 +323,7 @@ test("leave event marks the attendee left", () => {
       name: "David",
       admitted: true,
       admitState: "admitted",
-      joinedAt: "2026-12-20T19:05:00.000Z",
+      joinedAt: "2026-12-19T18:00:00.000Z",
     }),
   ];
   const next = applyMeetingAttendeeUpdated(
@@ -329,7 +334,7 @@ test("leave event marks the attendee left", () => {
       name: "David",
       admitted: true,
       admitState: "admitted",
-      joinedAt: "2026-12-20T19:05:00.000Z",
+      joinedAt: "2026-12-19T18:00:00.000Z",
       leftAt: "2026-12-20T19:10:00.000Z",
     }),
   );
@@ -351,7 +356,7 @@ test("meeting end returns the host lobby to idle and clears the attendee list", 
       name: "Alice",
       admitted: true,
       admitState: "admitted",
-      joinedAt: "2026-12-20T19:00:00.000Z",
+      joinedAt: "2026-12-19T18:00:00.000Z",
     }),
   ];
   const host = {
@@ -390,4 +395,166 @@ test("didMeetingEnd is true only once the meeting is over", () => {
   assert.equal(didMeetingEnd(meeting({ id, status: "cancelled" })), true);
   assert.equal(didMeetingEnd(meeting({ id })), false);
   assert.equal(didMeetingEnd(meeting({ id, status: "scheduled" })), false);
+});
+
+const room = (partial: Partial<MeetingRoomView> = {}): MeetingRoomView =>
+  ({
+    title: "Standup room",
+    joinPolicy: "open",
+    ...partial,
+  }) as MeetingRoomView;
+
+const lobbyInput = (partial: Partial<BuildLobbyViewInput> = {}): BuildLobbyViewInput => ({
+  isRoomPending: false,
+  isRoomError: false,
+  room: room(),
+  live: null,
+  isHost: false,
+  waitingToJoin: false,
+  myAttendee: null,
+  cameraOn: true,
+  micOn: true,
+  attendees: [],
+  previewStream: null,
+  acting: false,
+  actingAttendeeId: null,
+  ...partial,
+});
+
+test("lobby view is loading while the room loads", () => {
+  const view = buildLobbyView(lobbyInput({ isRoomPending: true }));
+  assert.equal(view.phase, "loading");
+  assert.equal(view.roomTitle, "Meeting room");
+  assert.equal(view.joinPolicy, "open");
+  assert.deepEqual(view.attendees, []);
+  assert.equal(view.canManageAttendees, false);
+});
+
+test("lobby view is an error when the room fails to load", () => {
+  const view = buildLobbyView(lobbyInput({ isRoomError: true, room: undefined }));
+  assert.equal(view.phase, "error");
+  assert.equal(view.errorMessage, "Couldn’t load this meeting room.");
+  assert.equal(view.acting, false);
+});
+
+test("lobby view shows the idle host before the meeting starts", () => {
+  const view = buildLobbyView(lobbyInput({ isHost: true }));
+  assert.equal(view.phase, "idle_host");
+  assert.equal(view.roomTitle, "Standup room");
+  assert.equal(view.canManageAttendees, true);
+});
+
+test("lobby view shows the waiting guest while their knock is unanswered", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"] });
+  const view = buildLobbyView(
+    lobbyInput({
+      room: room({ joinPolicy: "knock" }),
+      live,
+      waitingToJoin: true,
+      myAttendee: attendee({
+        id: "att-1" as MeetingAttendeeView["id"],
+        userId: "user-1" as MeetingAttendeeView["userId"],
+      }),
+      attendees: [
+        attendee({
+          id: "att-1" as MeetingAttendeeView["id"],
+          userId: "user-1" as MeetingAttendeeView["userId"],
+          name: "David",
+        }),
+      ],
+    }),
+  );
+  assert.equal(view.phase, "waiting_admit");
+  // Waiting guests never appear in the lobby attendee list.
+  assert.deepEqual(view.attendees, []);
+});
+
+test("lobby view shows the people already in a live open meeting", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"] });
+  const view = buildLobbyView(
+    lobbyInput({
+      live,
+      actingAttendeeId: "att-2" as MeetingAttendeeView["id"],
+      attendees: [
+        attendee({
+          id: "att-1" as MeetingAttendeeView["id"],
+          userId: "user-1" as MeetingAttendeeView["userId"],
+          name: "Ana",
+          admitted: true,
+          admitState: "admitted",
+          joinedAt: "2026-12-20T19:00:00.000Z",
+        }),
+        attendee({
+          id: "att-2" as MeetingAttendeeView["id"],
+          userId: "user-2" as MeetingAttendeeView["userId"],
+          name: "Bob",
+        }),
+      ],
+    }),
+  );
+  assert.equal(view.phase, "live_open");
+  assert.equal(view.attendees.length, 1);
+  assert.equal(view.attendees[0]?.name, "Ana");
+  assert.equal(view.actingAttendeeId, "att-2");
+  assert.equal(view.previewStream, null);
+});
+
+const historyInput = (partial: Partial<BuildHistoryViewInput> = {}): BuildHistoryViewInput => ({
+  isMeetingsPending: false,
+  isRoomPending: false,
+  isMeetingsError: false,
+  room: room(),
+  meetings: [],
+  ...partial,
+});
+
+test("history view is loading while meetings or the room load", () => {
+  assert.equal(buildHistoryView(historyInput({ isMeetingsPending: true })).state, "loading");
+  assert.equal(buildHistoryView(historyInput({ isRoomPending: true })).state, "loading");
+});
+
+test("history view is an error when meetings fail to load", () => {
+  const view = buildHistoryView(historyInput({ isMeetingsError: true }));
+  assert.equal(view.state, "error");
+  assert.equal(view.errorMessage, "Couldn’t load meetings.");
+});
+
+test("history view is empty when the room has no meetings", () => {
+  const view = buildHistoryView(historyInput({ meetings: [] }));
+  assert.equal(view.state, "empty");
+  assert.deepEqual(view.meetings, []);
+});
+
+test("history view maps meetings to rows with formatted times", () => {
+  const view = buildHistoryView(
+    historyInput({
+      meetings: [
+        meeting({
+          id: "meeting-1" as MeetingView["id"],
+          status: "ended",
+          endedAt: "2026-12-20T19:30:00.000Z",
+          recordingArtifactId: "rec-1",
+          transcriptionStatus: "ready",
+        }),
+        meeting({ id: "meeting-2" as MeetingView["id"], status: "live" }),
+      ],
+    }),
+  );
+  assert.equal(view.state, "ready");
+  assert.equal(view.roomTitle, "Standup room");
+  assert.equal(view.meetings.length, 2);
+  assert.equal(view.meetings[0]?.id, "meeting-1");
+  assert.equal(typeof view.meetings[0]?.startedAtLabel, "string");
+  assert.equal(typeof view.meetings[0]?.endedAtLabel, "string");
+  assert.equal(view.meetings[0]?.recordingArtifactId, "rec-1");
+  assert.equal(view.meetings[0]?.transcriptionStatus, "ready");
+  assert.equal(view.meetings[1]?.endedAtLabel, null);
+});
+
+test("formatMeetingTime returns null without a value and a label with one", () => {
+  assert.equal(formatMeetingTime(null), null);
+  assert.equal(formatMeetingTime(undefined), null);
+  const label = formatMeetingTime("2026-12-20T19:00:00.000Z");
+  assert.equal(typeof label, "string");
+  assert.ok((label ?? "").length > 0);
 });
