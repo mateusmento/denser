@@ -1,18 +1,11 @@
 <script setup lang="ts">
-import type {
-  ArtifactId,
-  MeetingJoinPolicy,
-  UserId,
-} from "@denser/contracts";
-import { toast } from "@denser/design-system";
+import type { ArtifactId, UserId } from "@denser/contracts";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useQueryClient } from "@tanstack/vue-query";
-import { apiClient } from "@/lib/api";
-import { queryKeys } from "@/lib/query-keys";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
 import { useCameraPreview } from "../composables/useCameraPreview";
 import { useMeetingAdmission } from "../composables/useMeetingAdmission";
+import { useMeetingRoomSettings } from "../composables/useMeetingRoomSettings";
 import { useMeetingRoomSync } from "../composables/useMeetingRoomSync";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
 import MeetingJoinPolicyControl, {
@@ -25,8 +18,6 @@ import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types";
 import type { MeetingLobbyPanelView } from "../types";
 import {
-  applyJoinPolicy,
-  buildJoinPolicyPatchInput,
   mapInCallAttendees,
   resolveLobbyAttendees,
   resolveLobbyPhase,
@@ -37,27 +28,13 @@ const props = defineProps<{
 }>();
 
 const router = useRouter();
-const queryClient = useQueryClient();
 const { user } = useAuthSession();
 const userId = computed(() => user.value?.id as UserId | undefined);
 
 const cameraOn = ref(true);
 const micOn = ref(true);
-const captureSaving = ref(false);
-const joinPolicySaving = ref(false);
 
 const sync = useMeetingRoomSync(computed(() => props.meetingRoomId), { userId });
-
-const admission = useMeetingAdmission({
-  meetingRoomId: computed(() => props.meetingRoomId),
-  liveMeeting: sync.liveMeeting,
-  myAttendee: sync.myAttendee,
-  room: sync.room,
-  isCaptureSaving: captureSaving,
-  reloadMeetings: sync.reloadMeetings,
-  reloadAttendees: sync.reloadAttendees,
-  clearAttendees: sync.clearAttendees,
-});
 
 const roomTitle = computed(
   () => sync.room.value?.title?.trim() || "Meeting room",
@@ -68,6 +45,24 @@ const isHost = computed(() => {
   const currentUserId = userId.value;
   if (!room || !currentUserId) return false;
   return room.hostUserIds.includes(currentUserId) || room.createdBy === currentUserId;
+});
+
+const settings = useMeetingRoomSettings({
+  meetingRoomId: computed(() => props.meetingRoomId),
+  room: sync.room,
+  isHost,
+  reloadRoom: sync.refetchRoom,
+});
+
+const admission = useMeetingAdmission({
+  meetingRoomId: computed(() => props.meetingRoomId),
+  liveMeeting: sync.liveMeeting,
+  myAttendee: sync.myAttendee,
+  room: sync.room,
+  isCaptureSaving: settings.captureSaving,
+  reloadMeetings: sync.reloadMeetings,
+  reloadAttendees: sync.reloadAttendees,
+  clearAttendees: sync.clearAttendees,
 });
 
 /** Local camera preview, only while the lobby is shown. */
@@ -190,7 +185,7 @@ const captureView = computed(() => {
     recordSession: room?.recordSession ?? false,
     transcribe: room?.transcribe ?? false,
     generateNotes: room?.generateNotes ?? false,
-    disabled: !isHost.value || captureSaving.value,
+    disabled: !isHost.value || settings.captureSaving.value,
   };
 });
 
@@ -198,62 +193,9 @@ const joinPolicyView = computed((): MeetingJoinPolicyControlView => {
   const room = sync.room.value;
   return {
     joinPolicy: room?.joinPolicy ?? "open",
-    disabled: !isHost.value || joinPolicySaving.value,
+    disabled: !isHost.value || settings.joinPolicySaving.value,
   };
 });
-
-async function onCaptureUpdate(
-  patch: Partial<{ recordSession: boolean; transcribe: boolean; generateNotes: boolean }>,
-) {
-  const room = sync.room.value;
-  if (!room || !isHost.value || captureSaving.value) return;
-
-  const previous = room;
-  queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), {
-    ...room,
-    ...patch,
-  });
-  captureSaving.value = true;
-  try {
-    const { meetingRoom } = await apiClient.patchMeetingRoom(props.meetingRoomId, {
-      ...patch,
-      version: previous.version,
-    });
-    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), meetingRoom);
-  } catch {
-    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
-    toast("Couldn’t update capture settings");
-    await sync.refetchRoom();
-  } finally {
-    captureSaving.value = false;
-  }
-}
-
-async function onJoinPolicyUpdate(patch: { joinPolicy: MeetingJoinPolicy }) {
-  const room = sync.room.value;
-  if (!room || !isHost.value || joinPolicySaving.value) return;
-  if (patch.joinPolicy === room.joinPolicy) return;
-
-  const previous = room;
-  queryClient.setQueryData(
-    queryKeys.meetingRoom(props.meetingRoomId),
-    applyJoinPolicy(room, patch.joinPolicy),
-  );
-  joinPolicySaving.value = true;
-  try {
-    const { meetingRoom } = await apiClient.patchMeetingRoom(
-      props.meetingRoomId,
-      buildJoinPolicyPatchInput(previous.version, patch.joinPolicy),
-    );
-    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), meetingRoom);
-  } catch {
-    queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
-    toast("Couldn’t update join policy");
-    await sync.refetchRoom();
-  } finally {
-    joinPolicySaving.value = false;
-  }
-}
 
 function onOpenRecording(recordingArtifactId: string) {
   router.push({ name: "recording", params: { recordingId: recordingArtifactId } }).catch(() => undefined);
@@ -300,12 +242,12 @@ function onOpenNotes(notesArtifactId: string) {
               <MeetingCaptureToggles
                 v-if="isHost"
                 :view="captureView"
-                @update="onCaptureUpdate"
+                @update="settings.onCaptureUpdate"
               />
               <MeetingJoinPolicyControl
                 v-if="isHost"
                 :view="joinPolicyView"
-                @update="onJoinPolicyUpdate"
+                @update="settings.onJoinPolicyUpdate"
               />
             </div>
           </template>
