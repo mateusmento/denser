@@ -2,21 +2,19 @@
 import type {
   ArtifactId,
   MeetingAttendeeId,
-  MeetingAttendeeView,
   MeetingId,
   MeetingJoinPolicy,
-  MeetingView,
   UserId,
 } from "@denser/contracts";
 import { toast } from "@denser/design-system";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQueryClient } from "@tanstack/vue-query";
 import { apiClient } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { useMeetingRoom } from "@/lib/realtime/useMeetingRoom";
 import { useAuthSession } from "@/modules/auth/composables/useAuthSession";
 import { useCameraPreview } from "../composables/useCameraPreview";
+import { useMeetingRoomSync } from "../composables/useMeetingRoomSync";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
 import MeetingJoinPolicyControl, {
   type MeetingJoinPolicyControlView,
@@ -29,10 +27,7 @@ import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-
 import type { MeetingLobbyPanelView } from "../types";
 import {
   applyJoinPolicy,
-  applyMeetingAttendeeUpdated,
-  applyMeetingUpdated,
   buildJoinPolicyPatchInput,
-  didMeetingEnd,
   mapInCallAttendees,
   resolveLobbyAttendees,
   resolveLobbyPhase,
@@ -45,6 +40,7 @@ const props = defineProps<{
 const router = useRouter();
 const queryClient = useQueryClient();
 const { user } = useAuthSession();
+const userId = computed(() => user.value?.id as UserId | undefined);
 
 const cameraOn = ref(true);
 const micOn = ref(true);
@@ -57,60 +53,9 @@ const waitingMeetingId = ref<MeetingId | null>(null);
 /** Attendee currently being admitted by the host, if any. */
 const actingAttendeeId = ref<MeetingAttendeeId | null>(null);
 
-const roomQuery = useQuery({
-  queryKey: computed(() => queryKeys.meetingRoom(props.meetingRoomId)),
-  queryFn: async () => {
-    const { meetingRoom } = await apiClient.getMeetingRoom(props.meetingRoomId);
-    return meetingRoom;
-  },
-});
+const sync = useMeetingRoomSync(computed(() => props.meetingRoomId), { userId });
 
-const meetingsQuery = useQuery({
-  queryKey: computed(() => queryKeys.meetingRoomMeetings(props.meetingRoomId)),
-  queryFn: async () => {
-    const { meetings } = await apiClient.listMeetings(props.meetingRoomId);
-    return meetings;
-  },
-  refetchInterval: (query) => {
-    const meetings = query.state.data;
-    if (!meetings?.length) return false;
-    const pending = meetings.some(
-      (meeting) =>
-        meeting.transcriptionStatus === "pending" || meeting.notesStatus === "pending",
-    );
-    return pending ? 2_000 : false;
-  },
-});
-
-const liveMeeting = computed(
-  () => meetingsQuery.data.value?.find((meeting) => meeting.status === "live") ?? null,
-);
-
-const attendeesQuery = useQuery({
-  queryKey: computed(() =>
-    queryKeys.meetingAttendees(liveMeeting.value?.id ?? "none"),
-  ),
-  queryFn: async () => {
-    const live = liveMeeting.value;
-    if (!live) return [];
-    const { attendees } = await apiClient.listMeetingAttendees(live.id);
-    return attendees;
-  },
-  enabled: computed(() => liveMeeting.value !== null),
-});
-
-/** The current user’s own attendee row for the live meeting, if any. */
-const myAttendee = computed(() => {
-  const userId = user.value?.id;
-  if (!userId) return null;
-  return (
-    attendeesQuery.data.value?.find(
-      (attendee) => attendee.userId === userId && attendee.leftAt == null,
-    ) ?? null
-  );
-});
-
-watch(myAttendee, (mine) => {
+watch(sync.myAttendee, (mine) => {
   if (!waitingMeetingId.value || !mine) return;
   if (mine.admitted) {
     waitingMeetingId.value = null;
@@ -121,60 +66,23 @@ watch(myAttendee, (mine) => {
   }
 });
 
-watch(liveMeeting, (live) => {
-  if (!live) waitingMeetingId.value = null;
-});
-
-/**
- * Live room state: the lobby and the in-call People panel update from socket
- * events instead of polling. A meeting start flips the lobby to Join / Ask to
- * join, a knock appears in the People panel, an admit enters the guest — all
- * with no refetch on the hot path. The meetings poll stays only for the
- * history pipeline (transcription/notes jobs complete outside this feature).
- */
-useMeetingRoom(computed(() => props.meetingRoomId), {
-  onMeetingUpdated: (meeting) => {
-    if (meeting.meetingRoomArtifactId !== props.meetingRoomId) return;
-    const live = liveMeeting.value;
-    queryClient.setQueryData<MeetingView[]>(
-      queryKeys.meetingRoomMeetings(props.meetingRoomId),
-      (old) => applyMeetingUpdated(old, meeting),
-    );
-    if (live && live.id === meeting.id && didMeetingEnd(meeting)) {
-      // The meeting is over for everyone, not just the local user: leave the
-      // call view and drop the previous call’s attendees.
-      if (inCallMeetingId.value === meeting.id) inCallMeetingId.value = null;
-      waitingMeetingId.value = null;
-      queryClient.setQueryData<MeetingAttendeeView[]>(
-        queryKeys.meetingAttendees(meeting.id),
-        [],
-      );
-    }
-  },
-  onAttendeeUpdated: (attendee) => {
-    const live = liveMeeting.value;
-    if (!live || attendee.meetingId !== live.id) return;
-    queryClient.setQueryData<MeetingAttendeeView[]>(
-      queryKeys.meetingAttendees(live.id),
-      (old) => applyMeetingAttendeeUpdated(old, attendee),
-    );
-  },
-  onReconnect: () => {
-    // Events missed while disconnected are recovered by one refetch.
-    void meetingsQuery.refetch();
-    if (liveMeeting.value) void attendeesQuery.refetch();
-  },
+watch(sync.liveMeeting, (live) => {
+  if (!live) {
+    // No live meeting: nobody can be waiting or in a call anymore.
+    waitingMeetingId.value = null;
+    inCallMeetingId.value = null;
+  }
 });
 
 const roomTitle = computed(
-  () => roomQuery.data.value?.title?.trim() || "Meeting room",
+  () => sync.room.value?.title?.trim() || "Meeting room",
 );
 
 const isHost = computed(() => {
-  const room = roomQuery.data.value;
-  const userId = user.value?.id as UserId | undefined;
-  if (!room || !userId) return false;
-  return room.hostUserIds.includes(userId) || room.createdBy === userId;
+  const room = sync.room.value;
+  const currentUserId = userId.value;
+  if (!room || !currentUserId) return false;
+  return room.hostUserIds.includes(currentUserId) || room.createdBy === currentUserId;
 });
 
 /** Local camera preview, only while the lobby is shown. */
@@ -183,8 +91,8 @@ const { stream: previewStream } = useCameraPreview(
 );
 
 const lobbyView = computed((): MeetingLobbyPanelView => {
-  const room = roomQuery.data.value;
-  if (roomQuery.isPending.value) {
+  const room = sync.room.value;
+  if (sync.isRoomPending.value) {
     return {
       phase: "loading",
       roomTitle: "Meeting room",
@@ -196,7 +104,7 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
       canManageAttendees: false,
     };
   }
-  if (roomQuery.isError.value || !room) {
+  if (sync.isRoomError.value || !room) {
     return {
       phase: "error",
       roomTitle: "Meeting room",
@@ -210,13 +118,13 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
     };
   }
 
-  const live = liveMeeting.value;
+  const live = sync.liveMeeting.value;
   const phase = resolveLobbyPhase({
     isHost: isHost.value,
     live: live !== null,
     joinPolicy: room.joinPolicy,
     waitingToJoin: waitingMeetingId.value === live?.id,
-    myAttendee: myAttendee.value,
+    myAttendee: sync.myAttendee.value,
   });
 
   return {
@@ -225,7 +133,7 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
     joinPolicy: room.joinPolicy,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
-    attendees: resolveLobbyAttendees(live, attendeesQuery.data.value ?? []),
+    attendees: resolveLobbyAttendees(live, sync.attendees.value),
     previewStream: previewStream.value,
     acting: acting.value,
     canManageAttendees: isHost.value,
@@ -234,13 +142,13 @@ const lobbyView = computed((): MeetingLobbyPanelView => {
 });
 
 const inCallAttendees = computed(() =>
-  mapInCallAttendees(attendeesQuery.data.value ?? []),
+  mapInCallAttendees(sync.attendees.value),
 );
 
 /** Capture is running when the live meeting (or the room, before it starts) asks for recording or transcription. */
 const recordingActive = computed(() => {
-  const live = liveMeeting.value;
-  const room = roomQuery.data.value;
+  const live = sync.liveMeeting.value;
+  const room = sync.room.value;
   const record = live?.recordSession ?? room?.recordSession ?? false;
   const transcribe = live?.transcribe ?? room?.transcribe ?? false;
   return record || transcribe;
@@ -261,11 +169,11 @@ function formatMeetingTime(value: string | null | undefined): string | null {
 }
 
 const historyView = computed((): MeetingHistoryPanelView => {
-  const room = roomQuery.data.value;
-  if (meetingsQuery.isPending.value || roomQuery.isPending.value) {
+  const room = sync.room.value;
+  if (sync.isMeetingsPending.value || sync.isRoomPending.value) {
     return { state: "loading", roomTitle: room?.title || "Meeting room", meetings: [] };
   }
-  if (meetingsQuery.isError.value) {
+  if (sync.isMeetingsError.value) {
     return {
       state: "error",
       roomTitle: room?.title || "Meeting room",
@@ -273,7 +181,7 @@ const historyView = computed((): MeetingHistoryPanelView => {
       errorMessage: "Couldn’t load meetings.",
     };
   }
-  const meetings = meetingsQuery.data.value ?? [];
+  const meetings = sync.meetings.value;
   if (meetings.length === 0) {
     return { state: "empty", roomTitle: room?.title || "Meeting room", meetings: [] };
   }
@@ -292,7 +200,7 @@ const historyView = computed((): MeetingHistoryPanelView => {
 });
 
 const captureView = computed(() => {
-  const room = roomQuery.data.value;
+  const room = sync.room.value;
   return {
     recordSession: room?.recordSession ?? false,
     transcribe: room?.transcribe ?? false,
@@ -302,28 +210,24 @@ const captureView = computed(() => {
 });
 
 const joinPolicyView = computed((): MeetingJoinPolicyControlView => {
-  const room = roomQuery.data.value;
+  const room = sync.room.value;
   return {
     joinPolicy: room?.joinPolicy ?? "open",
     disabled: !isHost.value || joinPolicySaving.value,
   };
 });
 
-async function reloadMeetings() {
-  await meetingsQuery.refetch();
-}
-
 async function onStart() {
   if (acting.value || captureSaving.value) return;
   acting.value = true;
   try {
-    const room = roomQuery.data.value;
+    const room = sync.room.value;
     const { meeting } = await apiClient.startMeeting(props.meetingRoomId, {
       recordSession: room?.recordSession ?? false,
       transcribe: room?.transcribe ?? false,
       generateNotes: room?.generateNotes ?? false,
     });
-    await reloadMeetings();
+    await sync.reloadMeetings();
     inCallMeetingId.value = meeting.id;
   } catch {
     // leave lobby; user can retry
@@ -333,18 +237,18 @@ async function onStart() {
 }
 
 async function onJoin() {
-  const live = liveMeeting.value;
+  const live = sync.liveMeeting.value;
   if (!live || acting.value) return;
   acting.value = true;
   try {
     const { attendee } = await apiClient.joinMeeting(live.id);
     if (attendee.admitted) {
       inCallMeetingId.value = live.id;
-      await reloadMeetings();
+      await sync.reloadMeetings();
     } else {
       // POST /join returns 200 with a waiting attendee row; the 403 gate is on join-credentials.
       waitingMeetingId.value = live.id;
-      await attendeesQuery.refetch();
+      await sync.reloadAttendees();
     }
   } catch {
     toast("Couldn’t join this meeting");
@@ -358,7 +262,7 @@ async function onAskToJoin() {
 }
 
 async function onAdmit(attendeeId: string) {
-  const live = liveMeeting.value;
+  const live = sync.liveMeeting.value;
   if (!live || actingAttendeeId.value) return;
   // The lobby panel only carries plain string ids; the id is a branded
   // MeetingAttendeeId at the API boundary.
@@ -366,7 +270,7 @@ async function onAdmit(attendeeId: string) {
   actingAttendeeId.value = id;
   try {
     await apiClient.admitMeetingAttendee(live.id, id);
-    await attendeesQuery.refetch();
+    await sync.reloadAttendees();
   } catch {
     toast("Couldn’t admit this person");
   } finally {
@@ -377,7 +281,7 @@ async function onAdmit(attendeeId: string) {
 async function onCaptureUpdate(
   patch: Partial<{ recordSession: boolean; transcribe: boolean; generateNotes: boolean }>,
 ) {
-  const room = roomQuery.data.value;
+  const room = sync.room.value;
   if (!room || !isHost.value || captureSaving.value) return;
 
   const previous = room;
@@ -395,14 +299,14 @@ async function onCaptureUpdate(
   } catch {
     queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
     toast("Couldn’t update capture settings");
-    await roomQuery.refetch();
+    await sync.refetchRoom();
   } finally {
     captureSaving.value = false;
   }
 }
 
 async function onJoinPolicyUpdate(patch: { joinPolicy: MeetingJoinPolicy }) {
-  const room = roomQuery.data.value;
+  const room = sync.room.value;
   if (!room || !isHost.value || joinPolicySaving.value) return;
   if (patch.joinPolicy === room.joinPolicy) return;
 
@@ -421,7 +325,7 @@ async function onJoinPolicyUpdate(patch: { joinPolicy: MeetingJoinPolicy }) {
   } catch {
     queryClient.setQueryData(queryKeys.meetingRoom(props.meetingRoomId), previous);
     toast("Couldn’t update join policy");
-    await roomQuery.refetch();
+    await sync.refetchRoom();
   } finally {
     joinPolicySaving.value = false;
   }
@@ -437,7 +341,7 @@ function onOpenNotes(notesArtifactId: string) {
 
 function onLeftCall() {
   inCallMeetingId.value = null;
-  reloadMeetings().catch(() => undefined);
+  sync.reloadMeetings().catch(() => undefined);
 }
 
 function onEndedCall() {
@@ -445,12 +349,9 @@ function onEndedCall() {
   inCallMeetingId.value = null;
   waitingMeetingId.value = null;
   if (endedId) {
-    queryClient.setQueryData<MeetingAttendeeView[]>(
-      queryKeys.meetingAttendees(endedId),
-      [],
-    );
+    sync.clearAttendees(endedId);
   }
-  reloadMeetings().catch(() => undefined);
+  sync.reloadMeetings().catch(() => undefined);
 }
 
 onUnmounted(() => {
@@ -489,7 +390,7 @@ onUnmounted(() => {
           @ask-to-join="onAskToJoin()"
           @toggle-camera="cameraOn = !cameraOn"
           @toggle-mic="micOn = !micOn"
-          @retry="roomQuery.refetch()"
+          @retry="sync.refetchRoom()"
         >
           <template #options>
             <div class="space-y-5">
@@ -510,7 +411,7 @@ onUnmounted(() => {
       <template #history>
         <MeetingHistoryPanel
           :view="historyView"
-          @retry="reloadMeetings()"
+          @retry="sync.reloadMeetings()"
           @open-meeting="() => undefined"
           @open-recording="onOpenRecording"
           @open-notes="onOpenNotes"
