@@ -158,15 +158,13 @@ function onOpenNotes(notesArtifactId: string) {
         @toggle-mic="micOn = !micOn"
         @retry="sync.refetchRoom()"
       >
-        <template #options>
+        <template v-if="isHost" #options>
           <div class="space-y-5">
             <MeetingCaptureToggles
-              v-if="isHost"
               :view="captureView"
               @update="settings.onCaptureUpdate"
             />
             <MeetingJoinPolicyControl
-              v-if="isHost"
               :view="joinPolicyView"
               @update="settings.onJoinPolicyUpdate"
             />
