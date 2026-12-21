@@ -130,60 +130,58 @@ function onOpenNotes(notesArtifactId: string) {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-1 flex-col" data-slot="meeting-room-surface">
-    <MeetingInCallContainer
-      v-if="admission.inCallMeetingId"
-      :meeting-id="admission.inCallMeetingId"
-      :room-title="roomTitle"
-      :can-end="isHost"
-      :camera-on="cameraOn"
-      :mic-on="micOn"
-      :attendees="inCallAttendees"
-      :can-manage-attendees="isHost"
-      :acting-attendee-id="admission.actingAttendeeId"
-      :recording-active="recordingActive"
-      class="min-h-0 flex-1"
-      @left="admission.onLeftCall"
-      @ended="admission.onEndedCall"
-      @admit="admission.onAdmit"
-    />
+  <MeetingInCallContainer
+    v-if="admission.inCallMeetingId"
+    :meeting-id="admission.inCallMeetingId"
+    :room-title="roomTitle"
+    :can-end="isHost"
+    :camera-on="cameraOn"
+    :mic-on="micOn"
+    :attendees="inCallAttendees"
+    :can-manage-attendees="isHost"
+    :acting-attendee-id="admission.actingAttendeeId"
+    :recording-active="recordingActive"
+    class="min-h-0 flex-1"
+    @left="admission.onLeftCall"
+    @ended="admission.onEndedCall"
+    @admit="admission.onAdmit"
+  />
 
-    <MeetingRoomShell v-else :room-title="roomTitle">
-      <template #room>
-        <MeetingLobbyPanel
-          :view="lobbyView"
-          @start="admission.onStart()"
-          @join="admission.onJoin()"
-          @ask-to-join="admission.onJoin()"
-          @toggle-camera="cameraOn = !cameraOn"
-          @toggle-mic="micOn = !micOn"
-          @retry="sync.refetchRoom()"
-        >
-          <template #options>
-            <div class="space-y-5">
-              <MeetingCaptureToggles
-                v-if="isHost"
-                :view="captureView"
-                @update="settings.onCaptureUpdate"
-              />
-              <MeetingJoinPolicyControl
-                v-if="isHost"
-                :view="joinPolicyView"
-                @update="settings.onJoinPolicyUpdate"
-              />
-            </div>
-          </template>
-        </MeetingLobbyPanel>
-      </template>
-      <template #history>
-        <MeetingHistoryPanel
-          :view="historyView"
-          @retry="sync.reloadMeetings()"
-          @open-meeting="() => undefined"
-          @open-recording="onOpenRecording"
-          @open-notes="onOpenNotes"
-        />
-      </template>
-    </MeetingRoomShell>
-  </div>
+  <MeetingRoomShell v-else :room-title="roomTitle">
+    <template #room>
+      <MeetingLobbyPanel
+        :view="lobbyView"
+        @start="admission.onStart()"
+        @join="admission.onJoin()"
+        @ask-to-join="admission.onJoin()"
+        @toggle-camera="cameraOn = !cameraOn"
+        @toggle-mic="micOn = !micOn"
+        @retry="sync.refetchRoom()"
+      >
+        <template #options>
+          <div class="space-y-5">
+            <MeetingCaptureToggles
+              v-if="isHost"
+              :view="captureView"
+              @update="settings.onCaptureUpdate"
+            />
+            <MeetingJoinPolicyControl
+              v-if="isHost"
+              :view="joinPolicyView"
+              @update="settings.onJoinPolicyUpdate"
+            />
+          </div>
+        </template>
+      </MeetingLobbyPanel>
+    </template>
+    <template #history>
+      <MeetingHistoryPanel
+        :view="historyView"
+        @retry="sync.reloadMeetings()"
+        @open-meeting="() => undefined"
+        @open-recording="onOpenRecording"
+        @open-notes="onOpenNotes"
+      />
+    </template>
+  </MeetingRoomShell>
 </template>
