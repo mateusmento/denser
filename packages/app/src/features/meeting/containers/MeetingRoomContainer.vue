@@ -491,15 +491,13 @@ onUnmounted(() => {
           @toggle-mic="micOn = !micOn"
           @retry="roomQuery.refetch()"
         >
-          <template #options>
+          <template v-if="isHost" #options>
             <div class="space-y-5">
               <MeetingCaptureToggles
-                v-if="isHost"
                 :view="captureView"
                 @update="onCaptureUpdate"
               />
               <MeetingJoinPolicyControl
-                v-if="isHost"
                 :view="joinPolicyView"
                 @update="onJoinPolicyUpdate"
               />
