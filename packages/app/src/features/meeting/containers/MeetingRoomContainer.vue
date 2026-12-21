@@ -18,7 +18,9 @@ import MeetingInCallContainer from "./MeetingInCallContainer.vue";
 import {
   buildHistoryView,
   buildLobbyView,
+  isMeetingHost,
   mapInCallAttendees,
+  resolveRecordingActive,
 } from "../lib/lobby-view.js";
 
 const props = defineProps<{
@@ -38,12 +40,7 @@ const roomTitle = computed(
   () => sync.room.value?.title?.trim() || "Meeting room",
 );
 
-const isHost = computed(() => {
-  const room = sync.room.value;
-  const currentUserId = userId.value;
-  if (!room || !currentUserId) return false;
-  return room.hostUserIds.includes(currentUserId) || room.createdBy === currentUserId;
-});
+const isHost = computed(() => isMeetingHost(sync.room.value, userId.value));
 
 const settings = useMeetingRoomSettings({
   meetingRoomId: computed(() => props.meetingRoomId),
@@ -90,14 +87,9 @@ const inCallAttendees = computed(() =>
   mapInCallAttendees(sync.attendees.value),
 );
 
-/** Capture is running when the live meeting (or the room, before it starts) asks for recording or transcription. */
-const recordingActive = computed(() => {
-  const live = sync.liveMeeting.value;
-  const room = sync.room.value;
-  const record = live?.recordSession ?? room?.recordSession ?? false;
-  const transcribe = live?.transcribe ?? room?.transcribe ?? false;
-  return record || transcribe;
-});
+const recordingActive = computed(() =>
+  resolveRecordingActive(sync.liveMeeting.value, sync.room.value),
+);
 
 const historyView = computed(() =>
   buildHistoryView({

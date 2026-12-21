@@ -3,6 +3,7 @@ import type {
   MeetingJoinPolicy,
   MeetingRoomView,
   MeetingView,
+  UserId,
 } from "@denser/contracts";
 import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types.js";
 import type { MeetingInCallAttendeeView } from "../incall-types.js";
@@ -136,6 +137,28 @@ export function applyJoinPolicy(
   joinPolicy: MeetingJoinPolicy,
 ): MeetingRoomView {
   return { ...room, joinPolicy };
+}
+
+/**
+ * A host is anyone on the host list, or the room's creator. Mirrors the
+ * server rule in domains/meetings/meeting-hosts.ts.
+ */
+export function isMeetingHost(
+  room: MeetingRoomView | null | undefined,
+  userId: UserId | undefined,
+): boolean {
+  if (!room || !userId) return false;
+  return room.hostUserIds.includes(userId) || room.createdBy === userId;
+}
+
+/** Capture is running when the live meeting (or the room, before it starts) asks for recording or transcription. */
+export function resolveRecordingActive(
+  live: MeetingView | null,
+  room: MeetingRoomView | null | undefined,
+): boolean {
+  const record = live?.recordSession ?? room?.recordSession ?? false;
+  const transcribe = live?.transcribe ?? room?.transcribe ?? false;
+  return record || transcribe;
 }
 
 export function formatMeetingTime(value: string | null | undefined): string | null {

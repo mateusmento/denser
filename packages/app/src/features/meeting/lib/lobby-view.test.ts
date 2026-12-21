@@ -11,12 +11,14 @@ import {
   didMeetingEnd,
   formatMeetingTime,
   isJoinPolicyKnock,
+  isMeetingHost,
   joinPolicyLabel,
   mapInCallAttendees,
   mapLobbyAttendees,
   mapPresentAttendees,
   resolveLobbyAttendees,
   resolveLobbyPhase,
+  resolveRecordingActive,
   toggleJoinPolicy,
   type BuildHistoryViewInput,
   type BuildLobbyViewInput,
@@ -557,4 +559,41 @@ test("formatMeetingTime returns null without a value and a label with one", () =
   const label = formatMeetingTime("2026-12-20T19:00:00.000Z");
   assert.equal(typeof label, "string");
   assert.ok((label ?? "").length > 0);
+});
+
+test("isMeetingHost matches the host list and the creator", () => {
+  const creator = "user-creator" as MeetingRoomView["createdBy"];
+  const host = "user-host" as MeetingRoomView["createdBy"];
+  const guest = "user-guest" as MeetingRoomView["createdBy"];
+  const testRoom = room({ hostUserIds: [host], createdBy: creator });
+  assert.equal(isMeetingHost(testRoom, host), true);
+  assert.equal(isMeetingHost(testRoom, creator), true);
+  assert.equal(isMeetingHost(testRoom, guest), false);
+  assert.equal(isMeetingHost(null, host), false);
+  assert.equal(isMeetingHost(testRoom, undefined), false);
+});
+
+test("resolveRecordingActive falls back from the live meeting to the room", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"] });
+  const testRoom = room();
+  assert.equal(resolveRecordingActive(null, null), false);
+  assert.equal(resolveRecordingActive(null, testRoom), false);
+  assert.equal(
+    resolveRecordingActive(meeting({ id: "meeting-1" as MeetingView["id"], recordSession: true }), testRoom),
+    true,
+  );
+  assert.equal(
+    resolveRecordingActive(live, room({ transcribe: true })),
+    true,
+  );
+  // A live meeting that explicitly disables capture overrides the room.
+  assert.equal(
+    resolveRecordingActive(meeting({ id: "meeting-1" as MeetingView["id"], recordSession: false, transcribe: false }), room({ recordSession: true })),
+    false,
+  );
+  // A live meeting with no capture set falls back to the room.
+  assert.equal(
+    resolveRecordingActive(live, room({ recordSession: true })),
+    true,
+  );
 });
