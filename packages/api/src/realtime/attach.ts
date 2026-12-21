@@ -9,7 +9,7 @@ import { bindRealtimeServer } from "./emit.js";
 import { bindScheduledMessageRealtime } from "./scheduled-message-events.js";
 import { bindUserNotificationsRealtime } from "./user-notifications.js";
 import { registerPresenceHandlers } from "./handlers.js";
-import { registerMeetingRoomHandlers } from "./meeting-handlers.js";
+import { registerMeetingRoomHandlers } from "../domains/meetings/socket-handlers.js";
 import { userRoom } from "./rooms.js";
 
 export type DenserServer = SocketServer<ClientToServerEvents, ServerToClientEvents>;
