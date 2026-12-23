@@ -70,7 +70,7 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const revision = ref(0);
 
   const captionsActive = computed(() => {
-    revision.value;
+    void revision.value;
     return (
       phase.value === "connected" &&
       Boolean(room.value?.localParticipant?.isMicrophoneEnabled)
@@ -200,7 +200,7 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   }
 
   const view = computed((): MeetingInCallSessionView => {
-    revision.value;
+    void revision.value;
     const current = room.value;
     const local = current?.localParticipant;
     const tiles: MeetingInCallTileView[] = [];
