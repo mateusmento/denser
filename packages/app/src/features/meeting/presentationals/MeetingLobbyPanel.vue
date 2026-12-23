@@ -10,7 +10,7 @@ import {
 } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { MeetingLobbyPanelView } from "../types";
-import { isJoinPolicyKnock, micLevelBarHeights } from "../lib/lobby-view.js";
+import { isJoinPolicyKnock, formatInCallSummary, micLevelBarHeights } from "../lib/lobby-view.js";
 import { participantGradient } from "../lib/tile-gradient.js";
 
 const props = withDefaults(
@@ -26,6 +26,7 @@ const emit = defineEmits<{
   start: [];
   join: [];
   askToJoin: [];
+  cancelKnock: [];
   toggleCamera: [];
   toggleMic: [];
   retry: [];
@@ -66,6 +67,9 @@ const knockHint = computed(() =>
     ? "Guests wait for the host to admit them."
     : "Anyone can join directly.",
 );
+const inCallSummary = computed(() =>
+  formatInCallSummary(props.view.attendees.map((attendee) => attendee.name)),
+);
 
 function primaryLabel(): string {
   switch (props.view.phase) {
@@ -75,8 +79,6 @@ function primaryLabel(): string {
       return "Join";
     case "live_knock":
       return "Ask to join";
-    case "waiting_admit":
-      return "Waiting for host…";
     default:
       return "Join";
   }
@@ -86,8 +88,7 @@ function showPrimary(): boolean {
   return (
     props.view.phase === "idle_host" ||
     props.view.phase === "live_open" ||
-    props.view.phase === "live_knock" ||
-    props.view.phase === "waiting_admit"
+    props.view.phase === "live_knock"
   );
 }
 
@@ -189,7 +190,8 @@ function onPrimary() {
               @click="emit('toggleMic')"
             >
               <component :is="view.micOn ? MicIcon : MicOffIcon" class="size-4" aria-hidden="true" />
-            </Button>            <Button
+            </Button>
+            <Button
               type="button"
               size="icon"
               :variant="view.cameraOn ? 'secondary' : 'destructive'"
@@ -233,40 +235,47 @@ function onPrimary() {
             <p v-if="$slots.knock" class="text-xs text-muted-foreground">{{ knockHint }}</p>
           </div>
 
-          <div v-if="isLive && view.attendees.length" class="space-y-2">
-            <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              In the call
-            </p>
-            <ul class="space-y-2">
-              <li
-                v-for="attendee in view.attendees"
+          <div
+            v-if="isLive && view.attendees.length"
+            class="flex items-center gap-3 rounded-2xl bg-muted/50 p-3.5"
+            data-slot="meeting-lobby-in-call"
+          >
+            <div class="flex shrink-0 -space-x-2" aria-hidden="true">
+              <span
+                v-for="attendee in view.attendees.slice(0, 3)"
                 :key="attendee.id"
-                class="flex items-center gap-2.5 text-sm"
+                class="flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white"
+                :style="{ background: participantGradient(attendee.name) }"
               >
-                <span
-                  class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                  :style="{ background: participantGradient(attendee.name) }"
-                >
-                  {{ attendee.name.slice(0, 1).toUpperCase() }}
-                </span>
-                {{ attendee.name }}
-              </li>
-            </ul>
+                {{ attendee.name.slice(0, 1).toUpperCase() }}
+              </span>
+            </div>
+            <p class="text-sm">{{ inCallSummary }}</p>
           </div>
 
           <Button
             v-if="showPrimary()"
             size="lg"
             class="w-full"
-            :disabled="view.acting || view.phase === 'waiting_admit'"
+            :disabled="view.acting"
             data-slot="meeting-lobby-primary"
             @click="onPrimary"
           >
             {{ view.acting ? "Working…" : primaryLabel() }}
           </Button>
-          <p v-if="view.phase === 'waiting_admit'" class="text-sm text-muted-foreground">
-            The host will let you in when they’re ready.
-          </p>
+          <div
+            v-if="view.phase === 'waiting_admit'"
+            class="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
+            data-slot="meeting-lobby-waiting"
+          >
+            <p class="text-sm font-medium">Waiting to be admitted</p>
+            <p class="text-sm text-muted-foreground">
+              The host can see you knocking. Keep this tab open.
+            </p>
+            <Button variant="outline" size="sm" class="w-fit" @click="emit('cancelKnock')">
+              Cancel request
+            </Button>
+          </div>
 
           <div
             v-if="$slots.capture"
@@ -280,6 +289,23 @@ function onPrimary() {
               </p>
             </div>
             <slot name="capture" />
+          </div>
+          <div
+            v-else-if="!view.canManageAttendees && isLive && view.recordingActive"
+            class="flex items-start gap-2.5 rounded-2xl bg-red-500/10 p-4"
+            data-slot="meeting-lobby-recording-notice"
+          >
+            <span class="mt-1.5 size-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+            <div class="space-y-0.5">
+              <p class="text-sm font-medium">This meeting is being recorded</p>
+              <p class="text-xs text-muted-foreground">
+                {{
+                  view.transcribing
+                    ? "Your audio is being recorded and transcribed."
+                    : "Your audio is being recorded."
+                }}
+              </p>
+            </div>
           </div>
         </div>
       </div>

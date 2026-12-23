@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { defineMeta } from "sb-addon-vue-csf";
 import type { MeetingLobbyPanelView } from "../types";
+import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
+import MeetingJoinPolicyControl from "../presentationals/MeetingJoinPolicyControl.vue";
 import MeetingLobbyPanel from "../presentationals/MeetingLobbyPanel.vue";
 
 const { Story } = defineMeta({
@@ -57,6 +59,13 @@ const waitingAdmit: MeetingLobbyPanelView = {
   attendees: [],
 };
 const micOn: MeetingLobbyPanelView = { ...base, phase: "live_open", micOn: true };
+const liveOpenGuestRecording: MeetingLobbyPanelView = {
+  ...base,
+  phase: "live_open",
+  recordingActive: true,
+  transcribing: true,
+  attendees: [{ id: "1", name: "Alice", admitted: true }],
+};
 </script>
 
 <template>
@@ -80,6 +89,21 @@ const micOn: MeetingLobbyPanelView = { ...base, phase: "live_open", micOn: true 
   </Story>
   <Story as-child name="MicOn">
     <MeetingLobbyPanel :view="micOn" :mic-level="0.6" />
+  </Story>
+  <Story as-child name="LiveOpenGuestRecording">
+    <MeetingLobbyPanel :view="liveOpenGuestRecording" />
+  </Story>
+  <Story as-child name="LiveKnockHostSlots">
+    <MeetingLobbyPanel :view="liveKnockHost">
+      <template #capture>
+        <MeetingCaptureToggles
+          :view="{ recordSession: true, transcribe: false, generateNotes: false }"
+        />
+      </template>
+      <template #knock>
+        <MeetingJoinPolicyControl :view="{ joinPolicy: 'knock' }" />
+      </template>
+    </MeetingLobbyPanel>
   </Story>
   <Story as-child name="Loading">
     <MeetingLobbyPanel :view="{ ...base, phase: 'loading' }" />

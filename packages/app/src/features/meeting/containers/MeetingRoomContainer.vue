@@ -161,6 +161,7 @@ function onOpenNotes(notesArtifactId: string) {
         @start="admission.onStart()"
         @join="admission.onJoin()"
         @ask-to-join="admission.onJoin()"
+        @cancel-knock="admission.onCancelKnock"
         @toggle-camera="cameraOn = !cameraOn"
         @toggle-mic="micOn = !micOn"
         @retry="sync.refetchRoom()"

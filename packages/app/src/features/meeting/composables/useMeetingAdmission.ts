@@ -101,6 +101,14 @@ export function useMeetingAdmission(options: MeetingAdmissionOptions) {
     }
   }
 
+  function onCancelKnock() {
+    const waitingId = waitingMeetingId.value;
+    waitingMeetingId.value = null;
+    if (waitingId) {
+      apiClient.leaveMeeting(waitingId).catch(() => undefined);
+    }
+  }
+
   async function onAdmit(attendeeId: string) {
     const live = liveMeeting.value;
     if (!live || actingAttendeeId.value) return;
@@ -147,6 +155,7 @@ export function useMeetingAdmission(options: MeetingAdmissionOptions) {
     waitingMeetingId,
     onStart,
     onJoin,
+    onCancelKnock,
     onAdmit,
     onLeftCall,
     onEndedCall,
