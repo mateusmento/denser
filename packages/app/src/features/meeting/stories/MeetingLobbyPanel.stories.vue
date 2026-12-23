@@ -19,6 +19,9 @@ const base: Omit<MeetingLobbyPanelView, "phase"> = {
   previewStream: null,
   acting: false,
   canManageAttendees: false,
+  previewName: "Mateus (you)",
+  recordingActive: false,
+  transcribing: false,
 };
 
 const idleHost: MeetingLobbyPanelView = { ...base, phase: "idle_host" };

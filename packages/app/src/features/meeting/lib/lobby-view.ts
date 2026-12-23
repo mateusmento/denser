@@ -73,6 +73,15 @@ export function mapPresentAttendees(
   return mapLobbyAttendees(attendees).filter((attendee) => attendee.admitted);
 }
 
+/** "Ana, Bruno and Carla are in the call" from the live attendee names. */
+export function formatInCallSummary(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return `${names[0]} is in the call`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are in the call`;
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]} are in the call`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more are in the call`;
+}
+
 /** Attendees for the in-call People panel, keeping the waiting state visible to the host. */
 export function mapInCallAttendees(
   attendees: readonly MeetingAttendeeView[],
@@ -175,6 +184,20 @@ export function formatMeetingTime(value: string | null | undefined): string | nu
   }
 }
 
+const MIC_BAR_FACTORS = [0.55, 0.75, 1, 0.85, 0.65];
+
+/** Five mic-meter bar heights (px, 3..14) from a 0..1 level. */
+export function micLevelBarHeights(level: number): number[] {
+  const clamped = Math.min(1, Math.max(0, level));
+  return MIC_BAR_FACTORS.map((factor) => Math.round(3 + clamped * 11 * factor));
+}
+
+/** Name chip text for the local preview: the user's name, or a bare "You" with no name. */
+export function formatLocalName(name: string | null | undefined): string {
+  const trimmed = name?.trim();
+  return trimmed ? `${trimmed} (you)` : "You";
+}
+
 export type BuildLobbyViewInput = {
   isRoomPending: boolean;
   isRoomError: boolean;
@@ -183,6 +206,8 @@ export type BuildLobbyViewInput = {
   isHost: boolean;
   waitingToJoin: boolean;
   myAttendee: MeetingAttendeeView | null;
+  /** The signed-in user's display name, for the preview name chip. */
+  displayName: string | null | undefined;
   cameraOn: boolean;
   micOn: boolean;
   attendees: readonly MeetingAttendeeView[];
@@ -204,6 +229,9 @@ export function buildLobbyView(input: BuildLobbyViewInput): MeetingLobbyPanelVie
       attendees: [],
       acting: input.acting,
       canManageAttendees: false,
+      previewName: formatLocalName(input.displayName),
+      recordingActive: false,
+      transcribing: false,
     };
   }
   if (isRoomError || !room) {
@@ -217,6 +245,9 @@ export function buildLobbyView(input: BuildLobbyViewInput): MeetingLobbyPanelVie
       acting: false,
       canManageAttendees: false,
       errorMessage: "Couldn’t load this meeting room.",
+      previewName: formatLocalName(input.displayName),
+      recordingActive: false,
+      transcribing: false,
     };
   }
 
@@ -239,6 +270,9 @@ export function buildLobbyView(input: BuildLobbyViewInput): MeetingLobbyPanelVie
     acting: input.acting,
     canManageAttendees: input.isHost,
     actingAttendeeId: input.actingAttendeeId,
+    previewName: formatLocalName(input.displayName),
+    recordingActive: resolveRecordingActive(input.live, room),
+    transcribing: input.live?.transcribe ?? room?.transcribe ?? false,
   };
 }
 

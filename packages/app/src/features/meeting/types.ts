@@ -29,5 +29,11 @@ export type MeetingLobbyPanelView = {
   canManageAttendees: boolean;
   /** Attendee currently being admitted/rejected, if any. */
   actingAttendeeId?: string | null;
+  /** Name chip text for the local preview ("Mateus (you)"). */
+  previewName: string;
+  /** A capture is running (live meeting, falling back to the room). */
+  recordingActive: boolean;
+  /** A transcript is being generated (live meeting, falling back to the room). */
+  transcribing: boolean;
   errorMessage?: string;
 };

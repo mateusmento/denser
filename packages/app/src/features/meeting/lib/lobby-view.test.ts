@@ -9,6 +9,8 @@ import {
   buildJoinPolicyPatchInput,
   buildLobbyView,
   didMeetingEnd,
+  formatInCallSummary,
+  formatLocalName,
   formatMeetingTime,
   isJoinPolicyKnock,
   isMeetingHost,
@@ -16,6 +18,7 @@ import {
   mapInCallAttendees,
   mapLobbyAttendees,
   mapPresentAttendees,
+  micLevelBarHeights,
   resolveLobbyAttendees,
   resolveLobbyPhase,
   resolveRecordingActive,
@@ -414,6 +417,7 @@ const lobbyInput = (partial: Partial<BuildLobbyViewInput> = {}): BuildLobbyViewI
   isHost: false,
   waitingToJoin: false,
   myAttendee: null,
+  displayName: null,
   cameraOn: true,
   micOn: true,
   attendees: [],
@@ -596,4 +600,50 @@ test("resolveRecordingActive falls back from the live meeting to the room", () =
     resolveRecordingActive(live, room({ recordSession: true })),
     true,
   );
+});
+
+test("mic meter bars span 3..14px and clamp outside 0..1", () => {
+  assert.deepEqual(micLevelBarHeights(0), [3, 3, 3, 3, 3]);
+  assert.deepEqual(micLevelBarHeights(1), [9, 11, 14, 12, 10]);
+  assert.deepEqual(micLevelBarHeights(2), micLevelBarHeights(1));
+  assert.deepEqual(micLevelBarHeights(-0.5), micLevelBarHeights(0));
+  const half = micLevelBarHeights(0.5);
+  assert.equal(half.length, 5);
+  assert.ok(half.every((height, i) => height >= 3 && height <= micLevelBarHeights(1)[i]!));
+});
+
+test("preview name chip marks the local user, or falls back to a bare You", () => {
+  assert.equal(formatLocalName("Mateus"), "Mateus (you)");
+  assert.equal(formatLocalName("  Ana  "), "Ana (you)");
+  assert.equal(formatLocalName(null), "You");
+  assert.equal(formatLocalName(undefined), "You");
+  assert.equal(formatLocalName(""), "You");
+  assert.equal(formatLocalName("   "), "You");
+});
+
+test("in-call summary names the people in the call", () => {
+  assert.equal(formatInCallSummary([]), "");
+  assert.equal(formatInCallSummary(["Ana"]), "Ana is in the call");
+  assert.equal(formatInCallSummary(["Ana", "Bruno"]), "Ana and Bruno are in the call");
+  assert.equal(
+    formatInCallSummary(["Ana", "Bruno", "Carla"]),
+    "Ana, Bruno and Carla are in the call",
+  );
+  assert.equal(
+    formatInCallSummary(["Ana", "Bruno", "Carla", "David"]),
+    "Ana, Bruno and 2 more are in the call",
+  );
+});
+
+test("lobby view carries the preview name and the capture state", () => {
+  const live = meeting({ id: "meeting-1" as MeetingView["id"], recordSession: true });
+  const view = buildLobbyView(lobbyInput({ isHost: true, live, displayName: "Mateus" }));
+  assert.equal(view.previewName, "Mateus (you)");
+  assert.equal(view.recordingActive, true);
+  assert.equal(view.transcribing, false);
+
+  const loading = buildLobbyView(lobbyInput({ isRoomPending: true }));
+  assert.equal(loading.previewName, "You");
+  assert.equal(loading.recordingActive, false);
+  assert.equal(loading.transcribing, false);
 });
