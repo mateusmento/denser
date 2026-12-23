@@ -140,7 +140,6 @@ export function useMeetingAdmission(options: MeetingAdmissionOptions) {
     }
   });
 
-  // Reactive so the template reads the ids unwrapped; functions stay plain references.
   return reactive({
     acting,
     actingAttendeeId,
