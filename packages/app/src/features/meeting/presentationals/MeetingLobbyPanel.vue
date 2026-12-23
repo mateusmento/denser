@@ -14,12 +14,17 @@ import {
 } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { MeetingLobbyPanelView } from "../types";
-import { joinPolicyLabel } from "../lib/lobby-view.js";
+import { joinPolicyLabel, micLevelBarHeights } from "../lib/lobby-view.js";
 import { participantGradient } from "../lib/tile-gradient.js";
 
-const props = defineProps<{
-  view: MeetingLobbyPanelView;
-}>();
+const props = withDefaults(
+  defineProps<{
+    view: MeetingLobbyPanelView;
+    /** Live mic level (0..1) for the name-chip meter; 0 when silent or muted. */
+    micLevel?: number;
+  }>(),
+  { micLevel: 0 },
+);
 
 const emit = defineEmits<{
   start: [];
@@ -52,6 +57,8 @@ const isLive = computed(
     props.view.phase === "live_knock" ||
     props.view.phase === "waiting_admit",
 );
+
+const micBarHeights = computed(() => micLevelBarHeights(props.micLevel));
 
 function primaryLabel(): string {
   switch (props.view.phase) {
@@ -134,6 +141,37 @@ function onPrimary() {
             </p>
           </div>
 
+          <span
+            class="absolute top-4 left-4 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm"
+            data-slot="meeting-lobby-preview-chip"
+          >
+            Preview
+          </span>
+
+          <div
+            class="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-black/55 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm"
+            data-slot="meeting-lobby-name-chip"
+          >
+            <span v-if="view.micOn" class="flex h-3.5 items-end gap-px" aria-hidden="true">
+              <span
+                v-for="(height, i) in micBarHeights"
+                :key="i"
+                class="w-[3px] rounded-full bg-emerald-400"
+                :style="{ height: `${height}px` }"
+              />
+            </span>
+            <span v-else class="flex h-3.5 items-end gap-px" aria-hidden="true">
+              <span
+                v-for="i in 5"
+                :key="i"
+                class="w-[3px] rounded-full bg-white/40"
+                style="height: 4px"
+              />
+            </span>
+            <MicOffIcon v-if="!view.micOn" class="size-3.5 text-white/70" aria-hidden="true" />
+            {{ view.previewName }}
+          </div>
+
           <div class="absolute inset-x-0 bottom-4 flex justify-center gap-2">
             <Button
               type="button"
@@ -144,8 +182,7 @@ function onPrimary() {
               @click="emit('toggleMic')"
             >
               <component :is="view.micOn ? MicIcon : MicOffIcon" class="size-4" aria-hidden="true" />
-            </Button>
-            <Button
+            </Button>            <Button
               type="button"
               size="icon"
               :variant="view.cameraOn ? 'secondary' : 'destructive'"

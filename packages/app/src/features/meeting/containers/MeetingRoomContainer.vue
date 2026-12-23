@@ -7,6 +7,7 @@ import { useCameraPreview } from "../composables/useCameraPreview";
 import { useMeetingAdmission } from "../composables/useMeetingAdmission";
 import { useMeetingRoomSettings } from "../composables/useMeetingRoomSettings";
 import { useMeetingRoomSync } from "../composables/useMeetingRoomSync";
+import { useMicLevel } from "../composables/useMicLevel";
 import MeetingCaptureToggles from "../presentationals/MeetingCaptureToggles.vue";
 import MeetingJoinPolicyControl, {
   type MeetingJoinPolicyControlView,
@@ -63,7 +64,11 @@ const admission = useMeetingAdmission({
 /** Local camera preview, only while the lobby is shown. */
 const { stream: previewStream } = useCameraPreview(
   computed(() => cameraOn.value && admission.inCallMeetingId === null),
+  { micOn },
 );
+
+/** Live mic level from the preview stream, for the lobby name-chip meter. */
+const { level: micLevel } = useMicLevel(previewStream, micOn);
 
 const lobbyView = computed(() =>
   buildLobbyView({
@@ -74,6 +79,7 @@ const lobbyView = computed(() =>
     isHost: isHost.value,
     waitingToJoin: admission.waitingMeetingId === sync.liveMeeting.value?.id,
     myAttendee: sync.myAttendee.value,
+    displayName: user.value?.name ?? null,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
     attendees: sync.attendees.value,
@@ -151,6 +157,7 @@ function onOpenNotes(notesArtifactId: string) {
     <template #room>
       <MeetingLobbyPanel
         :view="lobbyView"
+        :mic-level="micLevel"
         @start="admission.onStart()"
         @join="admission.onJoin()"
         @ask-to-join="admission.onJoin()"

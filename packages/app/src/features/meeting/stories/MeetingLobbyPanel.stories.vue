@@ -56,6 +56,7 @@ const waitingAdmit: MeetingLobbyPanelView = {
   joinPolicy: "knock",
   attendees: [],
 };
+const micOn: MeetingLobbyPanelView = { ...base, phase: "live_open", micOn: true };
 </script>
 
 <template>
@@ -76,6 +77,9 @@ const waitingAdmit: MeetingLobbyPanelView = {
   </Story>
   <Story as-child name="WaitingAdmit">
     <MeetingLobbyPanel :view="waitingAdmit" />
+  </Story>
+  <Story as-child name="MicOn">
+    <MeetingLobbyPanel :view="micOn" :mic-level="0.6" />
   </Story>
   <Story as-child name="Loading">
     <MeetingLobbyPanel :view="{ ...base, phase: 'loading' }" />
