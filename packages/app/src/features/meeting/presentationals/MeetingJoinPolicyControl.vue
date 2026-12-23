@@ -34,8 +34,8 @@ function onToggle() {
     class="h-8 gap-1.5 rounded-full px-3 text-xs"
     :class="
       isKnock
-        ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-        : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+        ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300 hover:bg-amber-500/20 hover:text-amber-700 dark:hover:bg-amber-500/20 dark:hover:text-amber-300'
+        : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-700 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-300'
     "
     :aria-pressed="isKnock"
     :disabled="view.disabled"
