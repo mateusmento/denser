@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MeetingId } from "@denser/contracts";
 import { apiClient } from "@/lib/api";
-import { computed, onMounted, ref, toRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 import { useMeetingLiveKitSession } from "../composables/useMeetingLiveKitSession";
 import type { MeetingInCallAttendeeView } from "../incall-types";
 import MeetingInCallPanel from "../presentationals/MeetingInCallPanel.vue";
@@ -95,9 +95,20 @@ onMounted(() => {
   join().catch(() => undefined);
 });
 
+onBeforeUnmount(() => {
+  apiClient.leaveMeeting(props.meetingId).catch(() => undefined);
+});
+
 watch(
   () => props.meetingId,
-  () => {
+  async (_next, prev) => {
+    if (prev) {
+      try {
+        await apiClient.leaveMeeting(prev);
+      } catch {
+        // Still join the new meeting even if leaving the old one fails.
+      }
+    }
     join().catch(() => undefined);
   },
 );
