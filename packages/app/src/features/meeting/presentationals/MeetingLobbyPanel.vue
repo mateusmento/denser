@@ -1,12 +1,8 @@
 <script setup lang="ts">
+import { Button } from "@denser/design-system";
 import {
-  Button,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@denser/design-system";
-import {
-  ChevronDownIcon,
+  LockIcon,
+  LockOpenIcon,
   MicIcon,
   MicOffIcon,
   VideoIcon,
@@ -14,7 +10,7 @@ import {
 } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { MeetingLobbyPanelView } from "../types";
-import { joinPolicyLabel, micLevelBarHeights } from "../lib/lobby-view.js";
+import { isJoinPolicyKnock, micLevelBarHeights } from "../lib/lobby-view.js";
 import { participantGradient } from "../lib/tile-gradient.js";
 
 const props = withDefaults(
@@ -36,7 +32,6 @@ const emit = defineEmits<{
 }>();
 
 const videoRef = ref<HTMLVideoElement | null>(null);
-const optionsOpen = ref(false);
 
 watch(
   () => [props.view.previewStream, videoRef.value] as const,
@@ -59,6 +54,18 @@ const isLive = computed(
 );
 
 const micBarHeights = computed(() => micLevelBarHeights(props.micLevel));
+
+const statusText = computed(() =>
+  props.view.phase === "idle_guest"
+    ? "Waiting for a host to start the meeting."
+    : "Not started yet",
+);
+const isKnockPolicy = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
+const knockHint = computed(() =>
+  isKnockPolicy.value
+    ? "Guests wait for the host to admit them."
+    : "Anyone can join directly.",
+);
 
 function primaryLabel(): string {
   switch (props.view.phase) {
@@ -202,17 +209,28 @@ function onPrimary() {
         <div class="flex flex-col gap-4">
           <div class="space-y-1.5">
             <h2 class="text-xl font-semibold leading-tight">{{ view.roomTitle }}</h2>
-            <p class="text-sm text-muted-foreground">
+            <p class="flex items-center gap-2 text-sm text-muted-foreground">
               <span v-if="isLive" class="inline-flex items-center gap-1.5">
                 <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                 Live now · {{ view.attendees.length }} in the call
               </span>
-              <span v-else-if="view.phase === 'idle_guest'">
-                Waiting for a host to start the meeting.
+              <span v-else>{{ statusText }}</span>
+              <span v-if="$slots.knock" class="ml-auto">
+                <slot name="knock" />
               </span>
-              <span v-else>Not started yet</span>
-              <span> · {{ joinPolicyLabel(view.joinPolicy) }}</span>
+              <span
+                v-else
+                class="ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
+              >
+                <component
+                  :is="isKnockPolicy ? LockIcon : LockOpenIcon"
+                  class="size-3.5"
+                  aria-hidden="true"
+                />
+                {{ isKnockPolicy ? "Knock to join" : "Open to join" }}
+              </span>
             </p>
+            <p v-if="$slots.knock" class="text-xs text-muted-foreground">{{ knockHint }}</p>
           </div>
 
           <div v-if="isLive && view.attendees.length" class="space-y-2">
@@ -250,21 +268,19 @@ function onPrimary() {
             The host will let you in when they’re ready.
           </p>
 
-          <Collapsible v-if="$slots.options" v-model:open="optionsOpen" class="pt-1">
-            <CollapsibleTrigger
-              class="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Meeting options
-              <ChevronDownIcon
-                class="size-4 transition-transform"
-                :class="optionsOpen && 'rotate-180'"
-                aria-hidden="true"
-              />
-            </CollapsibleTrigger>
-            <CollapsibleContent class="space-y-5 pt-4">
-              <slot name="options" />
-            </CollapsibleContent>
-          </Collapsible>
+          <div
+            v-if="$slots.capture"
+            class="rounded-2xl bg-muted/50 p-4"
+            data-slot="meeting-lobby-capture"
+          >
+            <div class="mb-3 flex items-baseline justify-between gap-2">
+              <p class="text-sm font-medium">Capture</p>
+              <p class="text-xs text-muted-foreground">
+                {{ isLive ? "Applies to this meeting" : "Starts when you go live" }}
+              </p>
+            </div>
+            <slot name="capture" />
+          </div>
         </div>
       </div>
     </template>

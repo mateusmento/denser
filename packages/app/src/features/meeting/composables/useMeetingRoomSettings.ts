@@ -61,9 +61,24 @@ export function useMeetingRoomSettings(options: MeetingRoomSettingsOptions) {
   ): Promise<void> {
     const current = room.value;
     if (!current || !isHost.value || captureSaving.value) return;
+    const effective = { ...patch };
+    if (
+      effective.generateNotes === true &&
+      effective.transcribe !== true &&
+      current.transcribe !== true
+    ) {
+      effective.transcribe = true;
+      toast("Transcribe switched on — notes are generated from the transcript.");
+    } else if (
+      effective.transcribe === false &&
+      (effective.generateNotes ?? current.generateNotes) === true
+    ) {
+      effective.generateNotes = false;
+      toast("Notes turned off too — they are generated from the transcript.");
+    }
     await patchRoomOptimistically(
-      { ...current, ...patch },
-      { ...patch, version: current.version },
+      { ...current, ...effective },
+      { ...effective, version: current.version },
       captureSaving,
       "Couldn’t update capture settings",
     );

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { MeetingJoinPolicy } from "@denser/contracts";
-import { Switch } from "@denser/design-system";
+import { Button } from "@denser/design-system";
+import { LockIcon, LockOpenIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { isJoinPolicyKnock } from "../lib/lobby-view.js";
+import MeetingMiniSwitch from "./MeetingMiniSwitch.vue";
 
 export type MeetingJoinPolicyControlView = {
   joinPolicy: MeetingJoinPolicy;
@@ -17,24 +19,30 @@ const emit = defineEmits<{
   update: [patch: { joinPolicy: MeetingJoinPolicy }];
 }>();
 
-const isKnock = computed({
-  get: () => isJoinPolicyKnock(props.view.joinPolicy),
-  set: (value: boolean) => {
-    if (props.view.disabled) return;
-    emit("update", { joinPolicy: value ? "knock" : "open" });
-  },
-});
+const isKnock = computed(() => isJoinPolicyKnock(props.view.joinPolicy));
+
+function onToggle() {
+  if (props.view.disabled) return;
+  emit("update", { joinPolicy: isKnock.value ? "open" : "knock" });
+}
 </script>
 
 <template>
-  <div class="space-y-3" data-slot="meeting-join-policy-control">
-    <p class="text-sm font-medium">Join policy</p>
-    <label class="flex items-center justify-between gap-3 text-sm">
-      <span>Knock to join</span>
-      <Switch v-model="isKnock" :disabled="view.disabled" aria-label="Require guests to knock to join" />
-    </label>
-    <p class="text-xs text-muted-foreground">
-      {{ isKnock ? "Guests wait for the host to admit them." : "Anyone can join directly." }}
-    </p>
-  </div>
+  <Button
+    type="button"
+    variant="outline"
+    class="h-8 gap-1.5 rounded-full px-3 text-xs"
+    :class="
+      isKnock
+        ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+        : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+    "
+    :aria-pressed="isKnock"
+    :disabled="view.disabled"
+    @click="onToggle"
+  >
+    <component :is="isKnock ? LockIcon : LockOpenIcon" class="size-3.5" aria-hidden="true" />
+    {{ isKnock ? "Knock to join" : "Open to join" }}
+    <MeetingMiniSwitch :on="isKnock" />
+  </Button>
 </template>
