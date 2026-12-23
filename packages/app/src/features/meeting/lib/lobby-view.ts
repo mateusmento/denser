@@ -3,9 +3,15 @@ import type {
   MeetingJoinPolicy,
   MeetingRoomView,
   MeetingView,
+  UserId,
 } from "@denser/contracts";
+import type { MeetingHistoryPanelView, MeetingHistoryRowView } from "../history-types.js";
 import type { MeetingInCallAttendeeView } from "../incall-types.js";
-import type { MeetingLobbyAttendeeView, MeetingLobbyPhase } from "../types.js";
+import type {
+  MeetingLobbyAttendeeView,
+  MeetingLobbyPanelView,
+  MeetingLobbyPhase,
+} from "../types.js";
 
 /** Upsert a meeting event into the cached meeting list, newest first as listed. */
 export function applyMeetingUpdated(
@@ -133,3 +139,144 @@ export function applyJoinPolicy(
   return { ...room, joinPolicy };
 }
 
+/**
+ * A host is anyone on the host list, or the room's creator. Mirrors the
+ * server rule in domains/meetings/meeting-hosts.ts.
+ */
+export function isMeetingHost(
+  room: MeetingRoomView | null | undefined,
+  userId: UserId | undefined,
+): boolean {
+  if (!room || !userId) return false;
+  return room.hostUserIds.includes(userId) || room.createdBy === userId;
+}
+
+/** Capture is running when the live meeting (or the room, before it starts) asks for recording or transcription. */
+export function resolveRecordingActive(
+  live: MeetingView | null,
+  room: MeetingRoomView | null | undefined,
+): boolean {
+  const record = live?.recordSession ?? room?.recordSession ?? false;
+  const transcribe = live?.transcribe ?? room?.transcribe ?? false;
+  return record || transcribe;
+}
+
+export function formatMeetingTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    return new Date(value).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return value;
+  }
+}
+
+export type BuildLobbyViewInput = {
+  isRoomPending: boolean;
+  isRoomError: boolean;
+  room: MeetingRoomView | undefined;
+  live: MeetingView | null;
+  isHost: boolean;
+  waitingToJoin: boolean;
+  myAttendee: MeetingAttendeeView | null;
+  cameraOn: boolean;
+  micOn: boolean;
+  attendees: readonly MeetingAttendeeView[];
+  previewStream: MediaStream | null | undefined;
+  acting: boolean;
+  actingAttendeeId: string | null;
+};
+
+/** Assemble the lobby panel view from the room sync state. */
+export function buildLobbyView(input: BuildLobbyViewInput): MeetingLobbyPanelView {
+  const { isRoomPending, isRoomError, room } = input;
+  if (isRoomPending) {
+    return {
+      phase: "loading",
+      roomTitle: "Meeting room",
+      joinPolicy: "open",
+      cameraOn: input.cameraOn,
+      micOn: input.micOn,
+      attendees: [],
+      acting: input.acting,
+      canManageAttendees: false,
+    };
+  }
+  if (isRoomError || !room) {
+    return {
+      phase: "error",
+      roomTitle: "Meeting room",
+      joinPolicy: "open",
+      cameraOn: input.cameraOn,
+      micOn: input.micOn,
+      attendees: [],
+      acting: false,
+      canManageAttendees: false,
+      errorMessage: "Couldn’t load this meeting room.",
+    };
+  }
+
+  const phase = resolveLobbyPhase({
+    isHost: input.isHost,
+    live: input.live !== null,
+    joinPolicy: room.joinPolicy,
+    waitingToJoin: input.waitingToJoin,
+    myAttendee: input.myAttendee,
+  });
+
+  return {
+    phase,
+    roomTitle: room.title || "Meeting room",
+    joinPolicy: room.joinPolicy,
+    cameraOn: input.cameraOn,
+    micOn: input.micOn,
+    attendees: resolveLobbyAttendees(input.live, input.attendees),
+    previewStream: input.previewStream,
+    acting: input.acting,
+    canManageAttendees: input.isHost,
+    actingAttendeeId: input.actingAttendeeId,
+  };
+}
+
+export type BuildHistoryViewInput = {
+  isMeetingsPending: boolean;
+  isRoomPending: boolean;
+  isMeetingsError: boolean;
+  room: MeetingRoomView | undefined;
+  meetings: readonly MeetingView[];
+};
+
+/** Assemble the history panel view from the room sync state. */
+export function buildHistoryView(input: BuildHistoryViewInput): MeetingHistoryPanelView {
+  const { room } = input;
+  if (input.isMeetingsPending || input.isRoomPending) {
+    return { state: "loading", roomTitle: room?.title || "Meeting room", meetings: [] };
+  }
+  if (input.isMeetingsError) {
+    return {
+      state: "error",
+      roomTitle: room?.title || "Meeting room",
+      meetings: [],
+      errorMessage: "Couldn’t load meetings.",
+    };
+  }
+  if (input.meetings.length === 0) {
+    return { state: "empty", roomTitle: room?.title || "Meeting room", meetings: [] };
+  }
+  const rows: MeetingHistoryRowView[] = input.meetings.map((meeting) => ({
+    id: meeting.id,
+    status: meeting.status,
+    startedAtLabel: formatMeetingTime(meeting.startedAt),
+    endedAtLabel: formatMeetingTime(meeting.endedAt),
+    recordingArtifactId: meeting.recordingArtifactId,
+    transcriptionId: meeting.transcriptionId,
+    notesArtifactId: meeting.notesArtifactId,
+    transcriptionStatus: meeting.transcriptionStatus,
+    notesStatus: meeting.notesStatus,
+  }));
+  return { state: "ready", roomTitle: room?.title || "Meeting room", meetings: rows };
+}

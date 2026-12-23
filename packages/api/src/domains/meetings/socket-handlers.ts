@@ -4,8 +4,8 @@ import {
   MEETING_ROOM_UNSUBSCRIBE_EVENT,
   MeetingRoomSubscribeInput,
 } from "@denser/contracts";
-import type { DenserSocket } from "./attach.js";
-import { meetingRoom } from "./rooms.js";
+import type { DenserSocket } from "../../realtime/attach.js";
+import { meetingRoom } from "../../realtime/rooms.js";
 
 export type MeetingRoomAccess = (
   userId: UserId,

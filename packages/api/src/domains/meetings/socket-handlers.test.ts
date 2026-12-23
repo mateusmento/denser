@@ -7,9 +7,9 @@ import {
   MEETING_ROOM_UNSUBSCRIBE_EVENT,
   MEETING_UPDATED_EVENT,
 } from "@denser/contracts";
-import type { DenserServer } from "./attach.js";
-import { bindRealtimeServer, emitMeetingAttendeeUpdated, emitMeetingUpdated } from "./emit.js";
-import { registerMeetingRoomHandlers } from "./meeting-handlers.js";
+import type { DenserServer } from "../../realtime/attach.js";
+import { bindRealtimeServer, emitMeetingAttendeeUpdated, emitMeetingUpdated } from "../../realtime/emit.js";
+import { registerMeetingRoomHandlers } from "./socket-handlers.js";
 
 type CapturedHandler = (body: unknown) => Promise<void> | void;
 
@@ -29,7 +29,7 @@ function createFakeSocket(userId: UserId) {
       left.push(room);
     },
   };
-  return { socket: socket as unknown as import("./attach.js").DenserSocket, handlers, joined, left };
+  return { socket: socket as unknown as import("../../realtime/attach.js").DenserSocket, handlers, joined, left };
 }
 
 const roomId = "room-1" as ArtifactId;

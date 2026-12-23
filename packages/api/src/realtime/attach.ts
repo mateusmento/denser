@@ -8,8 +8,9 @@ import { getSharedRedisClient, resolveRealtimeAdapter } from "../domains/ephemer
 import { bindRealtimeServer } from "./emit.js";
 import { bindScheduledMessageRealtime } from "./scheduled-message-events.js";
 import { bindUserNotificationsRealtime } from "./user-notifications.js";
-import { registerPresenceHandlers } from "./handlers.js";
-import { registerMeetingRoomHandlers } from "./meeting-handlers.js";
+import { registerConversationHandlers } from "../domains/conversations/socket-handlers.js";
+import { registerMeetingRoomHandlers } from "../domains/meetings/socket-handlers.js";
+import { registerWorkspacePresenceHandlers } from "../domains/spaces/socket-handlers.js";
 import { userRoom } from "./rooms.js";
 
 export type DenserServer = SocketServer<ClientToServerEvents, ServerToClientEvents>;
@@ -58,11 +59,13 @@ export async function attachRealtime(httpServer: HttpServer, appOrigin: string):
 
   io.on("connection", (socket) => {
     const denserSocket = socket as DenserSocket;
-    registerPresenceHandlers(io, denserSocket, {
+    registerConversationHandlers(io, denserSocket, {
       canAccessConversation: async (userId, conversationId) => {
         const artifact = await requireArtifactAccess(userId, conversationId);
         return artifact !== null && artifact.kind === "conversation";
       },
+    });
+    registerWorkspacePresenceHandlers(io, denserSocket, {
       canAccessWorkspace: async (userId, rootSpaceId) => isMemberOfSpace(userId, rootSpaceId),
     });
     registerMeetingRoomHandlers(denserSocket, {
