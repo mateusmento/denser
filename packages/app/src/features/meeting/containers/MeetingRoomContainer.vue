@@ -131,15 +131,15 @@ function onOpenNotes(notesArtifactId: string) {
 
 <template>
   <MeetingInCallContainer
-    v-if="admission.inCallMeetingId"
-    :meeting-id="admission.inCallMeetingId"
+    v-if="admission.inCallMeetingId.value"
+    :meeting-id="admission.inCallMeetingId.value"
     :room-title="roomTitle"
     :can-end="isHost"
     :camera-on="cameraOn"
     :mic-on="micOn"
     :attendees="inCallAttendees"
     :can-manage-attendees="isHost"
-    :acting-attendee-id="admission.actingAttendeeId"
+    :acting-attendee-id="admission.actingAttendeeId.value"
     :recording-active="recordingActive"
     class="min-h-0 flex-1"
     @left="admission.onLeftCall"
