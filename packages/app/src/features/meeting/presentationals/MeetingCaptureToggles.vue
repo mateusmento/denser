@@ -60,7 +60,7 @@ const tiles = computed(() => [
       type="button"
       variant="outline"
       class="h-auto flex-col items-start justify-start gap-1.5 rounded-xl p-3 text-left"
-      :class="tile.on && 'border-primary/40 bg-primary/5'"
+      :class="tile.on && 'border-primary/40 bg-primary/5 dark:bg-primary/5 hover:bg-primary/10 hover:text-secondary-foreground dark:hover:bg-primary/10'"
       :aria-pressed="tile.on"
       :disabled="view.disabled"
       @click="onToggle(tile.key, !tile.on)"
