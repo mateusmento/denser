@@ -4,7 +4,7 @@ import { ref } from "vue";
 
 const props = defineProps<{
   roomTitle: string;
-}>;
+}>();
 
 const tab = ref("room");
 </script>
