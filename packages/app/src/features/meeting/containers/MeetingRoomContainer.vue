@@ -62,7 +62,7 @@ const admission = useMeetingAdmission({
 
 /** Local camera preview, only while the lobby is shown. */
 const { stream: previewStream } = useCameraPreview(
-  computed(() => cameraOn.value && admission.inCallMeetingId.value === null),
+  computed(() => cameraOn.value && admission.inCallMeetingId === null),
 );
 
 const lobbyView = computed(() =>
@@ -72,14 +72,14 @@ const lobbyView = computed(() =>
     room: sync.room.value,
     live: sync.liveMeeting.value,
     isHost: isHost.value,
-    waitingToJoin: admission.waitingMeetingId.value === sync.liveMeeting.value?.id,
+    waitingToJoin: admission.waitingMeetingId === sync.liveMeeting.value?.id,
     myAttendee: sync.myAttendee.value,
     cameraOn: cameraOn.value,
     micOn: micOn.value,
     attendees: sync.attendees.value,
     previewStream: previewStream.value,
-    acting: admission.acting.value,
-    actingAttendeeId: admission.actingAttendeeId.value,
+    acting: admission.acting,
+    actingAttendeeId: admission.actingAttendeeId,
   }),
 );
 
@@ -131,15 +131,15 @@ function onOpenNotes(notesArtifactId: string) {
 
 <template>
   <MeetingInCallContainer
-    v-if="admission.inCallMeetingId.value"
-    :meeting-id="admission.inCallMeetingId.value"
+    v-if="admission.inCallMeetingId"
+    :meeting-id="admission.inCallMeetingId"
     :room-title="roomTitle"
     :can-end="isHost"
     :camera-on="cameraOn"
     :mic-on="micOn"
     :attendees="inCallAttendees"
     :can-manage-attendees="isHost"
-    :acting-attendee-id="admission.actingAttendeeId.value"
+    :acting-attendee-id="admission.actingAttendeeId"
     :recording-active="recordingActive"
     class="min-h-0 flex-1"
     @left="admission.onLeftCall"

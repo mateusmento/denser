@@ -7,7 +7,7 @@ import type {
   MeetingView,
 } from "@denser/contracts";
 import { toast } from "@denser/design-system";
-import { onUnmounted, ref, watch } from "vue";
+import { onUnmounted, reactive, ref, watch } from "vue";
 import { apiClient } from "@/lib/api";
 import { toReadonlyRef, type ReadonlyRefOrGetter } from "@/lib/vue";
 
@@ -140,7 +140,8 @@ export function useMeetingAdmission(options: MeetingAdmissionOptions) {
     }
   });
 
-  return {
+  // Reactive so the template reads the ids unwrapped; functions stay plain references.
+  return reactive({
     acting,
     actingAttendeeId,
     inCallMeetingId,
