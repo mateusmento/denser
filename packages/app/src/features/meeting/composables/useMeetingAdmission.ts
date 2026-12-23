@@ -151,5 +151,5 @@ export function useMeetingAdmission(options: MeetingAdmissionOptions) {
     onAdmit,
     onLeftCall,
     onEndedCall,
-  };
+  });
 }
