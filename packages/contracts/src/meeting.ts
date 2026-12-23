@@ -172,13 +172,29 @@ export const MeetingAttendeeMedia = z.object({
 });
 export type MeetingAttendeeMedia = z.infer<typeof MeetingAttendeeMedia>;
 
+/**
+ * Knock/admit lifecycle of one attendee row. `waiting` means the guest knocked
+ * and the host has not answered yet; `rejected` means the host declined.
+ * `admitted` is true for `joined` and `admitted` rows.
+ */
+export const MeetingAttendeeAdmitState = z.enum([
+  "waiting",
+  "joined",
+  "admitted",
+  "rejected",
+]);
+export type MeetingAttendeeAdmitState = z.infer<typeof MeetingAttendeeAdmitState>;
+
 export const MeetingAttendeeView = z.object({
   id: MeetingAttendeeId,
   meetingId: MeetingId,
   userId: UserId,
+  /** Display name resolved server-side; null when the user row is missing. */
+  name: z.string().nullable(),
   joinedAt: z.string().datetime().nullable(),
   leftAt: z.string().datetime().nullable(),
   admitted: z.boolean(),
+  admitState: MeetingAttendeeAdmitState,
   media: MeetingAttendeeMedia,
 });
 export type MeetingAttendeeView = z.infer<typeof MeetingAttendeeView>;
@@ -187,3 +203,17 @@ export const ListMeetingAttendeesResponse = z.object({
   attendees: z.array(MeetingAttendeeView),
 });
 export type ListMeetingAttendeesResponse = z.infer<typeof ListMeetingAttendeesResponse>;
+
+/** Client → server: join the live-update room for a meeting room artifact. */
+export const MEETING_ROOM_SUBSCRIBE_EVENT = "meeting-room.subscribe" as const;
+export const MEETING_ROOM_UNSUBSCRIBE_EVENT = "meeting-room.unsubscribe" as const;
+
+/** Server → client: a Meeting in this room changed (started, ended). */
+export const MEETING_UPDATED_EVENT = "meeting.updated" as const;
+/** Server → client: an attendee row changed (knocked, admitted, rejected, left). */
+export const MEETING_ATTENDEE_UPDATED_EVENT = "meeting.attendee.updated" as const;
+
+export const MeetingRoomSubscribeInput = z.object({
+  meetingRoomId: ArtifactId,
+});
+export type MeetingRoomSubscribeInput = z.infer<typeof MeetingRoomSubscribeInput>;

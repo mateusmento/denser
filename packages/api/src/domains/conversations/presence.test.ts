@@ -7,8 +7,8 @@ import {
   SEED_USER_BOB,
   TYPING_TTL_MS,
 } from "@denser/contracts";
-import { createInMemoryPresenceStore } from "../domains/ephemeral/in-memory-presence-store.js";
-import { createTypingState } from "../domains/ephemeral/typing-state-internal.js";
+import { createInMemoryPresenceStore } from "../ephemeral/in-memory-presence-store.js";
+import { createTypingState } from "../ephemeral/typing-state-internal.js";
 
 test("typing state records until and prunes expired users", () => {
   const expired: UserId[] = [];

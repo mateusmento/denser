@@ -1,6 +1,8 @@
 import { io, type Socket } from "socket.io-client";
 import type {
   ClientToServerEvents,
+  MeetingAttendeeView,
+  MeetingView,
   MessageDto,
   ReactionUpdatedEvent,
   ReadyEvent,
@@ -10,6 +12,10 @@ import type {
 import {
   CONVERSATION_PRESENCE_EVENT,
   ConversationPresenceEvent,
+  MEETING_ATTENDEE_UPDATED_EVENT,
+  MEETING_UPDATED_EVENT,
+  MeetingAttendeeView as MeetingAttendeeViewSchema,
+  MeetingView as MeetingViewSchema,
   MESSAGE_CREATED_EVENT,
   MESSAGE_DELETED_EVENT,
   MESSAGE_UPDATED_EVENT,
@@ -92,6 +98,10 @@ const eventParsers = {
     ScheduledMessageCancelledEventSchema.parse(payload),
   [SCHEDULER_TIMEZONE_CHANGED_EVENT]: (payload: unknown) =>
     SchedulerTimezoneChangedEventSchema.parse(payload),
+  [MEETING_UPDATED_EVENT]: (payload: unknown): MeetingView =>
+    MeetingViewSchema.parse(payload),
+  [MEETING_ATTENDEE_UPDATED_EVENT]: (payload: unknown): MeetingAttendeeView =>
+    MeetingAttendeeViewSchema.parse(payload),
 } satisfies {
   [E in keyof ServerToClientEvents]: (payload: unknown) => ServerEventPayload<E>;
 };

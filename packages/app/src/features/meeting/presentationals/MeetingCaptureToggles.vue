@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { Switch } from "@denser/design-system";
-import { reactive, watch } from "vue";
+import { Button } from "@denser/design-system";
+import { AlignLeftIcon, CircleIcon, SparklesIcon } from "@lucide/vue";
+import { computed } from "vue";
+import MeetingMiniSwitch from "./MeetingMiniSwitch.vue";
 
 export type MeetingCaptureTogglesView = {
   recordSession: boolean;
@@ -17,64 +19,63 @@ const emit = defineEmits<{
   update: [patch: Partial<Omit<MeetingCaptureTogglesView, "disabled">>];
 }>();
 
-/** Local mirror so controlled switches don’t snap back before the parent PATCH settles. */
-const local = reactive({
-  recordSession: false,
-  transcribe: false,
-  generateNotes: false,
-});
-
-watch(
-  () => props.view,
-  (view) => {
-    local.recordSession = view.recordSession;
-    local.transcribe = view.transcribe;
-    local.generateNotes = view.generateNotes;
-  },
-  { immediate: true, deep: true },
-);
-
 function onToggle(
   key: "recordSession" | "transcribe" | "generateNotes",
   value: boolean,
 ) {
   if (props.view.disabled) return;
-  local[key] = value;
   emit("update", { [key]: value });
 }
+
+const tiles = computed(() => [
+  {
+    key: "recordSession" as const,
+    label: "Record",
+    icon: CircleIcon,
+    filled: true,
+    on: props.view.recordSession,
+  },
+  {
+    key: "transcribe" as const,
+    label: "Transcribe",
+    icon: AlignLeftIcon,
+    filled: false,
+    on: props.view.transcribe,
+  },
+  {
+    key: "generateNotes" as const,
+    label: "Generate notes",
+    icon: SparklesIcon,
+    filled: false,
+    on: props.view.generateNotes,
+  },
+]);
 </script>
 
 <template>
-  <fieldset
-    class="space-y-3 rounded-lg border p-3"
-    data-slot="meeting-capture-toggles"
-    :disabled="view.disabled"
-  >
-    <legend class="px-1 text-sm font-medium">Capture</legend>
-    <label class="flex items-center justify-between gap-3 text-sm">
-      <span>Record session</span>
-      <Switch
-        :checked="local.recordSession"
-        aria-label="Record session"
-        @update:checked="onToggle('recordSession', $event)"
+  <div class="grid grid-cols-3 gap-2" data-slot="meeting-capture-toggles">
+    <Button
+      v-for="tile in tiles"
+      :key="tile.key"
+      type="button"
+      variant="outline"
+      class="h-auto flex-col items-start justify-start gap-1.5 rounded-xl p-3 text-left"
+      :class="tile.on && 'border-primary/40 bg-primary/5 dark:bg-primary/5 hover:bg-primary/10 hover:text-secondary-foreground dark:hover:bg-primary/10'"
+      :aria-pressed="tile.on"
+      :disabled="view.disabled"
+      @click="onToggle(tile.key, !tile.on)"
+    >
+      <component
+        :is="tile.icon"
+        class="size-4"
+        :class="tile.filled && 'fill-current'"
+        aria-hidden="true"
       />
-    </label>
-    <label class="flex items-center justify-between gap-3 text-sm">
-      <span>Transcribe</span>
-      <Switch
-        :checked="local.transcribe"
-        aria-label="Transcribe after meeting"
-        @update:checked="onToggle('transcribe', $event)"
-      />
-    </label>
-    <label class="flex items-center justify-between gap-3 text-sm">
-      <span>Generate notes</span>
-      <Switch
-        :checked="local.generateNotes"
-        aria-label="Generate notes after transcription"
-        @update:checked="onToggle('generateNotes', $event)"
-      />
-    </label>
-    <p class="text-xs text-muted-foreground">Notes require transcription.</p>
-  </fieldset>
+      <span class="text-xs font-medium leading-tight">{{ tile.label }}</span>
+      <span class="flex w-full items-center justify-between gap-1">
+        <span class="text-xs text-muted-foreground">{{ tile.on ? "On" : "Off" }}</span>
+        <MeetingMiniSwitch :on="tile.on" />
+      </span>
+    </Button>
+  </div>
 </template>

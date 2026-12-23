@@ -955,12 +955,7 @@ async function onCancelSchedule(id: string) {
 }
 
 async function onDeleteConversationFile(fileId: string) {
-  if (
-    !(await confirm({
-      title: "Delete file?",
-      description: "This file will be permanently removed from the conversation.",
-    }))
-  ) {
+  if (!confirm("Delete file? This file will be permanently removed from the conversation.")) {
     return;
   }
   deletingFileId.value = fileId;

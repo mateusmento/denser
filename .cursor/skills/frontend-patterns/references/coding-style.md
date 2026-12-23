@@ -171,6 +171,8 @@ Ownership of domain writes still goes through **commands** where SoT applies ([`
 | Parallel projection types | Hand-written interfaces that drift from `Pick`/`Omit` of the source |
 | Writable param `Ref` | Composable takes `Ref` but never mutates it — use `ReadonlyRef` / `ReadonlyRefOrGetter` |
 | VueUse as SoT | `useStorage` (or similar) treated as the server entity replica instead of sync/Query/DB |
+| Stale library API | Using a library API from memory / an older major version instead of the version actually pinned in the repo — check `package.json` / lockfile first. Example: reka-ui pinned `^2.10.3`, where SwitchRoot's controlled state is `modelValue` / `update:modelValue`, not the v1 `checked` / `update:checked` — the old name leaves the primitive uncontrolled (it animates, parent state never changes) |
+| Bug-history comments | Comments narrating a past bug or fix, or over-commenting in general — comment only genuinely non-obvious logic |
 
 No separate rule files unless a distinct recognition+remedy pair emerges beyond this contract.
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { MeetingId } from "@denser/contracts";
 import { apiClient } from "@/lib/api";
-import { computed, onMounted, ref, toRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 import { useMeetingLiveKitSession } from "../composables/useMeetingLiveKitSession";
+import type { MeetingInCallAttendeeView } from "../incall-types";
 import MeetingInCallPanel from "../presentationals/MeetingInCallPanel.vue";
 
 const props = defineProps<{
@@ -10,11 +11,18 @@ const props = defineProps<{
   roomTitle: string;
   canEnd?: boolean;
   displayName?: string;
+  cameraOn?: boolean;
+  micOn?: boolean;
+  attendees?: readonly MeetingInCallAttendeeView[];
+  canManageAttendees?: boolean;
+  actingAttendeeId?: string | null;
+  recordingActive?: boolean;
 }>();
 
 const emit = defineEmits<{
   left: [];
   ended: [];
+  admit: [attendeeId: string];
 }>();
 
 const roomTitle = toRef(props, "roomTitle");
@@ -34,9 +42,24 @@ const {
   roomTitle,
   canEnd,
   displayName,
+  cameraOn: toRef(props, "cameraOn"),
+  micOn: toRef(props, "micOn"),
 });
 
 const bootError = ref<string | null>(null);
+
+const panelView = computed(() => {
+  const base = bootError.value
+    ? { ...view.value, phase: "error" as const, errorMessage: bootError.value }
+    : view.value;
+  return {
+    ...base,
+    attendees: props.attendees ?? [],
+    canManageAttendees: props.canManageAttendees ?? false,
+    actingAttendeeId: props.actingAttendeeId ?? null,
+    recordingActive: props.recordingActive ?? false,
+  };
+});
 
 async function join() {
   bootError.value = null;
@@ -72,9 +95,20 @@ onMounted(() => {
   join().catch(() => undefined);
 });
 
+onBeforeUnmount(() => {
+  apiClient.leaveMeeting(props.meetingId).catch(() => undefined);
+});
+
 watch(
   () => props.meetingId,
-  () => {
+  async (_next, prev) => {
+    if (prev) {
+      try {
+        await apiClient.leaveMeeting(prev);
+      } catch {
+        // Still join the new meeting even if leaving the old one fails.
+      }
+    }
     join().catch(() => undefined);
   },
 );
@@ -82,15 +116,7 @@ watch(
 
 <template>
   <MeetingInCallPanel
-    :view="
-      bootError
-        ? {
-            ...view,
-            phase: 'error',
-            errorMessage: bootError,
-          }
-        : view
-    "
+    :view="panelView"
     @toggle-camera="toggleCamera()"
     @toggle-mic="toggleMic()"
     @toggle-screen-share="toggleScreenShare()"
@@ -99,5 +125,6 @@ watch(
     @leave="onLeave()"
     @end="onEnd()"
     @retry="join()"
+    @admit="emit('admit', $event)"
   />
 </template>

@@ -13,7 +13,7 @@ import { requireArtifactAccess } from "../tenancy/access.js";
 import { getPort } from "../../ports/container.js";
 import { db } from "../../db/client.js";
 import { user } from "../../db/schema/auth.js";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   toMeetingAttendeeView,
   toMeetingRoomView,
@@ -21,15 +21,25 @@ import {
 } from "./mapper.js";
 import * as meetingRepository from "./repository.js";
 import { applyCaptureToggleImplications } from "./capture-toggles.js";
+import { isMeetingHost, resolveHostUserIds } from "./meeting-hosts.js";
 import { enrichMeetingView, enrichMeetingViews } from "./enrich-meeting-view.js";
 import { runPostMeetingJobs, resolveMeetingCaptureToggles } from "./post-meeting-jobs.js";
 import {
   cancelEmptyAutoEnd,
   scheduleEmptyAutoEnd,
 } from "./empty-auto-end.js";
+import {
+  emitMeetingAttendeeUpdated,
+  emitMeetingUpdated,
+} from "../../realtime/emit.js";
 
-function isHost(roomHostIds: readonly UserId[], userId: UserId): boolean {
-  return roomHostIds.includes(userId);
+async function resolveAttendeeName(userId: UserId): Promise<string | null> {
+  const [row] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  return row?.name ?? null;
 }
 
 async function loadRoom(userId: UserId, artifactId: ArtifactId) {
@@ -68,7 +78,7 @@ export async function createMeetingRoom(userId: UserId, input: CreateMeetingRoom
     locationId: filingResult.filing.locationId,
   });
 
-  const hostUserIds = input.hostUserIds?.length ? input.hostUserIds : [userId];
+  const hostUserIds = resolveHostUserIds(input.hostUserIds, userId);
   const capture = applyCaptureToggleImplications(
     { recordSession: false, transcribe: false, generateNotes: false },
     {
@@ -108,7 +118,7 @@ export async function patchMeetingRoom(
 ) {
   const loaded = await loadRoom(userId, artifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId) && loaded.artifactRow.createdBy !== userId) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -146,7 +156,9 @@ export async function patchMeetingRoom(
   const room =
     (await meetingRepository.updateMeetingRoomRow(artifactId, {
       ...(input.joinPolicy !== undefined ? { joinPolicy: input.joinPolicy } : {}),
-      ...(input.hostUserIds !== undefined ? { hostUserIds: input.hostUserIds } : {}),
+      ...(input.hostUserIds !== undefined
+        ? { hostUserIds: resolveHostUserIds(input.hostUserIds, loaded.artifactRow.createdBy) }
+        : {}),
       ...(input.cameraOnJoin !== undefined ? { cameraOnJoin: input.cameraOnJoin } : {}),
       ...(input.micOnJoin !== undefined ? { micOnJoin: input.micOnJoin } : {}),
       ...(capturePatch ?? {}),
@@ -180,7 +192,7 @@ export async function startMeeting(
 ) {
   const loaded = await loadRoom(userId, meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -232,7 +244,7 @@ export async function startMeeting(
     throw new Error("Failed to start meeting");
   }
 
-  await meetingRepository.upsertAttendee({
+  const hostAttendee = await meetingRepository.upsertAttendee({
     meetingId: created.id,
     userId,
     admitState: "joined",
@@ -240,6 +252,14 @@ export async function startMeeting(
     isCameraOn: loaded.room.cameraOnJoin,
     isMicrophoneOn: loaded.room.micOnJoin,
   });
+
+  // Emit before the egress start below: recording setup talks to LiveKit and
+  // must not delay the lobby learning the meeting is live.
+  emitMeetingUpdated(created.meetingRoomArtifactId, toMeetingView(created));
+  emitMeetingAttendeeUpdated(
+    created.meetingRoomArtifactId,
+    toMeetingAttendeeView(hostAttendee, await resolveAttendeeName(userId)),
+  );
 
   const toggles = resolveMeetingCaptureToggles(loaded.room, created);
   const wantsCapture =
@@ -266,7 +286,7 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   }
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -279,6 +299,10 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
     livekitRoomName: null,
   });
   if (!updated) return { ok: false as const, reason: "not_found" as const };
+
+  // Emit before the post-meeting work below: it must not delay the lobby
+  // returning to idle, and a LiveKit failure must not swallow the event.
+  emitMeetingUpdated(row.meetingRoomArtifactId, toMeetingView(updated));
 
   let meeting = updated;
   try {
@@ -293,9 +317,17 @@ export async function endMeeting(userId: UserId, meetingId: MeetingId) {
   }
 
   if (livekitRoomName) {
-    await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
+    try {
+      await getPort("liveKitMeetingMedia").deleteRoom(livekitRoomName);
+    } catch (error) {
+      console.error("[meetings] livekit room delete failed", meetingId, error);
+    }
   }
-  return { ok: true as const, meeting: await enrichMeetingView(meeting, loaded.room) };
+  const ended = await enrichMeetingView(meeting, loaded.room).catch((error) => {
+    console.error("[meetings] enrich ended meeting view failed", meetingId, error);
+    return toMeetingView(meeting);
+  });
+  return { ok: true as const, meeting: ended };
 }
 
 export async function getMeetingJoinCredentials(userId: UserId, meetingId: MeetingId) {
@@ -308,7 +340,7 @@ export async function getMeetingJoinCredentials(userId: UserId, meetingId: Meeti
 
   const attendee = await meetingRepository.findAttendee(meetingId, userId);
   const allowed =
-    isHost(loaded.room.hostUserIds, userId) ||
+    isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId) ||
     (attendee != null &&
       attendee.leftAt == null &&
       (attendee.admitState === "joined" || attendee.admitState === "admitted"));
@@ -346,7 +378,8 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
 
   const admitState =
-    loaded.room.joinPolicy === "knock" && !isHost(loaded.room.hostUserIds, userId)
+    loaded.room.joinPolicy === "knock" &&
+      !isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)
       ? ("waiting" as const)
       : ("joined" as const);
 
@@ -359,14 +392,20 @@ export async function joinMeeting(userId: UserId, meetingId: MeetingId) {
     isMicrophoneOn: loaded.room.micOnJoin,
   });
 
-  if (admitState === "joined" || admitState === "admitted") {
+  if (admitState === "joined") {
     await cancelEmptyAutoEnd(meetingId);
   }
+
+  const attendeeName = await resolveAttendeeName(userId);
+  emitMeetingAttendeeUpdated(
+    row.meetingRoomArtifactId,
+    toMeetingAttendeeView(attendee, attendeeName),
+  );
 
   return {
     ok: true as const,
     meeting: toMeetingView(row),
-    attendee: toMeetingAttendeeView(attendee),
+    attendee: toMeetingAttendeeView(attendee, attendeeName),
   };
 }
 
@@ -376,7 +415,13 @@ export async function leaveMeeting(userId: UserId, meetingId: MeetingId) {
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
 
-  await meetingRepository.markAttendeeLeft(meetingId, userId);
+  const left = await meetingRepository.markAttendeeLeft(meetingId, userId);
+  if (left) {
+    emitMeetingAttendeeUpdated(
+      row.meetingRoomArtifactId,
+      toMeetingAttendeeView(left, await resolveAttendeeName(userId)),
+    );
+  }
 
   if (row.status === "live") {
     const active = await meetingRepository.countActiveAttendees(meetingId);
@@ -420,7 +465,7 @@ async function setAdmit(
   }
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
-  if (!isHost(loaded.room.hostUserIds, userId)) {
+  if (!isMeetingHost(loaded.room.hostUserIds, loaded.artifactRow.createdBy, userId)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
@@ -440,9 +485,15 @@ async function setAdmit(
     await cancelEmptyAutoEnd(meetingId);
   }
 
+  const attendeeName = await resolveAttendeeName(updated.userId);
+  emitMeetingAttendeeUpdated(
+    row.meetingRoomArtifactId,
+    toMeetingAttendeeView(updated, attendeeName),
+  );
+
   return {
     ok: true as const,
-    attendee: toMeetingAttendeeView(updated),
+    attendee: toMeetingAttendeeView(updated, attendeeName),
   };
 }
 
@@ -452,5 +503,24 @@ export async function listMeetingAttendees(userId: UserId, meetingId: MeetingId)
   const loaded = await loadRoom(userId, row.meetingRoomArtifactId);
   if (!loaded) return { ok: false as const, reason: "not_found" as const };
   const attendees = await meetingRepository.listAttendees(meetingId);
-  return { ok: true as const, attendees: attendees.map(toMeetingAttendeeView) };
+  // Attendee rows only carry userId, so resolve display names from the auth
+  // user table — otherwise the host cannot tell who is knocking.
+  const userIds = [...new Set(attendees.map((attendee) => attendee.userId))];
+  const nameByUserId = new Map<UserId, string | null>();
+  if (userIds.length > 0) {
+    const userRows = await db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(inArray(user.id, userIds));
+    for (const userRow of userRows) {
+      nameByUserId.set(userRow.id as UserId, userRow.name);
+    }
+  }
+  return {
+    ok: true as const,
+    attendees: attendees.map((attendee) =>
+      toMeetingAttendeeView(attendee, nameByUserId.get(attendee.userId) ?? null),
+    ),
+  };
 }
+

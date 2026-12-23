@@ -8,13 +8,19 @@ import {
   type RemoteParticipant,
 } from "livekit-client";
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
-import type { MeetingInCallPanelView, MeetingInCallTileView } from "../incall-types";
+import type {
+  MeetingInCallPanelView,
+  MeetingInCallSessionView,
+  MeetingInCallTileView,
+} from "../incall-types";
 import { useLiveCaptions } from "./useLiveCaptions";
 
 export type UseMeetingLiveKitOptions = {
   roomTitle: ReadonlyRefOrGetter<string>;
   canEnd: ReadonlyRefOrGetter<boolean>;
   displayName: ReadonlyRefOrGetter<string>;
+  cameraOn?: ReadonlyRefOrGetter<boolean | undefined>;
+  micOn?: ReadonlyRefOrGetter<boolean | undefined>;
 };
 
 function participantTile(
@@ -50,6 +56,10 @@ function participantTile(
 export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const roomTitle = toReadonlyRef(options.roomTitle);
   const canEnd = toReadonlyRef(options.canEnd);
+  const cameraOnSource = toReadonlyRef(options.cameraOn ?? ref(true));
+  const micOnSource = toReadonlyRef(options.micOn ?? ref(true));
+  const cameraOn = computed(() => cameraOnSource.value ?? true);
+  const micOn = computed(() => micOnSource.value ?? true);
   const room = shallowRef<Room | null>(null);
   const phase = ref<MeetingInCallPanelView["phase"]>("connecting");
   const errorMessage = ref<string | undefined>();
@@ -60,7 +70,7 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
   const revision = ref(0);
 
   const captionsActive = computed(() => {
-    revision.value;
+    void revision.value;
     return (
       phase.value === "connected" &&
       Boolean(room.value?.localParticipant?.isMicrophoneEnabled)
@@ -120,8 +130,8 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
     room.value = next;
     try {
       await next.connect(credentials.url, credentials.token);
-      await next.localParticipant.setCameraEnabled(true);
-      await next.localParticipant.setMicrophoneEnabled(true);
+      await next.localParticipant.setCameraEnabled(cameraOn.value);
+      await next.localParticipant.setMicrophoneEnabled(micOn.value);
       phase.value = "connected";
       bump();
     } catch (error) {
@@ -189,8 +199,8 @@ export function useMeetingLiveKitSession(options: UseMeetingLiveKitOptions) {
     }
   }
 
-  const view = computed((): MeetingInCallPanelView => {
-    revision.value;
+  const view = computed((): MeetingInCallSessionView => {
+    void revision.value;
     const current = room.value;
     const local = current?.localParticipant;
     const tiles: MeetingInCallTileView[] = [];

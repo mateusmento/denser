@@ -19,6 +19,12 @@ const connectedSpeaker: MeetingInCallPanelView = {
   screenSharing: false,
   canEnd: true,
   acting: false,
+  attendees: [
+    { id: "1", name: "Alice", admitted: true, waiting: false },
+    { id: "2", name: "Bob", admitted: true, waiting: false },
+    { id: "3", name: "Cara", admitted: true, waiting: false },
+  ],
+  canManageAttendees: true,
   tiles: [
     {
       id: "1",
@@ -58,21 +64,34 @@ const connectedGrid: MeetingInCallPanelView = {
   layoutMode: "grid",
   tiles: connectedSpeaker.tiles.map((tile) => ({ ...tile, pinned: false, speaking: false })),
 };
+
+const waitingGuest: MeetingInCallPanelView = {
+  ...connectedSpeaker,
+  attendees: [
+    ...connectedSpeaker.attendees,
+    { id: "4", name: "David", admitted: false, waiting: true },
+  ],
+};
 </script>
 
 <template>
   <Story as-child name="Speaker">
-    <div class="w-[42rem]">
+    <div class="flex h-[36rem] w-[42rem] flex-col">
       <MeetingInCallPanel :view="connectedSpeaker" />
     </div>
   </Story>
   <Story as-child name="Grid">
-    <div class="w-[42rem]">
+    <div class="flex h-[36rem] w-[42rem] flex-col">
       <MeetingInCallPanel :view="connectedGrid" />
     </div>
   </Story>
+  <Story as-child name="WaitingGuest">
+    <div class="flex h-[36rem] w-[42rem] flex-col">
+      <MeetingInCallPanel :view="waitingGuest" />
+    </div>
+  </Story>
   <Story as-child name="Connecting">
-    <div class="w-[42rem]">
+    <div class="flex h-[36rem] w-[42rem] flex-col">
       <MeetingInCallPanel
         :view="{
           ...connectedSpeaker,

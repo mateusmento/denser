@@ -67,12 +67,12 @@ function intelligenceLabel(row: MeetingHistoryRowView): string {
       No meetings yet. Start one from the lobby.
     </p>
 
-    <ul v-else class="divide-y rounded-lg border" data-slot="meeting-history-list">
+    <ul v-else class="divide-y" data-slot="meeting-history-list">
       <li v-for="meeting in view.meetings" :key="meeting.id">
         <div class="flex flex-col gap-2 px-3 py-2.5 text-sm">
           <button
             type="button"
-            class="flex w-full flex-col gap-1 text-left transition-colors hover:bg-muted/60"
+            class="flex w-full flex-col gap-1 rounded-lg px-2 py-1 text-left transition-colors hover:bg-muted/60"
             @click="emit('openMeeting', meeting.id)"
           >
             <div class="flex items-center gap-2">
